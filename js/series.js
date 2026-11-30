@@ -877,9 +877,14 @@ function seasonMenuHtml(s){
 function episodeExtrasHtml(key){
   const extra = watchedEpisodeExtras[key] || { note: null, timesWatched: 1 };
   const note = extra.note;
+  // Une colonne (retour de Flix du 30/11 : réglages « au-dessus à droite »
+  // du titre, « Commenter » mal placé) : les deux réglages côte à côte, chacun
+  // en pilule, puis « Commenter » dessous, tout aligné sur le titre.
   return `<div class="sx-extra">
-    <span class="sx-step">Ta note <button type="button" data-ep-note="${key}" data-dir="-" aria-label="Baisser la note">−</button><b class="num ${note == null ? '' : noteColorClass(note)}">${note == null ? '—' : Number(note).toFixed(1)}</b><button type="button" data-ep-note="${key}" data-dir="+" aria-label="Monter la note">+</button></span>
-    <span class="sx-step">Vu <button type="button" data-ep-times="${key}" data-dir="-" aria-label="Retirer un visionnage">−</button><b class="num">${extra.timesWatched || 1} fois</b><button type="button" data-ep-times="${key}" data-dir="+" aria-label="Ajouter un visionnage">+</button></span>
+    <div class="sx-steps">
+      <span class="sx-step"><span class="sx-step-label">Ta note</span><span class="sx-stepper"><button type="button" data-ep-note="${key}" data-dir="-" aria-label="Baisser la note">−</button><b class="num ${note == null ? '' : noteColorClass(note)}">${note == null ? '—' : Number(note).toFixed(1)}</b><button type="button" data-ep-note="${key}" data-dir="+" aria-label="Monter la note">+</button></span></span>
+      <span class="sx-step"><span class="sx-step-label">Vu</span><span class="sx-stepper"><button type="button" data-ep-times="${key}" data-dir="-" aria-label="Retirer un visionnage">−</button><b class="num">${extra.timesWatched || 1} fois</b><button type="button" data-ep-times="${key}" data-dir="+" aria-label="Ajouter un visionnage">+</button></span></span>
+    </div>
     ${episodeCommentHtml(key, extra)}
   </div>`;
 }
@@ -897,7 +902,7 @@ function episodeCommentHtml(key, extra){
   }
   return extra.comment
     ? `<p class="sx-comment"><span>${escapeHtml(extra.comment)}</span> <button type="button" class="ff-link" data-ep-comment-edit="${key}">Modifier</button></p>`
-    : `<button type="button" class="ff-link sx-comment-add" data-ep-comment-edit="${key}">Commenter</button>`;
+    : `<button type="button" class="ff-link sx-comment-add" data-ep-comment-edit="${key}">${uiIcon('chat')}<span>Commenter</span></button>`;
 }
 
 async function updateEpisodeComment(seasonNumber, episodeNumber, rawText){
@@ -932,7 +937,11 @@ function seasonGridHtml(s){
     const info = episodeInfo(n, ep);
     const on = watchedEpisodeSet.has(seriesSelectedEp);
     const aired = isEpisodeAired(n, ep);
-    sel = `<div class="sx-sel"><b>${ep} · ${escapeHtml(info.name)}</b>${info.air ? `<span>${aired ? '' : 'sort le '}${formatDateFr(info.air)}</span>` : ''}<span>${on ? 'Vu' : aired ? 'Pas vu' : 'Pas encore sorti'}</span>${on ? episodeExtrasHtml(seriesSelectedEp) : ''}</div>`;
+    // Titre, puis date et état sur une ligne discrète, puis les réglages.
+    const date = info.air ? `${aired ? '' : 'Sort le '}${formatDateFr(info.air)}` : '';
+    const state = on ? 'Vu' : aired ? 'Pas vu' : (date ? '' : 'Pas encore sorti');
+    const meta = [date, state].filter(Boolean).join(' · ');
+    sel = `<div class="sx-sel"><div class="sx-sel-head"><b>${ep} · ${escapeHtml(info.name)}</b>${meta ? `<span class="sx-sel-meta">${meta}</span>` : ''}</div>${on ? episodeExtrasHtml(seriesSelectedEp) : ''}</div>`;
   }
   return `<div class="sx-sq">${squares.join('')}</div>${sel}`;
 }

@@ -7607,3 +7607,37 @@ body[data-view-mode="list"] :is(#filmList, #wlList, #seriesList) .film-poster-pl
   body[data-view-mode="grid"] #wlList .row-more-btn{width:28px; height:28px;}
   body[data-view-mode="grid"] #wlList .row-more-btn svg{width:16px; height:16px;}
 }
+
+/* ==========================================================
+   FICHE SÉRIE, panneau d'un épisode (retour de Flix du 30/11 : réglages
+   « au-dessus à droite » du titre, « Commenter » mal placé). Une seule
+   colonne : titre, date et état, réglages en pilules, puis Commenter.
+   ========================================================== */
+.sx-sel{display:grid; justify-items:start; gap:var(--sp-3); padding:var(--sp-1) 0 var(--sp-5); font-size:var(--fs-sm); color:var(--text-2);}
+.sx-sel-head{display:grid; gap:2px; min-width:0;}
+.sx-sel-head b{color:var(--text-1); font-weight:600; font-size:var(--fs-md);}
+.sx-sel-meta{font-size:var(--fs-xs); color:var(--text-2);}
+.sx-extra{display:grid; justify-items:start; gap:var(--sp-3); font-size:var(--fs-sm); color:var(--text-2);}
+.sx-steps{display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2) var(--sp-5);}
+.sx-step{display:inline-flex; align-items:center; gap:var(--sp-2);}
+.sx-step-label{font-size:var(--fs-sm); color:var(--text-2);}
+.sx-stepper{display:inline-flex; align-items:center; height:36px; border:1px solid var(--line-strong); border-radius:var(--r-full);}
+.sx-stepper button{
+  width:36px; height:34px; padding:0; border:0; border-radius:var(--r-full);
+  background:none; color:var(--text-1); font-size:var(--fs-md); line-height:1; cursor:pointer;
+  transition:background-color var(--dur-fast), color var(--dur-fast);
+}
+.sx-stepper button:hover{border:0; background:var(--surface-2); color:var(--accent);}
+.sx-stepper button:active{transform:scale(0.94);}
+.sx-stepper b{min-width:44px; text-align:center; color:var(--text-1); font-weight:600;}
+.sx-extra .sx-comment-add{display:inline-flex; align-items:center; gap:var(--sp-2); padding:var(--sp-1) 0; font-size:var(--fs-sm);}
+.sx-comment-add .ui-icon{width:16px; height:16px;}
+.sx-extra :is(.sx-comment, .sx-comment-form){justify-self:stretch;}
+.sx-ep .sx-extra{padding:var(--sp-1) 0 var(--sp-4);}
+@media (prefers-reduced-motion:reduce){ .sx-stepper button{transition:none;} .sx-stepper button:active{transform:none;} }
+/* Vue liste au téléphone : pas la place pour les deux côte à côte, on les
+   aligne en colonnes (libellés à gauche, pilules alignées). */
+@media (max-width:600px){
+  .sx-ep .sx-steps{display:grid; grid-template-columns:max-content max-content; align-items:center; gap:var(--sp-2) var(--sp-3);}
+  .sx-ep .sx-step{display:contents;}
+}

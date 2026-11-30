@@ -81,7 +81,11 @@ test('commentaire : enregistré tel quel (500 caractères au plus), vide = effac
 test('épisode vu : « Commenter » discret, puis le texte en une ligne avec « Modifier »', () => {
   const { ctx } = buildContext();
   setState(ctx, { watchedEpisodeExtras: { '1-1': { note: 4, timesWatched: 1, comment: null }, '1-2': { note: null, timesWatched: 1, comment: 'Quelle fin' } } });
-  assert.ok(ctx.episodeExtrasHtml('1-1').includes('data-ep-comment-edit="1-1">Commenter<'));
+  // Lien « Commenter » sous les réglages, avec son picto (retour du 30/11).
+  assert.ok(/data-ep-comment-edit="1-1">.*<span>Commenter<\/span><\/button>/.test(ctx.episodeExtrasHtml('1-1')));
+  // Les deux réglages ensemble, avant « Commenter ».
+  const html = ctx.episodeExtrasHtml('1-1');
+  assert.ok(html.indexOf('class="sx-steps"') > -1 && html.indexOf('class="sx-steps"') < html.indexOf('data-ep-comment-edit'));
   const withComment = ctx.episodeExtrasHtml('1-2');
   assert.ok(withComment.includes('<span>Quelle fin</span>') && withComment.includes('>Modifier<'));
   setState(ctx, { seriesEditingComment: '1-2' });
