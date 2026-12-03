@@ -26,6 +26,7 @@ let upcomingWaiting = [];   // séries en cours sans date
 let upcomingCinema = [];    // au cinéma : résultats TMDB + why
 let upcomingCinemaAdded = new Set(); // tmdb ids ajoutés à À voir depuis cette page
 let upcomingCinemaCache = null;      // { t, region, results } : /movie/upcoming, gardé une heure
+let upcomingEpisodesAll = [];        // calendrier : tous les épisodes à venir de la saison en cours, prévus compris
 
 const UPCOMING_RECENT_DAYS = 60;
 const UPCOMING_WEEK_DAYS = 7;
@@ -33,6 +34,10 @@ const UPCOMING_CINEMA_DAYS = 45;
 const UPCOMING_CINEMA_MAX = 6;
 const UPCOMING_CINEMA_TTL_MS = 60 * 60 * 1000;
 const UPCOMING_DAY_MS = 24 * 60 * 60 * 1000;
+// Dates prévues : jamais au-delà de 4 mois, et seulement pour un rythme
+// régulier d'un jour à deux semaines.
+const UPCOMING_FORECAST_DAYS = 120;
+const UPCOMING_CADENCE_MAX_DAYS = 14;
 
 function getUpcomingViewMode(){
   return localStorage.getItem('kinetUpcomingView') === 'calendar' ? 'calendar' : 'list';
@@ -153,6 +158,7 @@ function classifyShow(show, details, watched, today){
     const d = upcomingParseDay(next.air_date);
     if(d >= today){
       out.soon = Object.assign({ type: 'episode', key: `show-${show.id}`, date: next.air_date, dateObj: d,
+        season: next.season_number, episode: next.episode_number,
         sub: upcomingEpisodeLabel(next.season_number, next.episode_number) }, base);
       return out;
     }
@@ -174,6 +180,64 @@ function classifyShow(show, details, watched, today){
   return out;
 }
 
+// --- Tous les épisodes de la saison en cours (retour de Flix du 03/12 :
+// « Black Clover, on sait que ça arrive tous les samedis, mets-les ») ---
+// Le calendrier montre chaque épisode annoncé par TMDB, pas seulement le
+// prochain. Un épisode annoncé sans date reçoit une date prévue au rythme de
+// la série (même écart entre ses 3 derniers épisodes datés, d'un jour à deux
+// semaines), marquée estimated : en pointillés, jamais dans l'agenda.
+// Jamais d'épisode inventé au-delà de ceux que TMDB liste.
+function upcomingIsoDay(d){
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function seasonCadenceDays(dated){
+  if(dated.length < 3) return null;
+  const recent = dated.slice(-4);
+  const gaps = [];
+  for(let i = 1; i < recent.length; i++){
+    const steps = recent[i].episode_number - recent[i - 1].episode_number;
+    const days = upcomingDaysBetween(recent[i - 1].d, recent[i].d);
+    if(steps !== 1) return null; // un épisode sans date au milieu : rythme incertain
+    gaps.push(days);
+  }
+  const cadence = gaps[0];
+  if(!gaps.every(g => g === cadence) || cadence < 1 || cadence > UPCOMING_CADENCE_MAX_DAYS) return null;
+  return cadence;
+}
+
+function seasonUpcomingEpisodes(show, season, today){
+  const n = season && season.season_number;
+  const episodes = ((season && season.episodes) || []).slice().sort((a, b) => a.episode_number - b.episode_number);
+  const base = { type: 'episode', showId: show.id, title: show.title, posterUrl: show.posterUrl };
+  const item = (ep, d, estimated) => Object.assign({
+    key: `ep-${show.id}-${n}-${ep.episode_number}`, date: upcomingIsoDay(d), dateObj: d,
+    season: n, episode: ep.episode_number, estimated,
+    sub: upcomingEpisodeLabel(n, ep.episode_number) + (estimated ? ' (date prévue)' : '')
+  }, base);
+  const dated = episodes.filter(ep => ep.air_date).map(ep => Object.assign({}, ep, { d: upcomingParseDay(ep.air_date) }));
+  const out = dated.filter(ep => ep.d >= today).map(ep => item(ep, ep.d, false));
+  const cadence = seasonCadenceDays(dated);
+  const last = dated[dated.length - 1];
+  if(cadence && last){
+    const limit = today.getTime() + UPCOMING_FORECAST_DAYS * UPCOMING_DAY_MS;
+    episodes.filter(ep => !ep.air_date && ep.episode_number > last.episode_number).forEach(ep => {
+      const steps = ep.episode_number - last.episode_number;
+      const d = new Date(last.d.getFullYear(), last.d.getMonth(), last.d.getDate() + cadence * steps);
+      if(d >= today && d.getTime() <= limit) out.push(item(ep, d, true));
+    });
+  }
+  return out;
+}
+
+// Ce que montre le calendrier : la liste « à venir » (films, prochain épisode
+// de chaque série) plus les autres épisodes de la saison, sans doublon.
+function upcomingCalendarItems(){
+  const seen = new Set(upcomingSoon.filter(i => i.type === 'episode').map(i => `${i.showId}-${i.season}-${i.episode}`));
+  return upcomingSoon.concat(upcomingEpisodesAll.filter(i => !seen.has(`${i.showId}-${i.season}-${i.episode}`)))
+    .sort((a, b) => a.dateObj - b.dateObj);
+}
+
 async function loadUpcoming(){
   if(watchlist.length === 0) await loadWatchlist();
   if(trackedShows.length === 0) await loadTrackedShows();
@@ -182,6 +246,7 @@ async function loadUpcoming(){
   const now = [];
   const soon = [];
   const waiting = [];
+  const allEpisodes = [];
 
   watchlist.forEach(item => {
     if(!item.releaseDate) return;
@@ -212,6 +277,15 @@ async function loadUpcoming(){
     if(c.now) now.push(c.now);
     if(c.soon) soon.push(c.soon);
     if(c.waiting) waiting.push(c.waiting);
+    const next = details.next_episode_to_air;
+    if(c.soon && next && typeof fetchTvSeason === 'function'){
+      try{
+        const season = await fetchTvSeason(show.tmdbId, next.season_number);
+        allEpisodes.push(...seasonUpcomingEpisodes(show, season, today));
+      }catch(e){
+        console.error(e);
+      }
+    }
   }));
 
   // Film déjà là : la plateforme où le voir (abonnement), quand TMDB la connaît.
@@ -236,6 +310,7 @@ async function loadUpcoming(){
   upcomingLate = late;
   upcomingNow = now;
   upcomingWaiting = waiting;
+  upcomingEpisodesAll = allEpisodes;
 }
 
 // --- Au cinéma --- Sorties en salle dans le pays choisi (28/10 : plus
@@ -401,8 +476,10 @@ function buildUpcomingIcs(items, now = new Date()){
   return lines.map(icsFold).join('\r\n') + '\r\n';
 }
 
+// Tous les épisodes et films datés ; les dates prévues restent dans Kinet.
 function downloadUpcomingIcs(){
-  const blob = new Blob([buildUpcomingIcs(upcomingSoon)], { type: 'text/calendar;charset=utf-8' });
+  const items = upcomingCalendarItems().filter(i => !i.estimated);
+  const blob = new Blob([buildUpcomingIcs(items)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -411,7 +488,7 @@ function downloadUpcomingIcs(){
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(`${upcomingSoon.length} date${upcomingSoon.length > 1 ? 's' : ''} pour ton agenda`);
+  showToast(`${items.length} date${items.length > 1 ? 's' : ''} pour ton agenda`);
 }
 
 let upcomingRowActions = [];
@@ -494,7 +571,7 @@ const UPCOMING_WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'
 function upcomingCalItemHtml(item){
   const label = `${item.title}, ${item.sub}${item.date ? `, ${formatDateFr(item.date)}` : ''}`;
   const target = item.type === 'episode' ? ` data-cal-show="${item.showId}"` : item.tmdbId ? ` data-cal-film="${item.tmdbId}"` : '';
-  const clickable = target ? ' is-clickable' : '';
+  const clickable = (target ? ' is-clickable' : '') + (item.estimated ? ' is-estimated' : '');
   return item.posterUrl
     ? `<img class="upcoming-cal-poster${clickable}" src="${escapeHtml(item.posterUrl)}" alt="" title="${escapeHtml(label)}" loading="lazy"${target}>`
     : `<div class="upcoming-cal-poster upcoming-cal-poster-placeholder${clickable}" title="${escapeHtml(label)}"${target}>${item.type === 'episode' ? TV_PLACEHOLDER_SVG : FILM_PLACEHOLDER_SVG}</div>`;
@@ -514,9 +591,11 @@ function renderUpcomingCalendar(){
 
   // Regroupe les sorties du mois par jour ("YYYY-MM-DD" -> items[]).
   const byDay = {};
-  upcomingSoon.forEach(item => {
+  let hasEstimated = false;
+  upcomingCalendarItems().forEach(item => {
     if(item.dateObj.getFullYear() === year && item.dateObj.getMonth() === month){
       (byDay[item.date] = byDay[item.date] || []).push(item);
+      if(item.estimated) hasEstimated = true;
     }
   });
 
@@ -556,6 +635,7 @@ function renderUpcomingCalendar(){
         `;
       }).join('')}
     </div>
+    ${hasEstimated ? '<p class="upcoming-cal-legend"><i aria-hidden="true"></i>En pointillés : date prévue au rythme de la série, pas encore confirmée.</p>' : ''}
   `;
   wrap.querySelectorAll('[data-cal-nav]').forEach(btn => {
     btn.addEventListener('click', () => {

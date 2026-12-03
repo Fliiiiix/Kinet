@@ -7655,3 +7655,12 @@ body[data-view-mode="list"] :is(#filmList, #wlList, #seriesList) .film-poster-pl
   .surprise-footer{flex-wrap:nowrap;}
   .surprise-footer .btn{flex:1 1 0; min-width:0; height:44px; padding:0 var(--sp-3);}
 }
+
+/* ==========================================================
+   BIENTÔT, calendrier (retour de Flix du 03/12) : tous les épisodes de la
+   saison en cours ; une date prévue au rythme de la série est en pointillés.
+   ========================================================== */
+.upcoming-cal-poster.is-estimated{opacity:0.5; outline:1.5px dashed var(--text-2); outline-offset:1px;}
+.upcoming-cal-poster.is-estimated:hover{opacity:0.85;}
+.upcoming-cal-legend{display:flex; align-items:center; gap:var(--sp-2); margin:var(--sp-3) 0 0; font-size:var(--fs-xs); color:var(--text-2);}
+.upcoming-cal-legend i{width:10px; height:15px; flex:none; border-radius:2px; outline:1.5px dashed var(--text-2); outline-offset:1px; opacity:0.6;}

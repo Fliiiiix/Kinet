@@ -65,4 +65,79 @@ test('renderUpcomingCalendar() : mars 2026 (1er = dimanche) donne 6 cases hors-m
   assert.strictEqual(outsideCells, 11, '6 cases hors-mois en tête + 5 en queue');
 });
 
+// --- Tous les épisodes de la saison (retour de Flix du 03/12 : « Black
+// Clover, on sait que ça arrive tous les samedis, mets-les ») ---
+const SHOW = { id: 7, title: 'Black Clover', posterUrl: 'bc.jpg' };
+const TODAY = new Date(2026, 11, 3); // jeudi 3 décembre 2026
+function weeklySeason(datedUpTo, total){
+  // Épisodes 1 à total, chaque samedi depuis le 14 novembre ; datés jusqu'à datedUpTo.
+  const episodes = [];
+  for(let e = 1; e <= total; e++){
+    const d = new Date(2026, 10, 14 + 7 * (e - 1));
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    episodes.push({ episode_number: e, air_date: e <= datedUpTo ? iso : null });
+  }
+  return { season_number: 2, episodes };
+}
+
+test('seasonUpcomingEpisodes() : chaque épisode daté à venir, pas seulement le prochain', () => {
+  const { ctx } = buildContext();
+  const eps = ctx.seasonUpcomingEpisodes(SHOW, weeklySeason(6, 6), TODAY);
+  // Samedis 5, 12 et 19 décembre (épisodes 4, 5, 6) ; les 3 premiers sont passés.
+  assert.deepStrictEqual(eps.map(e => [e.episode, e.date, e.estimated]), [[4, '2026-12-05', false], [5, '2026-12-12', false], [6, '2026-12-19', false]]);
+});
+
+test('seasonUpcomingEpisodes() : épisodes annoncés sans date, prévus au rythme de la série (chaque samedi)', () => {
+  const { ctx } = buildContext();
+  const eps = ctx.seasonUpcomingEpisodes(SHOW, weeklySeason(4, 7), TODAY);
+  assert.deepStrictEqual(eps.map(e => [e.episode, e.date, e.estimated]), [
+    [4, '2026-12-05', false], [5, '2026-12-12', true], [6, '2026-12-19', true], [7, '2026-12-26', true]
+  ]);
+  assert.ok(eps[1].sub.includes('date prévue'));
+  assert.ok(eps.every(e => e.dateObj.getDay() === 6), 'tous un samedi');
+});
+
+test('seasonUpcomingEpisodes() : jamais d\'épisode inventé au-delà de ceux que TMDB liste', () => {
+  const { ctx } = buildContext();
+  const eps = ctx.seasonUpcomingEpisodes(SHOW, weeklySeason(4, 5), TODAY);
+  assert.deepStrictEqual(eps.map(e => e.episode), [4, 5]);
+});
+
+test('seasonUpcomingEpisodes() : rythme irrégulier, rien n\'est prévu', () => {
+  const { ctx } = buildContext();
+  const season = { season_number: 1, episodes: [
+    { episode_number: 1, air_date: '2026-11-01' },
+    { episode_number: 2, air_date: '2026-11-05' },
+    { episode_number: 3, air_date: '2026-11-20' },
+    { episode_number: 4, air_date: '2026-12-10' },
+    { episode_number: 5, air_date: null },
+  ] };
+  const eps = ctx.seasonUpcomingEpisodes(SHOW, season, TODAY);
+  assert.deepStrictEqual(eps.map(e => [e.episode, e.estimated]), [[4, false]]);
+});
+
+test('renderUpcomingCalendar() : les épisodes de la saison s\'ajoutent sans doubler le prochain, date prévue en pointillés et légende', () => {
+  const { ctx, calendarEl } = buildContext();
+  const eps = ctx.seasonUpcomingEpisodes(SHOW, weeklySeason(4, 6), TODAY);
+  setState(ctx, {
+    upcomingCalMonth: new Date(2026, 11, 1),
+    upcomingSoon: [{ type: 'episode', key: 'show-7', showId: 7, title: 'Black Clover', posterUrl: 'bc.jpg', date: '2026-12-05', dateObj: new Date(2026, 11, 5), season: 2, episode: 4, sub: 'Saison 2, épisode 4' }],
+    upcomingEpisodesAll: eps,
+  });
+  ctx.renderUpcomingCalendar();
+  const html = calendarEl.innerHTML;
+  assert.strictEqual((html.match(/upcoming-cal-poster/g) || []).length, 3, 'épisodes 4, 5 et 6 une fois chacun');
+  assert.strictEqual((html.match(/is-estimated/g) || []).length, 2);
+  assert.ok(html.includes('upcoming-cal-legend'));
+});
+
+test('agenda : seuls les épisodes à date confirmée partent dans le fichier', () => {
+  const { ctx } = buildContext();
+  const eps = ctx.seasonUpcomingEpisodes(SHOW, weeklySeason(4, 6), TODAY);
+  setState(ctx, { upcomingSoon: [], upcomingEpisodesAll: eps });
+  ctx.TextEncoder = TextEncoder; // absent du contexte vm
+  const ics = ctx.buildUpcomingIcs(ctx.upcomingCalendarItems().filter(i => !i.estimated), new Date(2026, 11, 3));
+  assert.strictEqual((ics.match(/BEGIN:VEVENT/g) || []).length, 1);
+});
+
 module.exports = run('upcoming-calendar.test.js');
