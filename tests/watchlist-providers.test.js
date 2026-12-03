@@ -88,6 +88,63 @@ test('loadWatchlistProviders() : jamais plus de 6 requêtes TMDB à la fois (aud
   assert.strictEqual(Object.keys(getState(ctx, 'watchlistProviders')).length, 40);
 });
 
+// Retour de Flix du 03/12 : « Vérification des plateformes » beaucoup trop
+// longue. Ce que l'appareil sait déjà sert tout de suite, seul le reste est attendu.
+test('loadWatchlistProviders() : réponses déjà connues utilisées sans attendre, seuls les films inconnus sont demandés', async () => {
+  const calls = [];
+  const ctx = buildContext({
+    peekWatchProviders(tmdbId){
+      if(tmdbId === 1) return { value: { flatrate: [{ provider_id: 8, provider_name: 'Netflix' }] }, fresh: true };
+      return null;
+    },
+    fetchWatchProviders(tmdbId){
+      calls.push(tmdbId);
+      return Promise.resolve({ flatrate: [{ provider_id: 337, provider_name: 'Disney Plus' }] });
+    },
+  });
+  setState(ctx, { watchlist: [{ id: 1, tmdbId: 1, title: 'A' }, { id: 2, tmdbId: 2, title: 'B' }] });
+  await ctx.loadWatchlistProviders();
+  assert.deepStrictEqual(calls, [2]);
+  assert.strictEqual(getState(ctx, 'watchlistProvidersReady'), true);
+  const providers = getState(ctx, 'watchlistProviders');
+  assert.strictEqual(providers[1][0].provider_name, 'Netflix');
+  assert.strictEqual(providers[2][0].provider_name, 'Disney Plus');
+});
+
+test('loadWatchlistProviders() : réponse ancienne servie tout de suite, revérifiée derrière', async () => {
+  let release;
+  const refreshed = new Promise(r => { release = r; });
+  let updates = 0;
+  const ctx = buildContext({
+    peekWatchProviders(){ return { value: { flatrate: [{ provider_id: 8, provider_name: 'Netflix' }] }, fresh: false }; },
+    fetchWatchProviders(){ return refreshed; },
+  });
+  setState(ctx, { watchlist: [{ id: 1, tmdbId: 1, title: 'A' }] });
+  ctx.afterWatchlistProvidersUpdate = () => { updates++; };
+  await ctx.loadWatchlistProviders();
+  // Prêt sans attendre le réseau, avec l'ancienne réponse.
+  assert.strictEqual(getState(ctx, 'watchlistProvidersReady'), true);
+  assert.strictEqual(getState(ctx, 'watchlistProviders')[1][0].provider_name, 'Netflix');
+  release({ flatrate: [{ provider_id: 119, provider_name: 'Amazon Prime Video' }] });
+  await new Promise(r => setTimeout(r, 0));
+  await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(getState(ctx, 'watchlistProviders')[1][0].provider_name, 'Amazon Prime Video');
+  assert.strictEqual(updates, 1, 'la page se met à jour une fois la revérification faite');
+});
+
+test('loadWatchlistProviders() : une revérification ratée garde l\'ancienne réponse', async () => {
+  const ctx = buildContext({
+    peekWatchProviders(){ return { value: { flatrate: [{ provider_id: 8, provider_name: 'Netflix' }] }, fresh: false }; },
+    fetchWatchProviders(){ return Promise.reject(new Error('réseau')); },
+  });
+  setState(ctx, { watchlist: [{ id: 1, tmdbId: 1, title: 'A' }] });
+  ctx.afterWatchlistProvidersUpdate = () => {};
+  await ctx.loadWatchlistProviders();
+  await new Promise(r => setTimeout(r, 0));
+  await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(getState(ctx, 'watchlistProviders')[1][0].provider_name, 'Netflix');
+});
+
 test('buildWatchlistProviderFilterOptions() : masqué (display:none) si aucune plateforme connue', () => {
   const sel = stubElement();
   const ctx = buildContext({ elements: { wlProviderFilter: sel } });

@@ -625,9 +625,11 @@
       <div class="surprise-roulette-marker"></div>
     </div>
     <div id="surpriseContent" aria-live="polite"></div>
-    <div class="modal-footer">
+    <!-- Les deux boutons sur une ligne, même hauteur ; cachés tant qu'aucun
+         film n'est tiré (showSurpriseMessage(), js/watchlist.js). -->
+    <div class="modal-footer surprise-footer" id="surpriseFooter">
       <button class="btn secondary" id="surpriseRerollBtn" type="button">Encore un</button>
-      <div class="right"><button class="btn" id="surpriseRateBtn" type="button">Noter maintenant</button></div>
+      <button class="btn" id="surpriseRateBtn" type="button">Noter maintenant</button>
     </div>
   </div>
 </div>

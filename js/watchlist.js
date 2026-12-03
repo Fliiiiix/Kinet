@@ -381,28 +381,76 @@ async function loadWatchlistFriendRatings(){
 // réessaie après un 429 et garde ses réponses en cache (js/tmdb.js).
 const WATCHLIST_PROVIDERS_CONCURRENCY = 6;
 
-async function loadWatchlistProviders(){
-  watchlistProviders = {};
-  watchlistProvidersReady = false;
-  watchlistProvidersFailed = new Set();
-  const queue = watchlist.filter(item => item.tmdbId);
+// Retour de Flix du 03/12 : « Vérification des plateformes » beaucoup trop
+// longue. Ce que l'appareil sait déjà (même vieux de plus de 12 h, gardé 7
+// jours, peekWatchProviders() dans js/tmdb.js) sert tout de suite ; seuls les
+// films jamais vérifiés sont attendus. Les réponses anciennes sont
+// revérifiées derrière, puis la page se met à jour
+// (afterWatchlistProvidersUpdate()).
+let watchlistProvidersProgress = { done: 0, total: 0 };
+let watchlistProvidersGen = 0;
+
+async function fetchWatchlistProvidersFor(items, gen){
+  const queue = items.slice();
   const worker = async () => {
     while(queue.length > 0){
       const item = queue.shift();
+      let value = [], failed = false;
       try{
         const providers = await fetchWatchProviders(item.tmdbId, 'movie');
-        watchlistProviders[item.tmdbId] = (providers && providers.flatrate) || [];
+        value = (providers && providers.flatrate) || [];
       }catch(e){
         console.error(e);
-        watchlistProviders[item.tmdbId] = [];
-        watchlistProvidersFailed.add(item.tmdbId);
+        failed = true;
+      }
+      if(gen !== watchlistProvidersGen) return; // liste rechargée entre-temps
+      // Une revérification ratée garde l'ancienne réponse plutôt que [].
+      if(failed && item.tmdbId in watchlistProviders) continue;
+      watchlistProviders[item.tmdbId] = value;
+      if(failed) watchlistProvidersFailed.add(item.tmdbId);
+      else watchlistProvidersFailed.delete(item.tmdbId);
+      if(!watchlistProvidersReady){
+        watchlistProvidersProgress.done++;
+        updateSurpriseWaitMessage();
       }
     }
   };
   const workers = Math.min(WATCHLIST_PROVIDERS_CONCURRENCY, queue.length);
   await Promise.all(Array.from({ length: workers }, worker));
+}
+
+async function loadWatchlistProviders(){
+  const gen = ++watchlistProvidersGen;
+  watchlistProviders = {};
+  watchlistProvidersReady = false;
+  watchlistProvidersFailed = new Set();
+  const withTmdb = watchlist.filter(item => item.tmdbId);
+  const missing = [], stale = [];
+  withTmdb.forEach(item => {
+    const hit = typeof peekWatchProviders === 'function' ? peekWatchProviders(item.tmdbId, 'movie') : null;
+    if(!hit){ missing.push(item); return; }
+    watchlistProviders[item.tmdbId] = (hit.value && hit.value.flatrate) || [];
+    if(!hit.fresh) stale.push(item);
+  });
+  watchlistProvidersProgress = { done: withTmdb.length - missing.length, total: withTmdb.length };
+  await fetchWatchlistProvidersFor(missing, gen);
+  if(gen !== watchlistProvidersGen) return;
   watchlistProvidersReady = true;
   renderWatchlistReminder();
+  if(stale.length > 0){
+    fetchWatchlistProvidersFor(stale, gen).then(() => {
+      if(gen === watchlistProvidersGen) afterWatchlistProvidersUpdate();
+    });
+  }
+}
+
+// Après une vérification (complète, ou revérification des anciennes réponses).
+function afterWatchlistProvidersUpdate(){
+  buildWatchlistProviderFilterOptions();
+  renderWatchlistReminder();
+  renderWatchlist();
+  onSurpriseProvidersReady();
+  renderWatchlistArrivals(detectWatchlistArrivals());
 }
 
 // Rappel de visionnage : combien de films de la watchlist sont disponibles en
@@ -586,12 +634,7 @@ async function openWatchlist(){
   loadSuggestions();
   loadStreamingTop(); // js/streamingTop.js
   loadWatchlistFriendRatings().then(renderWatchlist);
-  loadWatchlistProviders().then(() => {
-    buildWatchlistProviderFilterOptions();
-    renderWatchlist();
-    onSurpriseProvidersReady();
-    renderWatchlistArrivals(detectWatchlistArrivals());
-  });
+  loadWatchlistProviders().then(afterWatchlistProvidersUpdate);
 }
 
 async function handleAddToWatchlist(){
@@ -891,7 +934,8 @@ function applySurpriseService(value){
 }
 
 // Fenêtre ouverte sans tirage (plateformes en cours de vérification, aucun
-// film sur ce choix) : la bande est cachée et les boutons attendent.
+// film sur ce choix) : la bande est cachée, et les deux boutons aussi tant
+// qu'il n'y a rien à noter ni à retirer (retour de Flix du 03/12).
 function showSurpriseMessage(text){
   currentSurpriseItem = null;
   document.getElementById('surpriseRoulette').style.display = 'none';
@@ -901,6 +945,18 @@ function showSurpriseMessage(text){
   content.style.display = '';
   document.getElementById('surpriseRerollBtn').disabled = true;
   document.getElementById('surpriseRateBtn').disabled = true;
+  document.getElementById('surpriseFooter').hidden = true;
+}
+
+// « Vérification des plateformes… 12 / 67 » : l'attente se voit avancer.
+function surpriseWaitText(){
+  const { done, total } = watchlistProvidersProgress;
+  return total > 0 ? `Vérification des plateformes… ${Math.min(done, total)} / ${total}` : 'Vérification des plateformes…';
+}
+function updateSurpriseWaitMessage(){
+  if(!surpriseWaitingProviders) return;
+  const msg = document.querySelector('#surpriseContent .surprise-message');
+  if(msg) msg.textContent = surpriseWaitText();
 }
 
 // Tire dans le lot du filtre actif. Appelée à l'ouverture, à « Encore un » et
@@ -1162,6 +1218,7 @@ function spinSurpriseRoulette(pool){
   const content = document.getElementById('surpriseContent');
   const rerollBtn = document.getElementById('surpriseRerollBtn');
   const rateBtn = document.getElementById('surpriseRateBtn');
+  document.getElementById('surpriseFooter').hidden = false;
   content.style.display = 'none';
   rerollBtn.disabled = true;
   rateBtn.disabled = true;
@@ -1265,7 +1322,7 @@ function openSurprise(){
   if(pref && !watchlistProvidersReady){
     surpriseWaitingProviders = true;
     renderSurpriseServices();
-    showSurpriseMessage('Vérification des plateformes…');
+    showSurpriseMessage(surpriseWaitText());
     return;
   }
   if(watchlistProvidersReady) applySurpriseService(pref || document.getElementById('wlProviderFilter').value);

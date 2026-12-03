@@ -287,6 +287,10 @@ function pickTrailerVideo(videos){
 // tout redemander à chaque visite), et un 429 (« trop de requêtes ») est
 // réessayé après le délai indiqué par TMDB plutôt que compté comme un échec.
 const WATCH_PROVIDERS_TTL_MS = 12 * 60 * 60 * 1000;
+// Réponse plus ancienne que 12 h : gardée 7 jours pour servir tout de suite
+// (peekWatchProviders()), le temps d'être revérifiée derrière (retour de
+// Flix du 03/12 : « Vérification des plateformes » beaucoup trop longue).
+const WATCH_PROVIDERS_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const WATCH_PROVIDERS_STORE_KEY = 'kinetWatchProviders';
 let watchProvidersCache = null;
 
@@ -356,9 +360,17 @@ function writeWatchProvidersCache(){
     if(typeof localStorage === 'undefined') return;
     const now = Date.now();
     const cache = watchProvidersCacheMap();
-    Object.keys(cache).forEach(k => { if(now - cache[k].t > WATCH_PROVIDERS_TTL_MS) delete cache[k]; });
+    Object.keys(cache).forEach(k => { if(now - cache[k].t > WATCH_PROVIDERS_KEEP_MS) delete cache[k]; });
     localStorage.setItem(WATCH_PROVIDERS_STORE_KEY, JSON.stringify(cache));
   }catch(e){ /* stockage plein ou bloqué : le cache mémoire suffit */ }
+}
+
+// Ce que l'appareil sait déjà, sans réseau : { value, fresh } ou null.
+// fresh = moins de 12 h ; sinon à revérifier par fetchWatchProviders().
+function peekWatchProviders(tmdbId, mediaType){
+  const cached = watchProvidersCacheMap()[`${getWatchRegion()}:${mediaType}:${tmdbId}`];
+  if(!cached || Date.now() - cached.t > WATCH_PROVIDERS_KEEP_MS) return null;
+  return { value: cached.v, fresh: Date.now() - cached.t < WATCH_PROVIDERS_TTL_MS };
 }
 
 async function fetchWatchProviders(tmdbId, mediaType){

@@ -57,6 +57,26 @@ test('cache rangé par pays : changer de pays relit TMDB, revenir ne le relit pa
   assert.strictEqual(p.flatrate[0].provider_name, 'Amazon Prime Video');
 });
 
+// Retour de Flix du 03/12 : une réponse de plus de 12 h sert encore tout de
+// suite (À voir, Surprends-moi), le temps d'être revérifiée.
+test('peekWatchProviders() : rien avant la 1re demande, puis la réponse, fraîche puis ancienne', async () => {
+  const { ctx } = buildContext();
+  assert.strictEqual(ctx.peekWatchProviders(466272, 'movie'), null);
+  await ctx.fetchWatchProviders(466272, 'movie');
+  const hit = ctx.peekWatchProviders(466272, 'movie');
+  assert.strictEqual(hit.fresh, true);
+  assert.ok(hit.value.flatrate.length > 0);
+  // Avance l'horloge du contexte (Date est propre au contexte vm).
+  const vm = require('vm');
+  vm.runInContext('globalThis.__realNow = Date.now;', ctx);
+  ctx.__shift = 13 * 3600 * 1000;
+  vm.runInContext('Date.now = () => __realNow() + __shift;', ctx);
+  assert.strictEqual(ctx.peekWatchProviders(466272, 'movie').fresh, false);
+  ctx.__shift = 8 * 24 * 3600 * 1000;
+  assert.strictEqual(ctx.peekWatchProviders(466272, 'movie'), null, 'au-delà de 7 jours : oubliée');
+  vm.runInContext('Date.now = __realNow;', ctx);
+});
+
 test('un code inconnu ou effacé retombe sur la France', () => {
   const { ctx } = buildContext();
   ctx.localStorage.setItem('kinetWatchRegion', 'XX');

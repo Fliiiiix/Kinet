@@ -7641,3 +7641,17 @@ body[data-view-mode="list"] :is(#filmList, #wlList, #seriesList) .film-poster-pl
   .sx-ep .sx-steps{display:grid; grid-template-columns:max-content max-content; align-items:center; gap:var(--sp-2) var(--sp-3);}
   .sx-ep .sx-step{display:contents;}
 }
+
+/* ==========================================================
+   SURPRENDS-MOI, retour de Flix du 03/12 : « Encore un » et « Noter
+   maintenant » sur une ligne, même hauteur, en pilules ; cachés tant
+   qu'aucun film n'est tiré.
+   ========================================================== */
+.surprise-footer{display:flex; flex-wrap:nowrap; justify-content:flex-end; align-items:center; gap:var(--sp-3);}
+.surprise-footer[hidden]{display:none;}
+.surprise-footer .btn{height:40px; padding:0 var(--sp-5); border-radius:var(--r-full); display:inline-flex; align-items:center; justify-content:center;}
+.surprise-footer .btn.secondary{border-color:var(--line-strong);}
+@media (max-width:600px){
+  .surprise-footer{flex-wrap:nowrap;}
+  .surprise-footer .btn{flex:1 1 0; min-width:0; height:44px; padding:0 var(--sp-3);}
+}
