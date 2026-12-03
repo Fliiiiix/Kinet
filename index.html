@@ -599,6 +599,30 @@
   </div>
 </div>
 
+<!-- Note rapide (retour de Flix du 03/12) : une note de 0 à 5 au « − / + »,
+     sans critères. Voir openQuickRate(), js/watchlist.js. -->
+<div class="overlay" id="quickRateOverlay">
+  <div class="modal ls-sheet quick-rate" role="dialog" aria-modal="true" aria-labelledby="quickRateTitle">
+    <div class="qr-head">
+      <img class="qr-poster" id="quickRatePoster" alt="" hidden>
+      <div class="qr-id">
+        <span class="qr-kicker">Note rapide</span>
+        <h2 class="qr-title" id="quickRateTitle"></h2>
+      </div>
+    </div>
+    <div class="qr-stepper" id="quickRateStepper" tabindex="0" role="group" aria-label="Ta note sur 5 (flèches pour régler)">
+      <button type="button" id="quickRateMinus" aria-label="Baisser la note">−</button>
+      <b id="quickRateValue" class="num" aria-live="polite">3.0</b>
+      <button type="button" id="quickRatePlus" aria-label="Monter la note">+</button>
+    </div>
+    <p class="qr-hint">Une seule note, sans les critères. Tu pourras la détailler plus tard depuis la fiche.</p>
+    <div class="modal-footer surprise-footer">
+      <button class="btn secondary" id="quickRateCancel" type="button">Annuler</button>
+      <button class="btn" id="quickRateSave" type="button">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 <!-- "Surprends-moi" (retour utilisateur) — voir js/watchlist.js. -->
 <div class="overlay" id="surpriseOverlay">
   <div class="modal">

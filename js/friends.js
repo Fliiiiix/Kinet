@@ -263,7 +263,7 @@ function wireFriendRows(el, accepted){
         // cet ami déjà sélectionné (voir openTcgTradeWith()).
         { label: 'Échanger des cartes', onSelect: () => openTcgTradeWith(friendId) },
         { label: 'Retirer de mes amis', danger: true, onSelect: () => handleFriendAction('remove', friendship.id) }
-      ]);
+      ], { title: friendDisplayName(friendId) });
     });
   });
 }

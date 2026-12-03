@@ -120,4 +120,32 @@ test('handleQuickRate() : un second appel pendant que le premier est en cours n\
   assert.strictEqual(insertedFilms.length, 1, 'un seul insert doit avoir eu lieu malgré les deux appels');
 });
 
+// --- Fenêtre « Note rapide » (retour de Flix du 03/12 : le champ glissé
+// sous l'affiche était « à revoir ») ---
+test('Note rapide : s\'ouvre à 3.0, se règle par demi-point, reste entre 0 et 5', () => {
+  const { ctx } = buildContext();
+  const item = getState(ctx, 'watchlist')[0];
+  ctx.openQuickRate(item);
+  assert.strictEqual(getState(ctx, 'quickRateValue'), 3);
+  ctx.stepQuickRate(1);
+  assert.strictEqual(getState(ctx, 'quickRateValue'), 3.5);
+  for(let i = 0; i < 10; i++) ctx.stepQuickRate(1);
+  assert.strictEqual(getState(ctx, 'quickRateValue'), 5);
+  for(let i = 0; i < 20; i++) ctx.stepQuickRate(-1);
+  assert.strictEqual(getState(ctx, 'quickRateValue'), 0);
+});
+
+test('Note rapide : « Enregistrer » crée le film avec la note réglée et ferme la fenêtre', async () => {
+  const { ctx, insertedFilms } = buildContext();
+  const closed = [];
+  ctx.closeOverlay = (id) => { closed.push(id); };
+  const item = getState(ctx, 'watchlist')[0];
+  ctx.openQuickRate(item);
+  ctx.stepQuickRate(1); // 3.5
+  await ctx.saveQuickRate();
+  assert.strictEqual(insertedFilms.length, 1);
+  assert.strictEqual(insertedFilms[0].manual_note, 3.5);
+  assert.deepStrictEqual(closed, ['quickRateOverlay']);
+});
+
 module.exports = run('quick-rate.test.js');

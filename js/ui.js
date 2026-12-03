@@ -134,6 +134,7 @@ document.addEventListener('keydown', (e) => {
     shareOverlay: () => closeShareModal(),
     importLetterboxdTutoOverlay: () => closeOverlay('importLetterboxdTutoOverlay'),
     surpriseOverlay: () => closeOverlay('surpriseOverlay'),
+    quickRateOverlay: () => closeOverlay('quickRateOverlay'),
     // Ajoutée après coup (audit clavier) : le bilan cinéphile n'avait
     // jamais rejoint cette table au moment de son ajout.
     recapOverlay: () => closeRecap(),
@@ -824,9 +825,21 @@ function isDetailKeyNavAllowed(pageId, e){
 // Code de design (docs/code-design.md) : une action visible par ligne, les
 // autres ici. Un seul menu ouvert à la fois ; Échap, un clic dehors, le
 // défilement ou le choix d'une action le referment.
-// items : [{ label, danger, onSelect }]
+// items : [{ label, danger, onSelect }] ; opts : { title } (le film ou la
+// personne concernés, en tête du menu).
+// Retour de Flix du 03/12 (capture : « ça c'est à revoir ») : fond opaque
+// (plus de texte de l'affiche qui transparaît), titre en tête, action
+// rouge séparée par un filet, une seule ligne surlignée (le premier choix
+// ne prend le focus qu'au clavier), et au téléphone une feuille en bas de
+// l'écran plutôt qu'une bulle posée sur les affiches voisines.
 const ROW_MORE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>';
 let rowMenuState = null;
+// Dernière façon d'agir : clavier ou pointeur (doigt, souris).
+let lastInputWasKeyboard = false;
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow')) lastInputWasKeyboard = true;
+}, true);
+document.addEventListener('pointerdown', () => { lastInputWasKeyboard = false; }, true);
 
 function rowMoreButtonHtml(label){
   return `<button class="row-more-btn" type="button" aria-label="${escapeHtml(label)}" aria-haspopup="menu" aria-expanded="false">${ROW_MORE_ICON}</button>`;
@@ -834,9 +847,10 @@ function rowMoreButtonHtml(label){
 
 function closeRowMenu(){
   if(!rowMenuState) return false;
-  const { menu, anchor } = rowMenuState;
+  const { menu, anchor, scrim } = rowMenuState;
   rowMenuState = null;
   menu.remove();
+  if(scrim) scrim.remove();
   anchor.setAttribute('aria-expanded', 'false');
   document.removeEventListener('pointerdown', onRowMenuPointerDown, true);
   window.removeEventListener('scroll', closeRowMenu, true);
@@ -850,15 +864,32 @@ function onRowMenuPointerDown(e){
   closeRowMenu();
 }
 
-function openRowMenu(anchor, items){
+function openRowMenu(anchor, items, opts = {}){
   const sameAnchor = rowMenuState && rowMenuState.anchor === anchor;
   closeRowMenu();
   if(sameAnchor) return; // second clic sur le même « ⋯ » : on referme seulement
 
+  const asSheet = window.matchMedia('(max-width: 600px)').matches;
   const menu = document.createElement('div');
-  menu.className = 'row-menu';
+  menu.className = 'row-menu' + (asSheet ? ' is-sheet' : '');
   menu.setAttribute('role', 'menu');
-  items.forEach(item => {
+  menu.tabIndex = -1;
+  if(opts.title){
+    const head = document.createElement('div');
+    head.className = 'row-menu-title';
+    head.textContent = opts.title;
+    menu.setAttribute('aria-label', opts.title);
+    menu.appendChild(head);
+  }
+  let dividerDone = false;
+  items.forEach((item, i) => {
+    if(item.danger && i > 0 && !dividerDone){
+      dividerDone = true;
+      const hr = document.createElement('div');
+      hr.className = 'row-menu-divider';
+      hr.setAttribute('role', 'separator');
+      menu.appendChild(hr);
+    }
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'row-menu-item' + (item.danger ? ' danger' : '');
@@ -877,26 +908,42 @@ function openRowMenu(anchor, items){
     e.preventDefault();
     const btns = [...menu.querySelectorAll('.row-menu-item')];
     const i = btns.indexOf(document.activeElement);
-    const next = e.key === 'ArrowDown' ? (i + 1) % btns.length : (i - 1 + btns.length) % btns.length;
+    const next = e.key === 'ArrowDown'
+      ? (i + 1) % btns.length
+      : (i < 0 ? btns.length - 1 : (i - 1 + btns.length) % btns.length);
     btns[next].focus();
   });
+
+  // Téléphone : un voile, la feuille posée en bas.
+  let scrim = null;
+  if(asSheet){
+    scrim = document.createElement('div');
+    scrim.className = 'row-menu-scrim';
+    document.body.appendChild(scrim);
+  }
   document.body.appendChild(menu);
 
-  // Sous le bouton, aligné à droite ; au-dessus s'il n'y a pas la place.
-  const r = anchor.getBoundingClientRect();
-  const w = menu.offsetWidth;
-  const h = menu.offsetHeight;
-  const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
-  const fitsBelow = r.bottom + 6 + h <= window.innerHeight - 8;
-  menu.style.left = `${left}px`;
-  menu.style.top = `${fitsBelow ? r.bottom + 6 : Math.max(8, r.top - 6 - h)}px`;
+  if(!asSheet){
+    // Sous le bouton, aligné à droite ; au-dessus s'il n'y a pas la place.
+    // Il grandit depuis le « ⋯ » (transform-origin), pas depuis son centre.
+    const r = anchor.getBoundingClientRect();
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+    const fitsBelow = r.bottom + 6 + h <= window.innerHeight - 8;
+    menu.style.left = `${left}px`;
+    menu.style.top = `${fitsBelow ? r.bottom + 6 : Math.max(8, r.top - 6 - h)}px`;
+    menu.style.transformOrigin = `${Math.round(r.right - left - r.width / 2)}px ${fitsBelow ? '0' : '100%'}`;
+  }
 
   anchor.setAttribute('aria-expanded', 'true');
-  rowMenuState = { menu, anchor };
+  rowMenuState = { menu, anchor, scrim };
   document.addEventListener('pointerdown', onRowMenuPointerDown, true);
-  window.addEventListener('scroll', closeRowMenu, true);
+  // Feuille du téléphone : le défilement ne la ferme pas (elle ne suit pas la page).
+  if(!asSheet) window.addEventListener('scroll', closeRowMenu, true);
   window.addEventListener('resize', closeRowMenu);
-  menu.querySelector('.row-menu-item').focus({ preventScroll: true });
+  if(lastInputWasKeyboard) menu.querySelector('.row-menu-item').focus({ preventScroll: true });
+  else menu.focus({ preventScroll: true });
 }
 
 // --- Garde anti double-soumission ---

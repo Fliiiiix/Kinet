@@ -290,51 +290,32 @@ function renderWatchlist(){
         <div class="wl-title">${escapeHtml(item.title)}${item.releaseYear ? ` <span class="wl-year">(${item.releaseYear})</span>` : ''}</div>
         ${item.note ? `<div class="wl-note">${escapeHtml(item.note)}</div>` : ''}
         ${friendLabel ? `<div class="wl-friend-rating">${escapeHtml(friendLabel)}</div>` : ''}
-        <div class="wl-quick-form" data-quick-form="${item.id}" style="display:none;">
-          <input type="number" class="wl-quick-note-input" min="0" max="5" step="0.5" placeholder="Note /5" data-id="${item.id}" aria-label="Note rapide pour ${escapeHtml(item.title)}">
-          <button class="btn" type="button" data-action="quick-confirm" data-id="${item.id}">OK</button>
-          <button class="btn secondary" type="button" data-action="quick-cancel" data-id="${item.id}">Annuler</button>
-        </div>
       </div>
       ${watchlistServicesHtml(item)}
       <div class="wl-actions">${rowMoreButtonHtml(`Actions pour ${item.title}`)}</div>
     `;
-    const quickForm = row.querySelector('[data-quick-form]');
-    const quickInput = row.querySelector('.wl-quick-note-input');
     // Audit M6 : trois boutons sous chaque affiche (Rapide, Noter, Retirer)
     // remplacés par le menu « ⋯ » (openRowMenu(), js/ui.js) ; l'affiche,
-    // elle, ouvre la fiche.
-    const openQuickForm = () => {
-      quickForm.style.display = '';
-      quickInput.focus();
-    };
+    // elle, ouvre la fiche. « Note rapide » ouvre sa petite fenêtre
+    // (openQuickRate()) au lieu d'un champ glissé sous l'affiche.
     const moreBtn = row.querySelector('.row-more-btn');
     moreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openRowMenu(moreBtn, [
-        { label: 'Note rapide', onSelect: openQuickForm },
+        { label: 'Note rapide', onSelect: () => openQuickRate(item) },
         { label: 'Noter avec la grille', onSelect: () => startRatingFromWatchlist(item) },
         { label: 'Retirer d\'À voir', danger: true, onSelect: () => handleRemoveFromWatchlist(item.id) }
-      ]);
-    });
-    row.querySelector('[data-action="quick-cancel"]').addEventListener('click', () => {
-      quickForm.style.display = 'none';
-      quickInput.value = '';
-    });
-    const quickConfirmBtn = row.querySelector('[data-action="quick-confirm"]');
-    quickConfirmBtn.addEventListener('click', () => handleQuickRate(item, quickInput.value, quickConfirmBtn, quickInput));
-    quickInput.addEventListener('keydown', (e) => {
-      if(e.key === 'Enter'){ e.preventDefault(); handleQuickRate(item, quickInput.value, quickConfirmBtn, quickInput); }
+      ], { title: item.title });
     });
     // Fiche film (retour utilisateur : "dans à voir je ne peux pas cliquer
     // sur le film pour arriver sur sa fiche de présentation comme dans le
     // top"). Même goToFilmDetail() que le Top films (js/top.js). Ignore
-    // les clics dans .wl-actions/.wl-quick-form (boutons, champ de note
-    // rapide) : ce sont déjà leurs propres actions, jamais une navigation.
+    // les clics dans .wl-actions (le menu « ⋯ ») : c'est déjà sa propre
+    // action, jamais une navigation.
     if(item.tmdbId){
       row.classList.add('wl-row-clickable');
       makeRowClickable(row, (e) => {
-        if(e.target.closest('.wl-actions, .wl-quick-form')) return;
+        if(e.target.closest('.wl-actions')) return;
         goToFilmDetail(item.tmdbId, navList);
       });
     }
@@ -787,7 +768,68 @@ async function handleQuickRate(item, rawValue, confirmBtn, inputEl){
   render();
   playSuccessChime();
   showToast('Noté !');
+  return true;
 }
+
+// --- Note rapide (fenêtre) --- Une seule note de 0 à 5 par demi-point,
+// réglée au « − / + » comme la note d'un épisode, sans les critères.
+// Clavier : flèches gauche/droite, Entrée enregistre.
+const QUICK_RATE_DEFAULT = 3;
+let quickRateItem = null;
+let quickRateValue = QUICK_RATE_DEFAULT;
+
+function renderQuickRateValue(){
+  const el = document.getElementById('quickRateValue');
+  el.textContent = quickRateValue.toFixed(1);
+  el.className = `num ${typeof noteColorClass === 'function' ? noteColorClass(quickRateValue) : ''}`;
+  document.getElementById('quickRateMinus').disabled = quickRateValue <= 0;
+  document.getElementById('quickRatePlus').disabled = quickRateValue >= 5;
+}
+
+function stepQuickRate(dir){
+  quickRateValue = Math.max(0, Math.min(5, quickRateValue + dir * 0.5));
+  renderQuickRateValue();
+}
+
+function openQuickRate(item){
+  quickRateItem = item;
+  quickRateValue = QUICK_RATE_DEFAULT;
+  document.getElementById('quickRateTitle').textContent = item.title;
+  const poster = document.getElementById('quickRatePoster');
+  poster.hidden = !item.posterUrl;
+  if(item.posterUrl) poster.src = item.posterUrl;
+  document.getElementById('quickRateSave').disabled = false;
+  renderQuickRateValue();
+  openOverlay('quickRateOverlay');
+  document.getElementById('quickRateStepper').focus({ preventScroll: true });
+}
+
+function closeQuickRate(){
+  closeOverlay('quickRateOverlay');
+}
+
+async function saveQuickRate(){
+  if(!quickRateItem) return;
+  const saveBtn = document.getElementById('quickRateSave');
+  const ok = await handleQuickRate(quickRateItem, String(quickRateValue), saveBtn);
+  if(ok){
+    quickRateItem = null;
+    closeQuickRate();
+  }
+}
+
+document.getElementById('quickRateMinus').addEventListener('click', () => stepQuickRate(-1));
+document.getElementById('quickRatePlus').addEventListener('click', () => stepQuickRate(1));
+document.getElementById('quickRateSave').addEventListener('click', saveQuickRate);
+document.getElementById('quickRateCancel').addEventListener('click', closeQuickRate);
+document.getElementById('quickRateOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'quickRateOverlay') closeQuickRate();
+});
+document.getElementById('quickRateStepper').addEventListener('keydown', (e) => {
+  if(e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ e.preventDefault(); stepQuickRate(-1); }
+  else if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){ e.preventDefault(); stepQuickRate(1); }
+  else if(e.key === 'Enter'){ e.preventDefault(); saveQuickRate(); }
+});
 
 // Bascule vers le formulaire principal (grille/note manuelle) prérempli avec
 // le titre et la fiche TMDB déjà connus. L'item n'est retiré de la watchlist
