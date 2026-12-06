@@ -73,13 +73,13 @@ async function loadActivity({ scope, groupId = null, eventType = null, limit = 2
 function activityEventLabel(e){
   const name = friendDisplayName(e.actorId);
   switch(e.eventType){
-    case 'proposal_created': return `${name} a proposé « ${e.targetLabel} »`;
-    case 'proposal_commented': return `${name} a commenté « ${e.targetLabel} »`;
-    case 'proposal_chosen': return `${name} a élu « ${e.targetLabel} » comme prochaine séance`;
-    case 'group_joined': return `${name} a rejoint le groupe`;
-    case 'film_rated': return `${name} a noté « ${e.targetLabel} »${e.targetNote != null ? ` ${e.targetNote}/5` : ''}`;
-    case 'watchlist_added': return `${name} a ajouté « ${e.targetLabel} » à sa liste À voir`;
-    case 'list_created': return `${name} a créé la liste « ${e.targetLabel} »`;
+    case 'proposal_created': return t('{name} a proposé « {targetLabel} »', { name, targetLabel: e.targetLabel });
+    case 'proposal_commented': return t('{name} a commenté « {targetLabel} »', { name, targetLabel: e.targetLabel });
+    case 'proposal_chosen': return t('{name} a élu « {targetLabel} » comme prochaine séance', { name, targetLabel: e.targetLabel });
+    case 'group_joined': return t('{name} a rejoint le groupe', { name });
+    case 'film_rated': return e.targetNote != null ? t('{name} a noté « {targetLabel} » {note}/5', { name, targetLabel: e.targetLabel, note: e.targetNote }) : t('{name} a noté « {targetLabel} »', { name, targetLabel: e.targetLabel });
+    case 'watchlist_added': return t('{name} a ajouté « {targetLabel} » à sa liste À voir', { name, targetLabel: e.targetLabel });
+    case 'list_created': return t('{name} a créé la liste « {targetLabel} »', { name, targetLabel: e.targetLabel });
     default: return name;
   }
 }
@@ -105,6 +105,6 @@ function renderActivityRowHtml(e){
 function renderActivityListInto(el, events){
   renderCollapsible(el, events, renderActivityRowHtml, {
     previewCount: 4,
-    emptyHtml: `<div class="tmdb-empty">Rien à signaler pour l'instant.</div>`
+    emptyHtml: `<div class="tmdb-empty">${t("Rien à signaler pour l'instant.")}</div>`
   });
 }

@@ -28,11 +28,11 @@ async function loadActiveInvite(groupId){
 
 async function renderInviteBox(groupId){
   const box = document.getElementById('groupInviteBox');
-  box.innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+  box.innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
   const invite = await loadActiveInvite(groupId);
 
   if(!invite){
-    box.innerHTML = `<button class="btn secondary" id="generateInviteBtn" type="button">Générer un lien d'invitation</button>`;
+    box.innerHTML = `<button class="btn secondary" id="generateInviteBtn" type="button">${t("Générer un lien d'invitation")}</button>`;
     const generateInviteBtn = document.getElementById('generateInviteBtn');
     generateInviteBtn.addEventListener('click', withSubmitGuard(generateInviteBtn, () => generateInviteLink(groupId)));
     return;
@@ -41,16 +41,16 @@ async function renderInviteBox(groupId){
   box.innerHTML = `
     <div class="public-profile-link-row">
       <span>${escapeHtml(inviteUrl(invite.token))}</span>
-      <button class="crit-help-toggle" id="copyInviteLinkBtn" type="button">Copier</button>
+      <button class="crit-help-toggle" id="copyInviteLinkBtn" type="button">${t('Copier')}</button>
     </div>
-    <button class="btn secondary" id="revokeInviteBtn" type="button" style="margin-top:8px;">Révoquer ce lien</button>
+    <button class="btn secondary" id="revokeInviteBtn" type="button" style="margin-top:8px;">${t('Révoquer ce lien')}</button>
   `;
   document.getElementById('copyInviteLinkBtn').addEventListener('click', async () => {
     try{
       await navigator.clipboard.writeText(inviteUrl(invite.token));
-      showToast('Lien copié');
+      showToast(t('Lien copié'));
     }catch(e){
-      showToast('Impossible de copier, sélectionne le lien à la main');
+      showToast(t('Impossible de copier, sélectionne le lien à la main'));
       console.error(e);
     }
   });
@@ -60,7 +60,7 @@ async function renderInviteBox(groupId){
 async function generateInviteLink(groupId){
   const { error } = await supabaseClient.from('group_invites').insert({ group_id: groupId, created_by: currentUser.id });
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -68,10 +68,10 @@ async function generateInviteLink(groupId){
 }
 
 async function revokeInviteLink(inviteId, groupId){
-  if(!confirm('Révoquer ce lien ? Il ne permettra plus de rejoindre le groupe.')) return;
+  if(!confirm(t('Révoquer ce lien ? Il ne permettra plus de rejoindre le groupe.'))) return;
   const { error } = await supabaseClient.from('group_invites').delete().eq('id', inviteId);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -82,16 +82,16 @@ async function revokeInviteLink(inviteId, groupId){
 
 async function renderInvitePage(token){
   const content = document.getElementById('inviteContent');
-  content.innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+  content.innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
 
   const { data, error } = await supabaseClient.rpc('get_group_invite_preview', { p_token: token });
   const preview = data && data[0];
   if(error || !preview){
-    content.innerHTML = `<div class="empty-state">Lien d'invitation introuvable.</div>`;
+    content.innerHTML = `<div class="empty-state">${t("Lien d'invitation introuvable.")}</div>`;
     return;
   }
   if(!preview.valid){
-    content.innerHTML = `<div class="empty-state">Ce lien d'invitation a expiré ou n'est plus valable. Demande-en un nouveau à la personne qui te l'a envoyé.</div>`;
+    content.innerHTML = `<div class="empty-state">${t("Ce lien d'invitation a expiré ou n'est plus valable. Demande-en un nouveau à la personne qui te l'a envoyé.")}</div>`;
     return;
   }
 
@@ -103,9 +103,9 @@ async function renderInvitePage(token){
     localStorage.setItem('pendingInviteToken', token);
     content.innerHTML = `
       <div class="stats-section">
-        <div class="stats-section-title">Invitation à rejoindre « ${escapeHtml(preview.group_name)} »</div>
-        <p class="auth-intro">Connecte-toi pour rejoindre ce groupe. Le lien sera repris automatiquement une fois connecté.</p>
-        <button class="btn" id="inviteGoLoginBtn" type="button">Se connecter</button>
+        <div class="stats-section-title">${t('Invitation à rejoindre « {group_name} »', { group_name: escapeHtml(preview.group_name) })}</div>
+        <p class="auth-intro">${t('Connecte-toi pour rejoindre ce groupe. Le lien sera repris automatiquement une fois connecté.')}</p>
+        <button class="btn" id="inviteGoLoginBtn" type="button">${t('Se connecter')}</button>
       </div>
     `;
     // Affiche l'écran de connexion normal SANS toucher au hash (à la
@@ -120,8 +120,8 @@ async function renderInvitePage(token){
 
   content.innerHTML = `
     <div class="stats-section">
-      <div class="stats-section-title">Invitation à rejoindre « ${escapeHtml(preview.group_name)} »</div>
-      <button class="btn" id="inviteJoinBtn" type="button">Rejoindre le groupe</button>
+      <div class="stats-section-title">${t('Invitation à rejoindre « {group_name} »', { group_name: escapeHtml(preview.group_name) })}</div>
+      <button class="btn" id="inviteJoinBtn" type="button">${t('Rejoindre le groupe')}</button>
     </div>
   `;
   const inviteJoinBtn = document.getElementById('inviteJoinBtn');
@@ -134,11 +134,11 @@ async function renderInvitePage(token){
 async function consumeInvite(token){
   const { data, error } = await supabaseClient.rpc('accept_group_invite', { p_token: token });
   if(error || data == null){
-    showToast('Invitation invalide ou expirée');
+    showToast(t('Invitation invalide ou expirée'));
     if(error) console.error(error);
     return null;
   }
-  showToast('Groupe rejoint !');
+  showToast(t('Groupe rejoint !'));
   return data;
 }
 

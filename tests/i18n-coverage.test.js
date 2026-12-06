@@ -19,7 +19,8 @@ const HTML_SCOPE = '*';
 const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.js', 'js/share.js',
   'js/app.js', 'js/filmDetail.js', 'js/notation.js', 'js/ui.js', 'js/globalSearch.js', 'js/data.js',
   'js/prediction.js', 'js/activityState.js', 'js/journal.js',
-  'js/series.js', 'js/watchlist.js', 'js/upcoming.js', 'js/streamingTop.js', 'js/suggestions.js', 'js/tmdb.js'];
+  'js/series.js', 'js/watchlist.js', 'js/upcoming.js', 'js/streamingTop.js', 'js/suggestions.js', 'js/tmdb.js',
+  'js/friends.js', 'js/groups.js', 'js/proposals.js', 'js/lists.js', 'js/top.js', 'js/publicProfile.js', 'js/invites.js', 'js/activity.js'];
 
 const { en, conflicts } = scan.loadDictionary();
 const js = scan.allJsKeys();

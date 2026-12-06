@@ -31,7 +31,7 @@ async function loadGroups(){
     .select('*')
     .order('created_at', { ascending: false });
   if(error){
-    showToast('Erreur de chargement des groupes');
+    showToast(t('Erreur de chargement des groupes'));
     console.error(error);
     groups = [];
     return;
@@ -51,7 +51,7 @@ function groupAvatarStackHtml(userIds, max){
   const ids = (userIds || []).slice().sort((a, b) => (a === currentUser.id ? -1 : b === currentUser.id ? 1 : 0));
   const shown = ids.slice(0, max || 4);
   const rest = ids.length - shown.length;
-  return `<span class="gp-avs">${shown.map(uid => friendAvatarHtml(uid, uid === currentUser.id ? 'Toi' : friendDisplayName(uid))).join('')}${rest > 0 ? `<span class="gp-av-more">+${rest}</span>` : ''}</span>`;
+  return `<span class="gp-avs">${shown.map(uid => friendAvatarHtml(uid, uid === currentUser.id ? t('Toi') : friendDisplayName(uid))).join('')}${rest > 0 ? `<span class="gp-av-more">+${rest}</span>` : ''}</span>`;
 }
 async function loadGroupsOverview(){
   groupOverview = {};
@@ -77,20 +77,20 @@ async function loadGroupsOverview(){
 function renderGroupsList(){
   const list = document.getElementById('groupsList');
   if(groups.length === 0){
-    list.innerHTML = `<div class="tmdb-empty">Pas encore de groupe. Crée le premier pour proposer des films à tes amis et voter.</div>`;
+    list.innerHTML = `<div class="tmdb-empty">${t('Pas encore de groupe. Crée le premier pour proposer des films à tes amis et voter.')}</div>`;
     return;
   }
   list.innerHTML = groups.map(g => {
     const o = groupOverview[g.id] || { members: [], open: 0, chosen: null };
     const n = Math.max(1, o.members.length);
     let sub;
-    if(o.chosen) sub = `prochaine séance : ${o.chosen.title}${o.chosen.watchDate ? `, ${gpDateLabel(o.chosen.watchDate)}` : ''}`;
-    else if(o.open) sub = `${o.open} proposition${o.open > 1 ? 's' : ''} en cours`;
-    else if(n <= 1) sub = 'invite quelqu’un pour proposer des films';
-    else sub = 'aucune proposition en cours';
+    if(o.chosen) sub = t('prochaine séance : {title}', { title: o.chosen.title }) + (o.chosen.watchDate ? ', ' + gpDateLabel(o.chosen.watchDate) : '');
+    else if(o.open) sub = tn(o.open, '{n} proposition en cours', '{n} propositions en cours');
+    else if(n <= 1) sub = t('invite quelqu’un pour proposer des films');
+    else sub = t('aucune proposition en cours');
     return `<div class="gp-row" data-group-id="${g.id}">
       ${groupAvatarStackHtml(o.members.length ? o.members : [currentUser.id])}
-      <div class="gp-row-main"><b>${escapeHtml(g.name)}</b><span>${n <= 1 ? 'Toi seul' : `${n} membres`} · ${escapeHtml(sub)}</span></div>
+      <div class="gp-row-main"><b>${escapeHtml(g.name)}</b><span>${n <= 1 ? t('Toi seul') : `${n} membres`} · ${escapeHtml(sub)}</span></div>
       <span class="gp-chev" aria-hidden="true">›</span>
     </div>`;
   }).join('');
@@ -102,7 +102,7 @@ function renderGroupsList(){
 async function handleCreateGroup(){
   const name = document.getElementById('groupNameInput').value.trim();
   if(!name){
-    showToast('Ajoute un nom avant de créer le groupe');
+    showToast(t('Ajoute un nom avant de créer le groupe'));
     return;
   }
   const description = document.getElementById('groupDescInput').value.trim() || null;
@@ -112,7 +112,7 @@ async function handleCreateGroup(){
     .select()
     .single();
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -120,7 +120,7 @@ async function handleCreateGroup(){
   document.getElementById('groupNameInput').value = '';
   document.getElementById('groupDescInput').value = '';
   renderGroupsList();
-  showToast('Groupe créé');
+  showToast(t('Groupe créé'));
 }
 
 // Page liste des groupes — appelée par le routeur (#/groupes).
@@ -152,7 +152,7 @@ async function loadGroupMembers(groupId){
     .select('user_id, joined_at')
     .eq('group_id', groupId);
   if(error){
-    showToast('Erreur de chargement des membres');
+    showToast(t('Erreur de chargement des membres'));
     console.error(error);
     return [];
   }
@@ -184,9 +184,9 @@ function gpNextDates(){
   const sat = add((6 - today.getDay() + 7) % 7 || 7);
   const sun = add((7 - today.getDay()) % 7 || 7);
   return [
-    ['Ce soir', iso(today)],
-    [`Samedi ${sat.getDate()}`, iso(sat)],
-    [`Dimanche ${sun.getDate()}`, iso(sun)],
+    [t('Ce soir'), iso(today)],
+    [t('Samedi {n}', { n: sat.getDate() }), iso(sat)],
+    [t('Dimanche {n}', { n: sun.getDate() }), iso(sun)],
   ];
 }
 function renderChosenBanner(groupId){
@@ -199,13 +199,13 @@ function renderChosenBanner(groupId){
   if(chosen){
     const n = typeof proposalScore === 'function' ? proposalScore(chosen.id) : 0;
     el.innerHTML = `<div class="gp-next">${poster(chosen)}<div class="gp-next-main">
-      <small>Prochaine séance</small>
+      <small>${t('Prochaine séance')}</small>
       <div class="gp-nt">${escapeHtml(chosen.title)}</div>
-      <div class="gp-nd">${chosen.watchDate ? gpCapitalize(gpDateLabel(chosen.watchDate)) : 'Date à fixer'}${n ? ` · ${n} partant${n > 1 ? 's' : ''}` : ''}</div>
+      <div class="gp-nd">${chosen.watchDate ? gpCapitalize(gpDateLabel(chosen.watchDate)) : t('Date à fixer')}${n ? ` · ${n} partant${n > 1 ? 's' : ''}` : ''}</div>
       <div class="ff-actions">
-        ${chosen.tmdbId ? `<button type="button" class="ff-btn-line" data-gp-fiche="${chosen.tmdbId}">Fiche du film</button>` : ''}
-        ${chosen.hasSeenColumn ? `<button type="button" class="ff-btn-text" data-gp-seen="${chosen.id}">On l'a vu</button>` : ''}
-        ${isOwner ? `<button type="button" class="ff-btn-text" data-gp-change>Changer</button>` : ''}
+        ${chosen.tmdbId ? `<button type="button" class="ff-btn-line" data-gp-fiche="${chosen.tmdbId}">${t('Fiche du film')}</button>` : ''}
+        ${chosen.hasSeenColumn ? `<button type="button" class="ff-btn-text" data-gp-seen="${chosen.id}">${t("On l'a vu")}</button>` : ''}
+        ${isOwner ? `<button type="button" class="ff-btn-text" data-gp-change>${t('Changer')}</button>` : ''}
       </div></div></div>`;
     el.style.display = '';
     return;
@@ -213,7 +213,7 @@ function renderChosenBanner(groupId){
   const open = typeof openProposalsFor === 'function' ? openProposalsFor(groupId) : [];
   const lead = open[0];
   if(!lead){
-    el.innerHTML = `<div class="gp-empty"><b>Rien à l'affiche</b><span>Propose un film pour lancer le vote.</span></div>`;
+    el.innerHTML = `<div class="gp-empty"><b>${t("Rien à l'affiche")}</b><span>${t('Propose un film pour lancer le vote.')}</span></div>`;
     el.style.display = '';
     return;
   }
@@ -221,11 +221,11 @@ function renderChosenBanner(groupId){
   const picking = isOwner && gpPickingId === lead.id;
   el.innerHTML = `<div class="gp-empty">
     <div class="gp-empty-row">
-      <div><b>Pas encore de film choisi</b><span>${escapeHtml(lead.title)} est en tête${n ? ` avec ${n} partant${n > 1 ? 's' : ''}` : ''}.</span></div>
-      ${isOwner && !picking ? `<button type="button" class="ff-btn-main" data-gp-pick="${lead.id}">Choisir ${escapeHtml(lead.title)}</button>` : ''}
-      ${picking ? '<span class="gp-when">Quand ?</span>' : ''}
+      <div><b>${t('Pas encore de film choisi')}</b><span>${n ? tn(n, '{title} est en tête avec {n} partant.', '{title} est en tête avec {n} partants.', { title: escapeHtml(lead.title) }) : t('{title} est en tête.', { title: escapeHtml(lead.title) })}</span></div>
+      ${isOwner && !picking ? `<button type="button" class="ff-btn-main" data-gp-pick="${lead.id}">${t('Choisir {title}', { title: escapeHtml(lead.title) })}</button>` : ''}
+      ${picking ? `<span class="gp-when">${t('Quand ?')}</span>` : ''}
     </div>
-    ${picking ? `<div class="filter-row gp-dates">${gpNextDates().map(([l, iso]) => `<button type="button" class="filter-chip" data-gp-date="${iso}">${l}</button>`).join('')}<button type="button" class="filter-chip" data-gp-other>Autre date</button>${gpPickingOtherDate ? `<input type="date" class="gp-date-input" id="gpOtherDate" min="${new Date().toISOString().slice(0, 10)}" aria-label="Date de la séance">` : ''}<button type="button" class="filter-clear" data-gp-cancel>Annuler</button></div>` : ''}
+    ${picking ? `<div class="filter-row gp-dates">${gpNextDates().map(([l, iso]) => `<button type="button" class="filter-chip" data-gp-date="${iso}">${l}</button>`).join('')}<button type="button" class="filter-chip" data-gp-other>${t('Autre date')}</button>${gpPickingOtherDate ? `<input type="date" class="gp-date-input" id="gpOtherDate" min="${new Date().toISOString().slice(0, 10)}" aria-label="${t('Date de la séance')}">` : ''}<button type="button" class="filter-clear" data-gp-cancel>${t('Annuler')}</button></div>` : ''}
   </div>`;
   el.style.display = '';
 }
@@ -237,7 +237,7 @@ function renderGroupDetail(group, members){
   descEl.textContent = group.description || '';
   descEl.style.display = group.description ? '' : 'none';
   const memberIds = members.map(m => m.userId);
-  document.getElementById('groupDetailMeta').innerHTML = `${groupAvatarStackHtml(memberIds, 5)}<span>${members.length <= 1 ? 'Toi seul pour l’instant' : `${members.length} membres, dont toi`}</span>`;
+  document.getElementById('groupDetailMeta').innerHTML = `${groupAvatarStackHtml(memberIds, 5)}<span>${members.length <= 1 ? t('Toi seul pour l’instant') : t('{n} membres, dont toi', { n: members.length })}</span>`;
   renderChosenBanner(group.id);
 
   // Menu ⋯ : membres, ajout d'amis et invitation (créateur), quitter ou supprimer.
@@ -245,7 +245,7 @@ function renderGroupDetail(group, members){
   document.getElementById('groupMenuAdd').hidden = !isOwner;
   document.getElementById('groupMenuInvite').hidden = !isOwner;
   document.getElementById('groupMenuMembers').textContent = `Membres (${members.length})`;
-  document.getElementById('groupMenuDanger').textContent = isOwner ? 'Supprimer le groupe' : 'Quitter le groupe';
+  document.getElementById('groupMenuDanger').textContent = isOwner ? t('Supprimer le groupe') : t('Quitter le groupe');
 
   const inviteSection = document.getElementById('groupInviteSection');
   inviteSection.style.display = 'none';
@@ -255,8 +255,8 @@ function renderGroupDetail(group, members){
   membersEl.innerHTML = members.map(m => {
     const isMemberOwner = m.userId === group.ownerId;
     let actions = '';
-    if(isMemberOwner) actions = `<span class="wl-note">Créateur</span>`;
-    else if(isOwner) actions = `<button class="ff-btn-text" data-user="${m.userId}" type="button">Retirer du groupe</button>`;
+    if(isMemberOwner) actions = `<span class="wl-note">${t('Créateur')}</span>`;
+    else if(isOwner) actions = `<button class="ff-btn-text" data-user="${m.userId}" type="button">${t('Retirer du groupe')}</button>`;
     return friendRowHtml(m.userId, actions);
   }).join('');
   membersEl.querySelectorAll('button[data-user]').forEach(btn => {
@@ -270,8 +270,8 @@ function renderGroupDetail(group, members){
       .map(otherUserId)
       .filter(uid => !memberIds.includes(uid));
     addList.innerHTML = candidates.length === 0
-      ? `<div class="tmdb-empty">${friendships.some(f => f.status === 'accepted') ? 'Tous tes amis sont déjà dans ce groupe.' : 'Ajoute d’abord des amis depuis la page Amis.'}</div>`
-      : candidates.map(uid => friendRowHtml(uid, `<button class="ff-btn-line" data-add="${uid}" type="button">Ajouter</button>`)).join('');
+      ? `<div class="tmdb-empty">${friendships.some(f => f.status === 'accepted') ? t('Tous tes amis sont déjà dans ce groupe.') : t('Ajoute d’abord des amis depuis la page Amis.')}</div>`
+      : candidates.map(uid => friendRowHtml(uid, `<button class="ff-btn-line" data-add="${uid}" type="button">${t('Ajouter')}</button>`)).join('');
     addList.querySelectorAll('button[data-add]').forEach(btn => {
       btn.addEventListener('click', withSubmitGuard(btn, () => addMemberToGroup(group.id, btn.dataset.add)));
     });
@@ -284,8 +284,8 @@ function renderGroupDetail(group, members){
 // Panneau ouvert depuis le menu ⋯ : 'members' | 'add' | 'invite'.
 function openGroupManage(kind){
   const panel = document.getElementById('groupManagePanel');
-  const titles = { members: 'Membres', add: 'Ajouter un ami', invite: 'Inviter' };
-  document.getElementById('groupManageTitle').textContent = titles[kind] || 'Membres';
+  const titles = { members: t('Membres'), add: t('Ajouter un ami'), invite: t('Inviter') };
+  document.getElementById('groupManageTitle').textContent = titles[kind] || t('Membres');
   document.getElementById('groupMembersSection').style.display = kind === 'members' ? '' : 'none';
   document.getElementById('groupAddFriendSection').style.display = kind === 'add' ? '' : 'none';
   document.getElementById('groupInviteSection').style.display = kind === 'invite' ? '' : 'none';
@@ -310,11 +310,11 @@ function renderGroupSeenHistory(groupId, electionEvents){
   if(withColumn){
     rows = proposals.filter(p => p.groupId === groupId && p.seenAt)
       .sort((a, b) => new Date(b.seenAt) - new Date(a.seenAt))
-      .map(p => ({ title: p.title, poster: p.posterUrl, tmdbId: p.tmdbId, when: `vu le ${new Date(p.seenAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' })}` }));
+      .map(p => ({ title: p.title, poster: p.posterUrl, tmdbId: p.tmdbId, when: t('vu le {date}', { date: new Date(p.seenAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' }) }) }));
   }else{
     const seen = new Set();
     rows = (electionEvents || []).filter(e => { const k = e.targetLabel; if(!k || seen.has(k)) return false; seen.add(k); return true; })
-      .map(e => ({ title: e.targetLabel, poster: e.targetPosterUrl || null, tmdbId: null, when: `choisi le ${new Date(e.createdAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' })}` }));
+      .map(e => ({ title: e.targetLabel, poster: e.targetPosterUrl || null, tmdbId: null, when: t('choisi le {date}', { date: new Date(e.createdAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' }) }) }));
   }
   section.style.display = rows.length ? '' : 'none';
   list.innerHTML = rows.map(r => {
@@ -322,7 +322,7 @@ function renderGroupSeenHistory(groupId, electionEvents){
     const note = mine ? getDisplayNote(mine) : null;
     return `<div class="gp-taste">${r.poster ? `<img src="${escapeHtml(r.poster)}" alt="" loading="lazy">` : `<div class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="gp-taste-main"><b>${escapeHtml(r.title)}</b><span class="gp-notes">${escapeHtml(r.when)}</span></div>
-      ${note !== null ? `<span class="gp-avg num ${noteColorClass(note)}">${note.toFixed(1)}</span>` : (r.tmdbId ? `<button type="button" class="ff-link" data-gp-rate="${r.tmdbId}">Noter</button>` : '')}
+      ${note !== null ? `<span class="gp-avg num ${noteColorClass(note)}">${note.toFixed(1)}</span>` : (r.tmdbId ? `<button type="button" class="ff-link" data-gp-rate="${r.tmdbId}">${t('Noter')}</button>` : '')}
     </div>`;
   }).join('');
 }
@@ -334,7 +334,7 @@ async function openGroupDetail(groupId){
   if(groups.length === 0 || !groups.find(g => g.id === groupId)) await loadGroups();
   const group = groups.find(g => g.id === groupId);
   if(!group){
-    showToast('Groupe introuvable');
+    showToast(t('Groupe introuvable'));
     goToGroups();
     return;
   }
@@ -403,8 +403,8 @@ async function loadGroupWatchlistOverlap(groupId){
 function groupOverlapNames(ids){
   const me = currentUser && currentUser.id;
   const names = ids.filter(id => id !== me).map(id => friendDisplayName(id));
-  if(ids.includes(me)) names.push('toi');
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : (names[0] || '');
+  if(ids.includes(me)) names.push(t('toi'));
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('et')} ${names[names.length - 1]}` : (names[0] || '');
 }
 
 function renderGroupWatchlistOverlap(groupId){
@@ -416,9 +416,9 @@ function renderGroupWatchlistOverlap(groupId){
   list.innerHTML = rows.map(r => {
     const proposed = proposals.some(p => p.groupId === groupId && p.tmdbId === r.tmdb_id && !p.seenAt);
     return `<div class="gp-taste">
-      <button type="button" class="gp-overlap-open" data-overlap-open="${r.tmdb_id}" aria-label="Voir la fiche de ${escapeHtml(r.title)}">${r.poster_url ? `<img src="${escapeHtml(r.poster_url)}" alt="" loading="lazy">` : `<span class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</span>`}</button>
-      <div class="gp-taste-main"><b>${escapeHtml(r.title)}</b><span class="gp-notes">dans les À voir de ${escapeHtml(groupOverlapNames(r.member_ids || []))}</span></div>
-      ${proposed ? `<span class="gp-notes">Déjà proposé</span>` : `<button type="button" class="ff-link" data-overlap-propose="${r.tmdb_id}">Proposer</button>`}
+      <button type="button" class="gp-overlap-open" data-overlap-open="${r.tmdb_id}" aria-label="${t('Voir la fiche de {title}', { title: escapeHtml(r.title) })}">${r.poster_url ? `<img src="${escapeHtml(r.poster_url)}" alt="" loading="lazy">` : `<span class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</span>`}</button>
+      <div class="gp-taste-main"><b>${escapeHtml(r.title)}</b><span class="gp-notes">${t('dans les À voir de {groupOverlapNames}', { groupOverlapNames: escapeHtml(groupOverlapNames(r.member_ids || [])) })}</span></div>
+      ${proposed ? `<span class="gp-notes">${t('Déjà proposé')}</span>` : `<button type="button" class="ff-link" data-overlap-propose="${r.tmdb_id}">${t('Proposer')}</button>`}
     </div>`;
   }).join('');
 }
@@ -456,7 +456,7 @@ async function loadGroupTopFilms(groupId){
 function renderGroupTopFilms(films){
   const wrap = document.getElementById('groupTopFilmsList');
   wrap.innerHTML = films.length === 0
-    ? `<div class="tmdb-empty">Pas encore de film noté par au moins 2 membres du groupe.</div>`
+    ? `<div class="tmdb-empty">${t('Pas encore de film noté par au moins 2 membres du groupe.')}</div>`
     : films.map(f => `
         <div class="wl-row" data-tmdb-id="${f.tmdb_id}">
           ${f.poster_url
@@ -464,7 +464,7 @@ function renderGroupTopFilms(films){
             : `<div class="film-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
           <div class="wl-main">
             <div class="wl-title">${escapeHtml(f.title)}${f.release_year ? ` <span class="wl-year">(${f.release_year})</span>` : ''}</div>
-            <div class="wl-note">${f.rating_count} membres l'ont noté</div>
+            <div class="wl-note">${t("{rating_count} membres l'ont noté", { rating_count: f.rating_count })}</div>
           </div>
           <div class="counter ${noteColorClass(Number(f.avg_note))}">${Number(f.avg_note).toFixed(1)}</div>
         </div>
@@ -495,7 +495,7 @@ async function loadGroupTasteComparison(groupId){
 function renderGroupTasteComparison(rows){
   const wrap = document.getElementById('groupTasteComparisonList');
   if(rows.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">Pas encore de film noté par au moins 2 membres du groupe.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Pas encore de film noté par au moins 2 membres du groupe.')}</div>`;
     return;
   }
   // Une rangée par film : la note de chacun, puis la moyenne à droite (G6).
@@ -509,7 +509,7 @@ function renderGroupTasteComparison(rows){
         : `<div class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="gp-taste-main">
         <b>${escapeHtml(f.title)}</b>
-        <span class="gp-notes">${notes.map(n => `<span class="taste-note-pill ${noteColorClass(Number(n.note))}">${escapeHtml(typeof currentUser !== 'undefined' && currentUser && n.user_id === currentUser.id ? 'Toi' : friendDisplayName(n.user_id))} ${Number(n.note).toFixed(1)}</span>`).join('')}</span>
+        <span class="gp-notes">${notes.map(n => `<span class="taste-note-pill ${noteColorClass(Number(n.note))}">${escapeHtml(typeof currentUser !== 'undefined' && currentUser && n.user_id === currentUser.id ? t('Toi') : friendDisplayName(n.user_id))} ${Number(n.note).toFixed(1)}</span>`).join('')}</span>
       </div>
       ${avg != null ? `<span class="gp-avg num ${noteColorClass(avg)}">${avg.toFixed(1)}</span>` : ''}
     </div>`;
@@ -592,61 +592,61 @@ document.getElementById('groupElectionHistoryList').addEventListener('click', as
   try{
     const d = normalizeMovieDetails(await fetchMovieDetails(parseInt(btn.dataset.gpRate, 10)));
     openModal(null, d);
-  }catch(err){ console.error(err); showToast('Film introuvable sur TMDB'); }
+  }catch(err){ console.error(err); showToast(t('Film introuvable sur TMDB')); }
 });
 
 async function addMemberToGroup(groupId, userId){
   const { error } = await supabaseClient.from('group_members').insert({ group_id: groupId, user_id: userId });
   if(error){
-    showToast(error.code === '23505' ? 'Déjà membre' : 'Erreur, réessaie');
+    showToast(error.code === '23505' ? t('Déjà membre') : t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   const members = await loadGroupMembers(groupId);
   groupMembersCache[groupId] = members;
   renderGroupDetail(groups.find(g => g.id === groupId), members);
-  showToast('Ajouté au groupe');
+  showToast(t('Ajouté au groupe'));
 }
 
 async function removeMemberFromGroup(groupId, userId){
-  if(!confirm('Retirer cette personne du groupe ?')) return;
+  if(!confirm(t('Retirer cette personne du groupe ?'))) return;
   const { error } = await supabaseClient.from('group_members').delete().eq('group_id', groupId).eq('user_id', userId);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   const members = (groupMembersCache[groupId] || []).filter(m => m.userId !== userId);
   groupMembersCache[groupId] = members;
   renderGroupDetail(groups.find(g => g.id === groupId), members);
-  showToast('Retiré du groupe');
+  showToast(t('Retiré du groupe'));
 }
 
 async function leaveGroup(groupId){
   // Audit confirmations : quitter un groupe n'avait aucune confirmation,
   // alors que retirer un AUTRE membre (juste au-dessus) en a une —
   // pourtant symétrique (il faudrait être réinvité pour revenir).
-  if(!confirm('Quitter ce groupe ? Il faudra être réinvité pour en refaire partie.')) return;
+  if(!confirm(t('Quitter ce groupe ? Il faudra être réinvité pour en refaire partie.'))) return;
   const { error } = await supabaseClient.from('group_members').delete().eq('group_id', groupId).eq('user_id', currentUser.id);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   groups = groups.filter(g => g.id !== groupId);
-  showToast('Tu as quitté le groupe');
+  showToast(t('Tu as quitté le groupe'));
   goToGroups();
 }
 
 async function deleteGroup(groupId){
-  if(!confirm('Supprimer définitivement ce groupe ? Tous les membres seront retirés.')) return;
+  if(!confirm(t('Supprimer définitivement ce groupe ? Tous les membres seront retirés.'))) return;
   const { error } = await supabaseClient.from('groups').delete().eq('id', groupId);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   groups = groups.filter(g => g.id !== groupId);
-  showToast('Groupe supprimé');
+  showToast(t('Groupe supprimé'));
   goToGroups();
 }

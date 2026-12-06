@@ -25,7 +25,7 @@ function publicProfilePosterHtml(f){
         ? `<img src="${escapeHtml(f.poster_url)}" alt="" loading="lazy">`
         : `<div class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="poster-wall-note ${noteColorClass(f.note)}">${f.note !== null && f.note !== undefined ? Number(f.note).toFixed(1) : '—'}</div>
-      ${f.fav ? `<div class="poster-wall-fav" title="Favori">${uiIcon('star', true)}</div>` : ''}
+      ${f.fav ? `<div class="poster-wall-fav" title="${t('Favori')}">${uiIcon('star', true)}</div>` : ''}
       <div class="poster-wall-caption">${escapeHtml(f.title)}${f.release_year && !String(f.title).includes(`(${f.release_year})`) ? ` <span class="wl-year">(${f.release_year})</span>` : ''}</div>
     </div>
   `;
@@ -34,8 +34,8 @@ function publicProfilePosterHtml(f){
 function publicProfileSummary(films){
   const notes = films.map(f => f.note).filter(n => typeof n === 'number');
   const avg = notes.length ? notes.reduce((a, b) => a + b, 0) / notes.length : null;
-  const parts = [`${films.length} film${films.length > 1 ? 's' : ''} noté${films.length > 1 ? 's' : ''}`];
-  if(avg !== null) parts.push(`note moyenne ${avg.toFixed(1)}`);
+  const parts = [tn(films.length, '{n} film noté', '{n} films notés')];
+  if(avg !== null) parts.push(t('note moyenne {avg}', { avg: avg.toFixed(1) }));
   return parts.join(' · ');
 }
 
@@ -45,16 +45,16 @@ function publicProfileActionHtml(userId, name, relation){
   if(relation === 'visitor'){
     return `
       <div class="pub-invite">
-        <p><b>Toi aussi, note tes films.</b>Crée ton compte : ${escapeHtml(name)} sera déjà dans tes amis, et vous verrez si vous êtes en phase.</p>
-        <button class="btn" type="button" id="pubJoinBtn">Rejoindre Kinet</button>
+        <p><b>${t('Toi aussi, note tes films.')}</b>${t('Crée ton compte : {name} sera déjà dans tes amis, et vous verrez si vous êtes en phase.', { name: escapeHtml(name) })}</p>
+        <button class="btn" type="button" id="pubJoinBtn">${t('Rejoindre Kinet')}</button>
       </div>`;
   }
-  if(relation === 'self') return `<p class="pub-self-note">C’est ton profil, tel que le voit quelqu’un qui a le lien.</p>`;
+  if(relation === 'self') return `<p class="pub-self-note">${t('C’est ton profil, tel que le voit quelqu’un qui a le lien.')}</p>`;
   if(relation === 'stranger'){
     return `
       <div class="pub-invite">
-        <p><b>${escapeHtml(name)} est sur Kinet.</b>Ajoute-l’en ami pour voir ce que vous avez en commun.</p>
-        <button class="btn" type="button" id="pubAddFriendBtn">Ajouter en ami</button>
+        <p><b>${t('{name} est sur Kinet.', { name: escapeHtml(name) })}</b>${t('Ajoute-l’en ami pour voir ce que vous avez en commun.')}</p>
+        <button class="btn" type="button" id="pubAddFriendBtn">${t('Ajouter en ami')}</button>
       </div>`;
   }
   return '';
@@ -75,7 +75,7 @@ async function renderPublicProfilePage(userId){
   content.innerHTML = `${skeletonRows(3)}`;
   // Connecté : le lien « ‹ Retour » des fiches ; visiteur : un vrai bouton.
   const back = document.getElementById('publicProfileBack');
-  back.textContent = currentUser ? '‹ Retour' : 'Se connecter';
+  back.textContent = currentUser ? t('‹ Retour') : t('Se connecter');
   back.className = currentUser ? 'back-link' : 'btn secondary';
 
   const { data, error } = await supabaseClient.rpc('get_public_profile', { p_user_id: userId });
@@ -87,9 +87,9 @@ async function renderPublicProfilePage(userId){
   if(error || !row){
     content.innerHTML = `
       <div class="pub-gone">
-        <h3>Ce profil n’est plus partagé</h3>
-        <p>Son propriétaire a arrêté le partage, ou le lien est incomplet.</p>
-        ${currentUser ? '' : '<button class="btn" type="button" id="pubDiscoverBtn">Découvrir Kinet</button>'}
+        <h3>${t('Ce profil n’est plus partagé')}</h3>
+        <p>${t('Son propriétaire a arrêté le partage, ou le lien est incomplet.')}</p>
+        ${currentUser ? '' : `<button class="btn" type="button" id="pubDiscoverBtn">${t('Découvrir Kinet')}</button>`}
       </div>`;
     const discover = document.getElementById('pubDiscoverBtn');
     if(discover) discover.addEventListener('click', showAuthScreen);
@@ -99,14 +99,14 @@ async function renderPublicProfilePage(userId){
 
   const films = row.films || [];
   const topFilms = row.top_films || [];
-  const name = row.display_name || 'Cinéphile';
+  const name = row.display_name || t('Cinéphile');
   const relation = await publicProfileRelation(userId);
 
   // Cliquable vers la fiche film seulement si connecté (v2.3) — la fiche
   // film (js/filmDetail.js) n'est pas de la poignée de pages accessibles
   // sans session.
   const topFilmsHtml = topFilms.length === 0 ? '' : `
-    <div class="pp-label">Ses films préférés</div>
+    <div class="pp-label">${t('Ses films préférés')}</div>
     <div class="top-films-showcase pub-favs">
       ${topFilms.map(f => `
         <div class="top-films-showcase-item"${currentUser && f.tmdb_id ? ` data-tmdb-id="${f.tmdb_id}"` : ''}>
@@ -129,9 +129,9 @@ async function renderPublicProfilePage(userId){
       </div>
     </div>
     ${topFilmsHtml}
-    <div class="pp-label">Ses films notés</div>
+    <div class="pp-label">${t('Ses films notés')}</div>
     ${films.length === 0
-      ? `<div class="empty-state">Aucun film noté pour l'instant.</div>`
+      ? `<div class="empty-state">${t("Aucun film noté pour l'instant.")}</div>`
       : `<div class="poster-wall">${films.map(publicProfilePosterHtml).join('')}</div>`}
     ${publicProfileActionHtml(userId, name, relation)}
   `;
@@ -165,11 +165,11 @@ async function consumePendingProfileInvite(){
   try{ ownerId = localStorage.getItem(PROFILE_INVITE_KEY); localStorage.removeItem(PROFILE_INVITE_KEY); }catch(e){}
   if(!ownerId || !currentUser || ownerId === currentUser.id) return;
   const { data: prof } = await supabaseClient.from('profiles').select('display_name').eq('user_id', ownerId).maybeSingle();
-  const name = (prof && prof.display_name) || 'Ton contact';
+  const name = (prof && prof.display_name) || t('Ton contact');
   const { data, error } = await supabaseClient.rpc('accept_profile_invite', { p_owner: ownerId });
   if(!error && data === true){
     if(typeof loadFriendships === 'function') await loadFriendships().catch(e => console.error(e));
-    showToast(`${name} est dans tes amis`);
+    showToast(t('{name} est dans tes amis', { name }));
     return;
   }
   if(error && /accept_profile_invite|function/i.test(error.message || '') && typeof sendFriendRequest === 'function'){

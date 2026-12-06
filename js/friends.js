@@ -31,7 +31,7 @@ function otherUserId(f){
 }
 
 function friendDisplayName(userId){
-  return (friendProfiles[userId] && friendProfiles[userId].displayName) || 'Utilisateur';
+  return (friendProfiles[userId] && friendProfiles[userId].displayName) || t('Utilisateur');
 }
 
 function friendAvatarUrl(userId){
@@ -48,7 +48,7 @@ async function loadFriendships(){
     .select('*')
     .or(`requester_id.eq.${currentUser.id},addressee_id.eq.${currentUser.id}`);
   if(error){
-    showToast('Erreur de chargement des amis');
+    showToast(t('Erreur de chargement des amis'));
     console.error(error);
     friendships = [];
     return;
@@ -117,7 +117,7 @@ async function compareWithFriend(friendId, rowEl){
     .from('films')
     .select('title, tmdb_id, manual_note, crit')
     .eq('user_id', friendId);
-  if(error){ showToast('Comparaison indisponible, réessaie'); console.error(error); return; }
+  if(error){ showToast(t('Comparaison indisponible, réessaie')); console.error(error); return; }
 
   const parTmdb = new Map((data || []).filter(f => f.tmdb_id).map(f => [f.tmdb_id, f]));
   const communs = films
@@ -137,11 +137,11 @@ async function compareWithFriend(friendId, rowEl){
   panel.className = 'stats-section reveal';
   const ami = friendDisplayName(friendId);
   panel.innerHTML = `
-    <div class="stats-section-title">Comparaison avec ${escapeHtml(ami)}</div>
+    <div class="stats-section-title">${t('Comparaison avec {name}', { name: escapeHtml(ami) })}</div>
     ${communs.length === 0
-      ? `<div class="empty-state">Vous n'avez encore aucun film noté en commun.</div>`
-      : `<div class="wl-note">${communs.length} film${communs.length > 1 ? 's' : ''} noté${communs.length > 1 ? 's' : ''} en commun, les plus grands écarts d'abord.</div>
-         ${communs.map(c => `<div class="wl-row"><div class="wl-main"><div class="wl-title">${escapeHtml(c.titre)}</div><div class="wl-note">Toi ${c.maNote != null ? c.maNote.toFixed(1) : '—'} · ${escapeHtml(ami)} ${c.sienne != null ? c.sienne.toFixed(1) : '—'}${c.ecart != null ? ` · écart ${c.ecart > 0 ? '+' : ''}${c.ecart.toFixed(1)}` : ''}</div></div></div>`).join('')}`}`;
+      ? `<div class="empty-state">${t("Vous n'avez encore aucun film noté en commun.")}</div>`
+      : `<div class="wl-note">${tn(communs.length, "{n} film noté en commun, les plus grands écarts d'abord.", "{n} films notés en commun, les plus grands écarts d'abord.")}</div>
+         ${communs.map(c => `<div class="wl-row"><div class="wl-main"><div class="wl-title">${escapeHtml(c.titre)}</div><div class="wl-note">${t('Toi')} ${c.maNote != null ? c.maNote.toFixed(1) : '—'} · ${escapeHtml(ami)} ${c.sienne != null ? c.sienne.toFixed(1) : '—'}${c.ecart != null ? ` · ${t('écart {gap}', { gap: (c.ecart > 0 ? '+' : '') + c.ecart.toFixed(1) })}` : ''}</div></div></div>`).join('')}`}`;
   rowEl.insertAdjacentElement('afterend', panel);
 }
 
@@ -201,9 +201,9 @@ async function loadFriendStats(userIds){
 function friendCompatHtml(stats){
   if(!stats) return '<div class="fr-compat"></div>';
   if(stats.compat != null && stats.common >= FRIEND_COMPAT_MIN_COMMON){
-    return `<div class="fr-compat"><b>${Math.round(stats.compat)} %</b><span>en phase</span></div>`;
+    return `<div class="fr-compat"><b>${Math.round(stats.compat)} %</b><span>${t('en phase')}</span></div>`;
   }
-  return '<div class="fr-compat is-low"><span>pas assez en commun</span></div>';
+  return `<div class="fr-compat is-low"><span>${t('pas assez en commun')}</span></div>`;
 }
 
 function friendRichRowHtml(f){
@@ -213,7 +213,7 @@ function friendRichRowHtml(f){
   const sub = !stats ? '' : [
     // Rien en commun : la colonne de droite dit déjà « pas assez en commun »
     // (audit général du 16/10, I8).
-    stats.common ? `${stats.common} film${stats.common > 1 ? 's' : ''} en commun` : '',
+    stats.common ? tn(stats.common, '{n} film en commun', '{n} films en commun') : '',
     stats.last ? `dernier : ${escapeHtml(stats.last.title)}` : ''
   ].filter(Boolean).join(' · ');
   const last = stats && stats.last && stats.last.posterUrl
@@ -228,7 +228,7 @@ function friendRichRowHtml(f){
       </div>
       ${last}
       ${friendCompatHtml(stats)}
-      <div class="wl-actions">${rowMoreButtonHtml(`Actions pour ${name}`)}</div>
+      <div class="wl-actions">${rowMoreButtonHtml(t('Actions pour {name}', { name }))}</div>
     </div>
   `;
 }
@@ -258,11 +258,11 @@ function wireFriendRows(el, accepted){
     moreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openRowMenu(moreBtn, [
-        { label: 'Comparer nos notes', onSelect: () => compareWithFriend(friendId, row) },
+        { label: t('Comparer nos notes'), onSelect: () => compareWithFriend(friendId, row) },
         // Ouvre directement la fenêtre cartes sur l'onglet échange, avec
         // cet ami déjà sélectionné (voir openTcgTradeWith()).
-        { label: 'Échanger des cartes', onSelect: () => openTcgTradeWith(friendId) },
-        { label: 'Retirer de mes amis', danger: true, onSelect: () => handleFriendAction('remove', friendship.id) }
+        { label: t('Échanger des cartes'), onSelect: () => openTcgTradeWith(friendId) },
+        { label: t('Retirer de mes amis'), danger: true, onSelect: () => handleFriendAction('remove', friendship.id) }
       ], { title: friendDisplayName(friendId) });
     });
   });
@@ -290,10 +290,10 @@ function renderFriendsPage(){
     return `
       <div class="wl-row fr-request" data-user-id="${id}">
         ${friendAvatarHtml(id, name)}
-        <div class="wl-main"><div class="wl-title"><b>${escapeHtml(name)}</b> veut t’ajouter en ami</div></div>
+        <div class="wl-main"><div class="wl-title"><b>${escapeHtml(name)}</b> ${t('veut t’ajouter en ami')}</div></div>
         <div class="wl-actions">
-          <button class="fr-text-btn" data-action="decline" data-id="${f.id}" type="button">Refuser</button>
-          <button class="btn" data-action="accept" data-id="${f.id}" type="button">Accepter</button>
+          <button class="fr-text-btn" data-action="decline" data-id="${f.id}" type="button">${t('Refuser')}</button>
+          <button class="btn" data-action="accept" data-id="${f.id}" type="button">${t('Accepter')}</button>
         </div>
       </div>`;
   }).join('');
@@ -303,7 +303,7 @@ function renderFriendsPage(){
   document.getElementById('friendRequestsOutSection').style.display = outgoing.length === 0 ? 'none' : '';
   renderCollapsible(
     document.getElementById('friendRequestsOut'), outgoing,
-    f => friendRowHtml(otherUserId(f), `<button class="fr-line-btn" data-action="cancel" data-id="${f.id}" type="button">Annuler</button>`, 'En attente'),
+    f => friendRowHtml(otherUserId(f), `<button class="fr-line-btn" data-action="cancel" data-id="${f.id}" type="button">${t('Annuler')}</button>`, t('En attente')),
     { previewCount: 4, wire: wireRequestActions }
   );
 
@@ -313,7 +313,7 @@ function renderFriendsPage(){
     document.getElementById('friendsList'), sortFriendsByCompat(accepted), friendRichRowHtml,
     {
       previewCount: 4,
-      emptyHtml: '<div class="empty-state">Pas encore d’amis. Ouvre « + Ajouter un ami » plus bas.</div>',
+      emptyHtml: `<div class="empty-state">${t('Pas encore d’amis. Ouvre « + Ajouter un ami » plus bas.')}</div>`,
       wire: (el) => wireFriendRows(el, accepted)
     }
   );
@@ -331,7 +331,7 @@ async function handleFriendAction(action, friendshipId){
   // alors que retirer un membre de groupe (moins définitif, on peut le
   // réinviter) en a déjà une.
   else if(action === 'remove'){
-    if(!confirm(`Retirer ${friendDisplayName(otherUserId(f))} de tes amis ?`)) return;
+    if(!confirm(t('Retirer {name} de tes amis ?', { name: friendDisplayName(otherUserId(f)) }))) return;
     await removeFriendship(friendshipId);
   }
   else if(action === 'view') await openFriendProfile(otherUserId(f));
@@ -348,7 +348,7 @@ async function respondToRequest(id, accept){
     .update({ status: accept ? 'accepted' : 'declined', responded_at: new Date().toISOString() })
     .eq('id', id);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -356,20 +356,20 @@ async function respondToRequest(id, accept){
     const f = friendships.find(x => x.id === id);
     if(f) f.status = 'accepted';
     renderFriendsPage();
-    showToast('Ami ajouté');
+    showToast(t('Ami ajouté'));
   }else{
     // Un refus retire directement la ligne plutôt que de la garder en
     // 'declined' — évite d'encombrer les listes et permet de renvoyer une
     // demande plus tard sans butter sur la contrainte unique.
     await removeFriendship(id, false);
-    showToast('Demande refusée');
+    showToast(t('Demande refusée'));
   }
 }
 
 async function removeFriendship(id, notify = true){
   const { error } = await supabaseClient.from('friendships').delete().eq('id', id);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -387,15 +387,15 @@ function friendshipWith(userId){
 function renderFriendSearchResults(){
   const wrap = document.getElementById('friendSearchResults');
   if(friendSearchResults.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">Aucun résultat.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Aucun résultat.')}</div>`;
     return;
   }
   wrap.innerHTML = friendSearchResults.map(p => {
     const existing = friendshipWith(p.user_id);
     let action;
-    if(existing && existing.status === 'accepted') action = `<span class="wl-note">Déjà ami</span>`;
-    else if(existing && existing.status === 'pending') action = `<span class="wl-note">En attente</span>`;
-    else action = `<button class="fr-line-btn" data-add="${p.user_id}" type="button">Ajouter</button>`;
+    if(existing && existing.status === 'accepted') action = `<span class="wl-note">${t('Déjà ami')}</span>`;
+    else if(existing && existing.status === 'pending') action = `<span class="wl-note">${t('En attente')}</span>`;
+    else action = `<button class="fr-line-btn" data-add="${p.user_id}" type="button">${t('Ajouter')}</button>`;
     return friendRowHtml(p.user_id, action);
   }).join('');
   wrap.querySelectorAll('button[data-add]').forEach(btn => {
@@ -406,7 +406,7 @@ function renderFriendSearchResults(){
 
 async function handleFriendSearch(query){
   const wrap = document.getElementById('friendSearchResults');
-  wrap.innerHTML = `<div class="tmdb-empty">Recherche…</div>`;
+  wrap.innerHTML = `<div class="tmdb-empty">${t('Recherche…')}</div>`;
   try{
     let results;
     if(query.includes('@')){
@@ -427,7 +427,7 @@ async function handleFriendSearch(query){
     friendSearchResults = results;
     renderFriendSearchResults();
   }catch(e){
-    wrap.innerHTML = `<div class="tmdb-empty">Erreur de recherche.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Erreur de recherche.')}</div>`;
     console.error(e);
   }
 }
@@ -449,14 +449,14 @@ async function sendFriendRequest(targetUserId){
     .select()
     .single();
   if(error){
-    showToast(error.code === '23505' ? 'Demande déjà envoyée' : 'Erreur, réessaie');
+    showToast(error.code === '23505' ? t('Demande déjà envoyée') : t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   friendships.push(rowToFriendship(data));
   renderFriendsPage();
   renderFriendSearchResults();
-  showToast('Demande envoyée');
+  showToast(t('Demande envoyée'));
 }
 
 document.getElementById('friendSearchInput').addEventListener('input', () => {
@@ -505,13 +505,13 @@ async function loadFriendSuggestions(){
 function renderFriendSuggestions(suggestions){
   const wrap = document.getElementById('friendSuggestionsList');
   if(suggestions.length === 0){
-    wrap.innerHTML = `<div class="empty-state">Pas de suggestion pour l'instant.</div>`;
+    wrap.innerHTML = `<div class="empty-state">${t("Pas de suggestion pour l'instant.")}</div>`;
     return;
   }
   wrap.innerHTML = suggestions.map(s => friendRowHtml(
     s.user_id,
-    `<button class="fr-line-btn" data-add="${s.user_id}" type="button">Ajouter</button>`,
-    s.mutual_count > 0 ? `${s.mutual_count} ami${s.mutual_count > 1 ? 's' : ''} en commun` : null
+    `<button class="fr-line-btn" data-add="${s.user_id}" type="button">${t('Ajouter')}</button>`,
+    s.mutual_count > 0 ? tn(s.mutual_count, '{n} ami en commun', '{n} amis en commun') : null
   )).join('');
   wrap.querySelectorAll('button[data-add]').forEach(btn => {
     btn.addEventListener('click', withSubmitGuard(btn, async () => {
@@ -532,7 +532,7 @@ function renderFriendRecommendations(films){
   const wrap = document.getElementById('friendRecommendationsList');
   // En affiches, la moyenne de ton cercle dans le coin (audit A5).
   wrap.innerHTML = films.length === 0
-    ? '<div class="empty-state">Rien à recommander pour l’instant. Note plus de films en commun avec tes amis.</div>'
+    ? `<div class="empty-state">${t('Rien à recommander pour l’instant. Note plus de films en commun avec tes amis.')}</div>`
     : films.map(f => `
         <div class="fr-poster" data-tmdb-id="${f.tmdb_id}">
           <div class="fr-poster-img">
@@ -540,7 +540,7 @@ function renderFriendRecommendations(films){
             <span class="fr-poster-note ${noteColorClass(Number(f.avg_note))}">${Number(f.avg_note).toFixed(1)}</span>
           </div>
           <div class="fr-poster-title">${escapeHtml(f.title)}</div>
-          <div class="fr-poster-sub">${f.rating_count} note${f.rating_count > 1 ? 's' : ''} de tes amis</div>
+          <div class="fr-poster-sub">${tn(f.rating_count, '{n} note de tes amis', '{n} notes de tes amis')}</div>
         </div>
       `).join('');
   // Fiche film (retour utilisateur, audit) : voir le même commentaire dans
@@ -567,20 +567,20 @@ async function loadFriendCompatibility(userId){
 // l'événement n'a pas d'identifiant TMDB, on le retrouve dans le catalogue de
 // l'ami (lisible tant que l'amitié est acceptée). Le reste ouvre son profil.
 const FRIEND_FEED_VERBS = {
-  film_rated: 'a noté',
-  watchlist_added: 'a ajouté à À voir',
-  list_created: 'a créé la liste'
+  film_rated: t('a noté'),
+  watchlist_added: t('a ajouté à À voir'),
+  list_created: t('a créé la liste')
 };
 
 function friendFeedWhen(iso, now = Date.now()){
   const d = new Date(iso);
   const minutes = Math.round((now - d.getTime()) / 60000);
-  if(minutes < 60) return minutes <= 1 ? 'à l’instant' : `il y a ${minutes} min`;
+  if(minutes < 60) return minutes <= 1 ? t('à l’instant') : t('il y a {minutes} min', { minutes });
   const hours = Math.round(minutes / 60);
-  if(hours < 24) return `il y a ${hours} h`;
+  if(hours < 24) return t('il y a {hours} h', { hours });
   const days = Math.round(hours / 24);
   if(days === 1) return 'hier';
-  if(days < 7) return `il y a ${days} jours`;
+  if(days < 7) return t('il y a {days} jours', { days });
   return d.toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' });
 }
 
@@ -624,7 +624,7 @@ function renderFriendFeed(events, tmdbByFilm){
   const el = document.getElementById('friendActivityList');
   renderCollapsible(el, events, friendFeedRowHtml, {
     previewCount: 5,
-    emptyHtml: '<div class="empty-state">Rien à signaler pour l’instant.</div>',
+    emptyHtml: `<div class="empty-state">${t('Rien à signaler pour l’instant.')}</div>`,
     wire: (container) => {
       container.querySelectorAll('.fr-feed[data-feed-id]').forEach(row => {
         const e = events.find(x => String(x.id) === row.dataset.feedId);
@@ -716,7 +716,7 @@ async function openFriendProfile(userId){
     supabaseClient.from('profiles').select('top_films').eq('user_id', userId).maybeSingle()
   ]);
   if(error){
-    content.innerHTML = `<div class="empty-state">Impossible de charger ce catalogue.</div>`;
+    content.innerHTML = `<div class="empty-state">${t('Impossible de charger ce catalogue.')}</div>`;
     console.error(error);
     return;
   }
@@ -738,7 +738,7 @@ async function openFriendProfile(userId){
   // clic (voir openFilmReviewDetail()) plutôt que de diverger.
   const sortedFriendFilms = friendFilms.slice().sort((a, b) => (getDisplayNote(b) || 0) - (getDisplayNote(a) || 0));
   const listHtml = friendFilms.length === 0
-    ? `<div class="empty-state">Aucun film noté pour l'instant.</div>`
+    ? `<div class="empty-state">${t("Aucun film noté pour l'instant.")}</div>`
     : sortedFriendFilms.map(statsFilmRowHtml).join('');
 
   content.innerHTML = '';
@@ -751,7 +751,7 @@ async function openFriendProfile(userId){
     const topWrap = document.createElement('div');
     topWrap.className = 'stats-section reveal';
     topWrap.innerHTML = `
-      <div class="stats-section-title">Ses meilleurs films</div>
+      <div class="stats-section-title">${t('Ses meilleurs films')}</div>
       <div class="top-films-showcase">
         ${friendTopFilms.map(f => `
           <div class="top-films-showcase-item" data-tmdb-id="${f.tmdbId}">
@@ -783,11 +783,11 @@ async function openFriendProfile(userId){
     compatEl.innerHTML = compat.compatibility != null
       ? `
         <div class="ach-summary-count">${compat.compatibility}%</div>
-        <div class="ach-summary-label">Compatibilité ciné · ${compat.common_count} film${compat.common_count > 1 ? 's' : ''} en commun</div>
+        <div class="ach-summary-label">${tn(compat.common_count, 'Compatibilité ciné · {n} film en commun', 'Compatibilité ciné · {n} films en commun')}</div>
         <div class="ach-summary-bar"><div class="ach-summary-fill" style="width:${Math.max(0, Math.min(100, compat.compatibility))}%"></div></div>
       `
       : `
-        <div class="ach-summary-label">${compat.common_count} film${compat.common_count > 1 ? 's' : ''} en commun, pas encore assez noté${compat.common_count > 1 ? 's' : ''} des deux côtés pour calculer une compatibilité</div>
+        <div class="ach-summary-label">${tn(compat.common_count, '{n} film en commun, pas encore assez noté des deux côtés pour calculer une compatibilité', '{n} films en commun, pas encore assez notés des deux côtés pour calculer une compatibilité')}</div>
       `;
     content.appendChild(compatEl);
   }
@@ -816,7 +816,7 @@ async function openFriendProfile(userId){
     if(commonFilms.length > 0){
       const commonWrap = document.createElement('div');
       commonWrap.className = 'stats-section reveal';
-      commonWrap.innerHTML = `<div class="stats-section-title">Films en commun (${commonFilms.length})</div><div id="friendCommonList"></div>`;
+      commonWrap.innerHTML = `<div class="stats-section-title">${t('Films en commun ({n})', { n: commonFilms.length })}</div><div id="friendCommonList"></div>`;
       content.appendChild(commonWrap);
       renderCollapsible(commonWrap.querySelector('#friendCommonList'), commonFilms, (f) => `
         <div class="wl-row" data-tmdb-id="${f.tmdbId}">
@@ -825,7 +825,7 @@ async function openFriendProfile(userId){
             : `<div class="film-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
           <div class="wl-main">
             <div class="wl-title">${escapeHtml(f.title)}${f.releaseYear ? ` <span class="wl-year">(${f.releaseYear})</span>` : ''}</div>
-            <div class="wl-note">Toi : ${f.myNote != null ? f.myNote.toFixed(1) : '—'} · ${escapeHtml(friendDisplayName(userId))} : ${f.theirNote != null ? f.theirNote.toFixed(1) : '—'}</div>
+            <div class="wl-note">${t('Toi : {mine} · {name} : {theirs}', { mine: f.myNote != null ? f.myNote.toFixed(1) : '—', name: escapeHtml(friendDisplayName(userId)), theirs: f.theirNote != null ? f.theirNote.toFixed(1) : '—' })}</div>
           </div>
         </div>
       `, { previewCount: 6 });
@@ -847,7 +847,7 @@ async function openFriendProfile(userId){
     const listWrap = document.createElement('div');
     listWrap.className = 'stats-section reveal';
     listWrap.hidden = true;
-    listWrap.innerHTML = `<div class="stats-section-title">Catalogue (${friendFilms.length})</div>${listHtml}`;
+    listWrap.innerHTML = `<div class="stats-section-title">${t('Catalogue ({n})', { n: friendFilms.length })}</div>${listHtml}`;
     // Ouvre le détail de la critique par-dessus le profil (voir le
     // commentaire sur #filmReviewOverlay, index.html) — plus besoin de
     // fermer ce profil avant, contrairement à l'ancien lien direct vers la
@@ -862,12 +862,12 @@ async function openFriendProfile(userId){
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.className = 'btn secondary list-toggle-btn';
-    toggleBtn.textContent = `Voir tous les films notés (${friendFilms.length})`;
+    toggleBtn.textContent = t('Voir tous les films notés ({n})', { n: friendFilms.length });
     toggleBtn.addEventListener('click', () => {
       listWrap.hidden = !listWrap.hidden;
       toggleBtn.textContent = listWrap.hidden
-        ? `Voir tous les films notés (${friendFilms.length})`
-        : 'Masquer la liste';
+        ? t('Voir tous les films notés ({n})', { n: friendFilms.length })
+        : t('Masquer la liste');
     });
 
     content.appendChild(toggleBtn);

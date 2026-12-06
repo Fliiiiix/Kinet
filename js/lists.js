@@ -96,12 +96,12 @@ async function loadMyListCovers(){
 
 function myListSubLabel(listId){
   const c = myListCovers[listId] || { count: 0, tmdbIds: [] };
-  if(!c.count) return 'vide pour l’instant';
+  if(!c.count) return t('vide pour l’instant');
   const seen = seenCountIn(c.tmdbIds);
   const count = `${c.count} film${c.count > 1 ? 's' : ''}`;
-  if(seen === c.count) return `${count} · ${c.count > 1 ? 'tu les as tous vus' : 'tu l’as vu'}`;
-  if(seen === 0) return `${count} · ${c.count > 1 ? 'tu n’en as vu aucun' : 'pas encore vu'}`;
-  return `${count} · tu en as vu ${seen}`;
+  if(seen === c.count) return `${count} · ${c.count > 1 ? t('tu les as tous vus') : t('tu l’as vu')}`;
+  if(seen === 0) return `${count} · ${c.count > 1 ? t('tu n’en as vu aucun') : t('pas encore vu')}`;
+  return t('{n} · tu en as vu {seen}', { n: count, seen });
 }
 
 function renderMyLists(){
@@ -113,9 +113,9 @@ function renderMyLists(){
       <span>${escapeHtml(myListSubLabel(l.id))}</span>
     </div>
   `).join('');
-  list.innerHTML = (myLists.length === 0 ? `<p class="tmdb-empty ls-empty">Pas encore de liste. Un top, un thème, une soirée : crée la première.</p>` : '')
+  list.innerHTML = (myLists.length === 0 ? `<p class="tmdb-empty ls-empty">${t('Pas encore de liste. Un top, un thème, une soirée : crée la première.')}</p>` : '')
     + cards
-    + `<button type="button" class="ls-card ls-new-card" id="listNewTile" aria-controls="listCreateRow" aria-expanded="false"><span class="ls-new">+ Nouvelle liste</span></button>`;
+    + `<button type="button" class="ls-card ls-new-card" id="listNewTile" aria-controls="listCreateRow" aria-expanded="false"><span class="ls-new">${t('+ Nouvelle liste')}</span></button>`;
   list.querySelectorAll('.ls-card[data-id]').forEach(card => {
     makeRowClickable(card, () => goToListDetail(parseInt(card.dataset.id, 10)));
   });
@@ -134,7 +134,7 @@ function friendListCardHtml(l){
     <div class="ls-card list-cover-card" data-id="${l.id}">
       ${listCoverHtml(l.poster_urls)}
       <b>${escapeHtml(l.title)}</b>
-      <span>${escapeHtml(friendDisplayName(l.user_id))} · ${n} film${n > 1 ? 's' : ''}${l.like_count > 0 ? ` · ${l.like_count} j'aime` : ''}</span>
+      <span>${escapeHtml(friendDisplayName(l.user_id))} · ${tn(n, '{n} film', '{n} films')}${l.like_count > 0 ? ' · ' + tn(l.like_count, "{n} j'aime", "{n} j'aime") : ''}</span>
     </div>
   `;
 }
@@ -142,7 +142,7 @@ function friendListCardHtml(l){
 async function renderFriendsListsSection(){
   const wrap = document.getElementById('friendsListsList');
   if(friendsListsData.length === 0){
-    wrap.innerHTML = `<p class="tmdb-empty ls-empty">Aucun de tes amis n’a encore fait de liste. Les leurs apparaîtront ici.</p>`;
+    wrap.innerHTML = `<p class="tmdb-empty ls-empty">${t('Aucun de tes amis n’a encore fait de liste. Les leurs apparaîtront ici.')}</p>`;
     return;
   }
   await ensureProfilesCached(friendsListsData.map(l => l.user_id));
@@ -155,7 +155,7 @@ async function renderFriendsListsSection(){
 async function handleCreateList(){
   const title = document.getElementById('listTitleInput').value.trim();
   if(!title){
-    showToast('Ajoute un titre avant de créer la liste');
+    showToast(t('Ajoute un titre avant de créer la liste'));
     return;
   }
   const description = document.getElementById('listDescInput').value.trim() || null;
@@ -165,7 +165,7 @@ async function handleCreateList(){
     .select()
     .single();
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -175,7 +175,7 @@ async function handleCreateList(){
   const row = document.getElementById('listCreateRow');
   if(row) row.hidden = true;
   renderMyLists();
-  showToast('Liste créée');
+  showToast(t('Liste créée'));
 }
 
 // Appelée par le routeur (#/listes).
@@ -218,8 +218,8 @@ function renderListDetailHeader(){
   const meta = document.getElementById('listDetailMeta');
   if(meta){
     const n = currentListItems.length;
-    const who = own ? 'toi' : friendDisplayName(m.userId);
-    meta.innerHTML = `${friendAvatarHtml(m.userId, who)}<span>Par ${escapeHtml(who)} · ${n} film${n > 1 ? 's' : ''}${m.numbered ? ' · numérotée' : ''}</span>`;
+    const who = own ? t('toi') : friendDisplayName(m.userId);
+    meta.innerHTML = `${friendAvatarHtml(m.userId, who)}<span>${t('Par {name}', { name: escapeHtml(who) })} · ${tn(n, '{n} film', '{n} films')}${m.numbered ? ' · ' + t('numérotée') : ''}</span>`;
   }
   document.getElementById('listLikeBtn').hidden = own;
   document.getElementById('listEditBtn').hidden = !own || editing;
@@ -238,7 +238,7 @@ function updateListLikeButtonUI(){
   const liked = currentListLikes.some(l => l.userId === currentUser.id);
   btn.classList.toggle('active', liked);
   btn.setAttribute('aria-pressed', String(liked));
-  btn.innerHTML = `${uiIcon('heart', liked)} ${liked ? 'Aimée' : 'Aimer'}`;
+  btn.innerHTML = `${uiIcon('heart', liked)} ${liked ? t('Aimée') : t('Aimer')}`;
 }
 
 function renderListLikesSummary(){
@@ -246,7 +246,7 @@ function renderListLikesSummary(){
   const summaryEl = document.getElementById('listLikesSummary');
   summaryEl.textContent = others.length === 0
     ? ''
-    : `Aimée par ${others.map(l => friendDisplayName(l.userId)).join(', ')}.`;
+    : t('Aimée par {names}.', { names: others.map(l => friendDisplayName(l.userId)).join(', ') });
   updateListLikeButtonUI();
 }
 
@@ -290,11 +290,11 @@ function listItemTileHtml(item, index){
     ? `<img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy">`
     : `<div class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`;
   const overlays = editing
-    ? `<button type="button" class="ls-drag" data-drag-id="${item.id}" aria-label="Déplacer ${escapeHtml(item.title)}">${uiIcon('grip')}</button>`
-      + `<button type="button" class="ls-x" data-item-id="${item.id}" aria-label="Retirer ${escapeHtml(item.title)}">×</button>`
+    ? `<button type="button" class="ls-drag" data-drag-id="${item.id}" aria-label="${t('Déplacer {title}', { title: escapeHtml(item.title) })}">${uiIcon('grip')}</button>`
+      + `<button type="button" class="ls-x" data-item-id="${item.id}" aria-label="${t('Retirer {title}', { title: escapeHtml(item.title) })}">×</button>`
     : `${currentListMeta && currentListMeta.numbered ? `<span class="ls-rank">${index + 1}</span>` : ''}`
       + `${note !== null && note !== undefined ? `<span class="fr-poster-note ${noteColorClass(note)}">${note.toFixed(1)}</span>` : ''}`;
-  const sub = [item.releaseYear, mine ? '' : 'pas vu'].filter(Boolean).join(' · ');
+  const sub = [item.releaseYear, mine ? '' : t('pas vu')].filter(Boolean).join(' · ');
   return `
     <div class="ls-tile${editing ? ' is-editing' : ''}" data-item-id="${item.id}">
       <div class="ls-tile-img">${poster}${overlays}</div>
@@ -310,7 +310,7 @@ function renderListProgress(){
   const n = currentListItems.length;
   if(!n){ prog.innerHTML = ''; return; }
   const seen = seenCountIn(currentListItems.map(i => i.tmdbId));
-  prog.innerHTML = `<i><b style="width:${Math.round(seen / n * 100)}%"></b></i><span>Tu en as vu ${seen} sur ${n}</span>`;
+  prog.innerHTML = `<i><b style="width:${Math.round(seen / n * 100)}%"></b></i><span>${t('Tu en as vu {seen} sur {n}', { seen, n })}</span>`;
 }
 
 function renderListItems(){
@@ -319,7 +319,7 @@ function renderListItems(){
   if(currentListMeta) renderListDetailHeader();
   renderListProgress();
   if(currentListItems.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">Aucun film pour l’instant.${isOwnList() && !editing ? ' « Modifier » pour en ajouter, ou « Ajouter à une liste » depuis la fiche d’un film.' : ''}</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Aucun film pour l’instant.')}${isOwnList() && !editing ? ' ' + t('« Modifier » pour en ajouter, ou « Ajouter à une liste » depuis la fiche d’un film.') : ''}</div>`;
     return;
   }
   const navList = currentListItems.map(item => ({ tmdbId: item.tmdbId, title: item.title }));
@@ -444,9 +444,9 @@ async function saveListEdits(){
   listEditing = false;
   closeListAddSearch();
   renderListItems();
-  if(failed) showToast('Titre pas enregistré, réessaie');
-  else if(needs066) showToast('Ordre et numérotation pas encore enregistrés : la mise à jour de la base (066) reste à faire');
-  else showToast('Liste enregistrée');
+  if(failed) showToast(t('Titre pas enregistré, réessaie'));
+  else if(needs066) showToast(t('Ordre et numérotation pas encore enregistrés : la mise à jour de la base (066) reste à faire'));
+  else showToast(t('Liste enregistrée'));
 }
 
 async function loadListItems(listId){
@@ -463,26 +463,26 @@ async function handleRemoveListItem(itemId){
   const item = currentListItems.find(i => i.id === itemId);
   const { error } = await supabaseClient.from('list_items').delete().eq('id', itemId);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   currentListItems = currentListItems.filter(i => i.id !== itemId);
   renderListItems();
-  if(item) showToast(`${item.title} retiré de la liste`);
+  if(item) showToast(t('{title} retiré de la liste', { title: item.title }));
 }
 
 async function handleDeleteList(){
   closeListMenu();
-  if(!confirm(`Supprimer définitivement la liste « ${currentListMeta.title} » ?`)) return;
+  if(!confirm(t('Supprimer définitivement la liste « {title} » ?', { title: currentListMeta.title }))) return;
   const { error } = await supabaseClient.from('lists').delete().eq('id', currentListId);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   myLists = myLists.filter(l => l.id !== currentListId);
-  showToast('Liste supprimée');
+  showToast(t('Liste supprimée'));
   goToLists();
 }
 
@@ -501,7 +501,7 @@ function closeListAddSearch(){
 function renderListItemTmdbResults(results){
   const wrap = document.getElementById('listItemTmdbResults');
   if(!results.length){
-    wrap.innerHTML = `<div class="tmdb-empty">Aucun résultat.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Aucun résultat.')}</div>`;
     return;
   }
   wrap.innerHTML = '';
@@ -517,9 +517,9 @@ function renderListItemTmdbResults(results){
       ${poster ? `<img loading="lazy" decoding="async" src="${escapeHtml(poster)}" alt="">` : `<div class="tmdb-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="tmdb-result-info">
         <div class="tmdb-result-title">${escapeHtml(r.title)}</div>
-        <div class="tmdb-result-year">${year}${note !== null && note !== undefined ? ` · ta note ${note.toFixed(1)}` : ''}</div>
+        <div class="tmdb-result-year">${year}${note !== null && note !== undefined ? t(' · ta note {note}', { note: note.toFixed(1) }) : ''}</div>
       </div>
-      <span class="tmdb-result-action">${already ? 'Déjà dedans' : 'Ajouter'}</span>
+      <span class="tmdb-result-action">${already ? t('Déjà dedans') : t('Ajouter')}</span>
     `;
     item.addEventListener('mousedown', (e) => { e.preventDefault(); handleAddListItem(r); });
     wrap.appendChild(item);
@@ -528,7 +528,7 @@ function renderListItemTmdbResults(results){
 
 async function handleAddListItem(r){
   if(currentListItems.some(i => i.tmdbId === r.id)){
-    showToast('Déjà dans cette liste');
+    showToast(t('Déjà dans cette liste'));
     document.getElementById('listItemTitleInput').value = '';
     document.getElementById('listItemTmdbResults').innerHTML = '';
     return;
@@ -544,7 +544,7 @@ async function handleAddListItem(r){
   };
   const { data, error } = await supabaseClient.from('list_items').insert(payload).select().single();
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -552,12 +552,12 @@ async function handleAddListItem(r){
   document.getElementById('listItemTitleInput').value = '';
   document.getElementById('listItemTmdbResults').innerHTML = '';
   renderListItems();
-  showToast(`${r.title} ajouté à la liste`);
+  showToast(t('{title} ajouté à la liste', { title: r.title }));
 }
 
 async function handleListItemTmdbSearch(query){
   const wrap = document.getElementById('listItemTmdbResults');
-  wrap.innerHTML = `<div class="tmdb-empty">Recherche…</div>`;
+  wrap.innerHTML = `<div class="tmdb-empty">${t('Recherche…')}</div>`;
   try{
     const results = await searchTmdb(query);
     renderListItemTmdbResults(results);
@@ -575,7 +575,7 @@ async function openListDetail(listId){
   listEditing = false;
   listOrderDirty = false;
   closeListMenu();
-  document.getElementById('listDetailTitle').textContent = 'Chargement…';
+  document.getElementById('listDetailTitle').textContent = t('Chargement…');
   document.getElementById('listDetailDesc').style.display = 'none';
   document.getElementById('listDetailMeta').innerHTML = '';
   document.getElementById('listProgress').innerHTML = '';
@@ -588,7 +588,7 @@ async function openListDetail(listId){
 
   const { data, error } = await supabaseClient.from('lists').select('*').eq('id', listId).maybeSingle();
   if(error || !data){
-    showToast('Liste introuvable');
+    showToast(t('Liste introuvable'));
     goToLists();
     return;
   }
@@ -629,7 +629,7 @@ document.getElementById('listEditBtn').addEventListener('click', startListEdit);
   document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeListMenu(); });
   document.getElementById('listMenuShare').addEventListener('click', () => {
     closeListMenu();
-    showToast('Tes listes sont visibles par tes amis, jamais en public');
+    showToast(t('Tes listes sont visibles par tes amis, jamais en public'));
   });
 }
 document.getElementById('listAddToggle').addEventListener('click', () => {
@@ -662,8 +662,8 @@ async function openAddToListSheet(film){
   if(!film || blockIfOffline()) return;
   addToListFilm = film;
   addToListMembership = {};
-  document.getElementById('addToListTitle').textContent = `Ajouter ${film.title} à une liste`;
-  document.getElementById('addToListRows').innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+  document.getElementById('addToListTitle').textContent = t('Ajouter {title} à une liste', { title: film.title });
+  document.getElementById('addToListRows').innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
   const input = document.getElementById('addToListNewTitle');
   input.value = '';
   input.hidden = true;
@@ -685,13 +685,13 @@ async function openAddToListSheet(film){
 function renderAddToListRows(){
   const wrap = document.getElementById('addToListRows');
   if(!myLists.length){
-    wrap.innerHTML = `<p class="tmdb-empty">Pas encore de liste. Crée la première juste en dessous.</p>`;
+    wrap.innerHTML = `<p class="tmdb-empty">${t('Pas encore de liste. Crée la première juste en dessous.')}</p>`;
     return;
   }
   wrap.innerHTML = myLists.map(l => {
     const c = myListCovers[l.id];
     const n = c ? c.count : 0;
-    return `<label class="ls-check"><input type="checkbox" data-list-id="${l.id}" ${addToListMembership[l.id] ? 'checked' : ''}><span class="ls-check-main">${escapeHtml(l.title)}<small>${n} film${n > 1 ? 's' : ''}</small></span></label>`;
+    return `<label class="ls-check"><input type="checkbox" data-list-id="${l.id}" ${addToListMembership[l.id] ? 'checked' : ''}><span class="ls-check-main">${escapeHtml(l.title)}<small>${tn(n, '{n} film', '{n} films')}</small></span></label>`;
   }).join('');
   wrap.querySelectorAll('input[data-list-id]').forEach(box => {
     box.addEventListener('change', async () => {
@@ -712,7 +712,7 @@ async function toggleFilmInList(listId, on){
       poster_url: film.posterUrl || null, release_year: film.releaseYear || null,
       position: cov.count
     }).select().single();
-    if(error){ showToast('Erreur, réessaie'); console.error(error); renderAddToListRows(); return; }
+    if(error){ showToast(t('Erreur, réessaie')); console.error(error); renderAddToListRows(); return; }
     addToListMembership[listId] = data.id;
     cov.count++;
     cov.tmdbIds.push(film.tmdbId);
@@ -721,7 +721,7 @@ async function toggleFilmInList(listId, on){
     const itemId = addToListMembership[listId];
     if(!itemId){ renderAddToListRows(); return; }
     const { error } = await supabaseClient.from('list_items').delete().eq('id', itemId);
-    if(error){ showToast('Erreur, réessaie'); console.error(error); renderAddToListRows(); return; }
+    if(error){ showToast(t('Erreur, réessaie')); console.error(error); renderAddToListRows(); return; }
     delete addToListMembership[listId];
     cov.count = Math.max(0, cov.count - 1);
     cov.tmdbIds = cov.tmdbIds.filter(id => id !== film.tmdbId);
@@ -745,7 +745,7 @@ async function createListFromSheet(){
     .insert({ title, description: null, user_id: currentUser.id })
     .select()
     .single();
-  if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+  if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
   myLists.unshift(rowToList(data));
   input.value = '';
   input.hidden = true;
@@ -758,7 +758,7 @@ function closeAddToListSheet(){
   addToListFilm = null;
   if(!film) return;
   const n = Object.keys(addToListMembership).length;
-  showToast(n ? `${film.title} est dans ${n} liste${n > 1 ? 's' : ''}` : `${film.title} n’est dans aucune liste`);
+  showToast(n ? tn(n, '{title} est dans {n} liste', '{title} est dans {n} listes', { title: film.title }) : t('{title} n’est dans aucune liste', { title: film.title }));
 }
 
 document.getElementById('addToListClose').addEventListener('click', closeAddToListSheet);

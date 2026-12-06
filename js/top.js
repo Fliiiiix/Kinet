@@ -31,7 +31,7 @@ async function loadTopFilms(scope){
   const fn = scope === 'friends' ? 'get_friends_top_films' : 'get_global_top_films';
   const { data, error } = await supabaseClient.rpc(fn, { p_limit: TOP_FETCH_LIMIT });
   if(error){
-    showToast('Erreur de chargement du top');
+    showToast(t('Erreur de chargement du top'));
     console.error(error);
     topFilms = [];
     topLoadFailed = true;
@@ -79,11 +79,11 @@ function topMineHtml(f){
   if(mine){
     const note = getDisplayNote(mine);
     return note != null
-      ? `<span class="top-me">Toi <b class="${noteColorClass(note)}">${Number(note).toFixed(1)}</b></span>`
-      : `<span class="top-me">Vu</span>`;
+      ? `<span class="top-me">${t('Toi')} <b class="${noteColorClass(note)}">${Number(note).toFixed(1)}</b></span>`
+      : `<span class="top-me">${t('Vu')}</span>`;
   }
-  if(watchlist.some(w => w.tmdbId === f.tmdbId)) return `<span class="top-me">Dans À voir</span>`;
-  return `<span class="top-me"><button type="button" class="top-add" data-top-add="${f.tmdbId}">+ À voir</button></span>`;
+  if(watchlist.some(w => w.tmdbId === f.tmdbId)) return `<span class="top-me">${t('Dans À voir')}</span>`;
+  return `<span class="top-me"><button type="button" class="top-add" data-top-add="${f.tmdbId}">${t('+ À voir')}</button></span>`;
 }
 
 function topPosterHtml(f, cls){
@@ -125,10 +125,10 @@ function renderTopFilms(){
   if(topFilms.length === 0){
     how.hidden = true;
     board.innerHTML = `<div class="empty-state">${
-      topLoadFailed ? 'Le classement n’a pas pu se charger. Réessaie dans un instant.'
+      topLoadFailed ? t('Le classement n’a pas pu se charger. Réessaie dans un instant.')
       : topScope === 'friends'
-        ? 'Pas encore de film noté par toi ou tes amis (seuls les films avec fiche TMDB comptent).'
-        : 'Pas encore de film noté sur Kinet (seuls les films avec fiche TMDB comptent).'
+        ? t('Pas encore de film noté par toi ou tes amis (seuls les films avec fiche TMDB comptent).')
+        : t('Pas encore de film noté sur Kinet (seuls les films avec fiche TMDB comptent).')
     }</div>`;
     return;
   }
@@ -139,7 +139,7 @@ function renderTopFilms(){
 
   let html = '';
   if(ranked.length === 0){
-    html += `<div class="empty-state">Aucun film n’a encore été noté par deux personnes${topScope === 'friends' ? ' parmi toi et tes amis' : ''}. Les films notés une fois sont juste en dessous.</div>`;
+    html += `<div class="empty-state">${topScope === 'friends' ? t('Aucun film n’a encore été noté par deux personnes parmi toi et tes amis. Les films notés une fois sont juste en dessous.') : t('Aucun film n’a encore été noté par deux personnes. Les films notés une fois sont juste en dessous.')}</div>`;
   }else{
     html += `<div class="top-podium">${ranked.slice(0, 3).map((f, i) => topPodiumHtml(f, i + 1)).join('')}</div>`;
     html += `<div class="top-lines">${ranked.slice(3).map((f, i) => topRowHtml(f, i + 4)).join('')}</div>`;
@@ -147,9 +147,9 @@ function renderTopFilms(){
   if(solo.length){
     html += `
       <div class="top-solo">
-        <h3 class="top-solo-label">Une seule note pour l’instant <span>${solo.length} film${solo.length > 1 ? 's' : ''}, en attente d’une deuxième note</span></h3>
+        <h3 class="top-solo-label">${t('Une seule note pour l’instant')} <span>${tn(solo.length, '{n} film, en attente d’une deuxième note', '{n} films, en attente d’une deuxième note')}</span></h3>
         <div class="top-lines">${soloShown.map(f => topRowHtml(f, '')).join('')}</div>
-        ${soloRest > 0 ? `<button type="button" class="top-more" id="topSoloMore">Voir les ${soloRest} autres</button>` : ''}
+        ${soloRest > 0 ? `<button type="button" class="top-more" id="topSoloMore">${t('Voir les {n} autres', { n: soloRest })}</button>` : ''}
       </div>`;
   }
   board.innerHTML = html;
@@ -178,9 +178,9 @@ async function addTopFilmToWatchlist(tmdbId, btn){
   try{
     const details = await fetchMovieDetails(tmdbId);
     const item = await addTmdbMovieToWatchlist(details);
-    if(item) showToast('Ajouté à À voir');
+    if(item) showToast(t('Ajouté à À voir'));
   }catch(e){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(e);
   }
   renderTopFilms();
