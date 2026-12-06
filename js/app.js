@@ -140,7 +140,7 @@ function renderFilterChips(){
   };
   const genres = new Set();
   films.forEach(f => (f.genreIds || []).forEach(id => { if(GENRE_MAP[id]) genres.add(id); }));
-  const genreList = Array.from(genres).sort((a, b) => GENRE_MAP[a].localeCompare(GENRE_MAP[b], 'fr'));
+  const genreList = Array.from(genres).sort((a, b) => GENRE_MAP[a].localeCompare(GENRE_MAP[b], kinetLocale()));
   // Décennies de la plus récente à la plus ancienne, « Avant 1990 » en dernier.
   const decades = Array.from(new Set(films.map(filmDecade).filter(d => d !== null))).sort((a, b) => b - a);
   const shows = CAT_SHOWS.filter(([k]) => k === 'all' || counts[k] > 0 || catFilter.show === k);
@@ -279,7 +279,7 @@ function getFilteredSortedFilms(){
       if(ra === 2) return b.crit[key] - a.crit[key];
       return noteOf(b) - noteOf(a);
     }
-    if(catFilter.sort === 'title') return a.title.localeCompare(b.title, 'fr');
+    if(catFilter.sort === 'title') return a.title.localeCompare(b.title, kinetLocale());
     if(catFilter.sort === 'recent') return b.added - a.added;
     return noteOf(b) - noteOf(a);
   });

@@ -600,7 +600,7 @@ function renderAdminFeedbackTab(){
         <div class="feedback-row${f.resolved ? ' is-resolved' : ''}">
           <div class="feedback-row-main">
             <p class="feedback-message">${escapeHtml(f.message)}</p>
-            <div class="feedback-meta">${new Date(f.createdAt).toLocaleDateString('fr-FR')}</div>
+            <div class="feedback-meta">${new Date(f.createdAt).toLocaleDateString(kinetLocale())}</div>
           </div>
           <button class="btn secondary" type="button" data-feedback-toggle="${f.id}">${f.resolved ? 'Rouvrir' : 'Marquer traité'}</button>
         </div>
@@ -713,7 +713,7 @@ function renderAdminStatsTab(){
         <div class="event-row">
           <span class="event-type-badge event-type-${escapeHtml(e.eventType)}">${escapeHtml(EVENT_TYPE_LABELS[e.eventType] || e.eventType)}</span>
           <span class="event-detail">${escapeHtml(e.detail || '')}</span>
-          <span class="event-date">${new Date(e.createdAt).toLocaleString('fr-FR')}</span>
+          <span class="event-date">${new Date(e.createdAt).toLocaleString(kinetLocale())}</span>
         </div>
       `).join('') : `<div class="empty-state">Rien pour l'instant.</div>`}
     </div>
@@ -901,7 +901,7 @@ function goToAdmin(){ location.hash = '#/admin'; }
 const ADMIN_KIND_LABELS = { bug: 'Bug', idee: 'Idée', autre: 'Autre' };
 
 function adminRelTime(iso){
-  return typeof friendFeedWhen === 'function' ? friendFeedWhen(iso) : new Date(iso).toLocaleDateString('fr-FR');
+  return typeof friendFeedWhen === 'function' ? friendFeedWhen(iso) : new Date(iso).toLocaleDateString(kinetLocale());
 }
 
 async function loadAdminFeedback(){

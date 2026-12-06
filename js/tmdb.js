@@ -35,7 +35,7 @@ function tmdbRelevanceScore(r, queryNorm){
 async function searchTmdbGeneric(query, mediaType){
   // Sans réseau : le catalogue gardé sur l'appareil, voir js/offlinePrep.js.
   if(isOfflineMode) return searchOfflineCatalogue(query, mediaType);
-  const url = `https://api.themoviedb.org/3/search/${mediaType}?language=fr-FR&query=${encodeURIComponent(query)}`;
+  const url = `https://api.themoviedb.org/3/search/${mediaType}?language=${tmdbLang()}&query=${encodeURIComponent(query)}`;
   let res;
   try{
     res = await fetch(url, {
@@ -96,7 +96,7 @@ async function searchTmdbTv(query){
 // direct plutôt que de dépendre d'une donnée déjà en mémoire.
 // https://developer.themoviedb.org/reference/movie-details
 async function fetchMovieDetails(tmdbId){
-  const url = `https://api.themoviedb.org/3/movie/${tmdbId}?language=fr-FR`;
+  const url = `https://api.themoviedb.org/3/movie/${tmdbId}?language=${tmdbLang()}`;
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
@@ -158,7 +158,7 @@ async function fetchFilmFacts(tmdbId){
   const known = cachedFilmFacts(tmdbId);
   if(known) return known;
   for(let attempt = 0; ; attempt++){
-    const res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?language=fr-FR&append_to_response=credits`, {
+    const res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?language=${tmdbLang()}&append_to_response=credits`, {
       headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
     });
     if(res.status === 429 && attempt < 3){
@@ -207,7 +207,7 @@ function formatRuntime(min){
 // généralement mieux curés d'après la doc TMDB.
 // https://developer.themoviedb.org/reference/movie-recommendations
 async function fetchSimilarMovies(tmdbId){
-  const url = `https://api.themoviedb.org/3/movie/${tmdbId}/recommendations?language=fr-FR`;
+  const url = `https://api.themoviedb.org/3/movie/${tmdbId}/recommendations?language=${tmdbLang()}`;
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
@@ -227,7 +227,7 @@ async function fetchSimilarMovies(tmdbId){
 // jour sur une série encore en diffusion.
 // https://developer.themoviedb.org/reference/tv-series-details
 async function fetchTvDetails(tmdbId){
-  const url = `https://api.themoviedb.org/3/tv/${tmdbId}?language=fr-FR`;
+  const url = `https://api.themoviedb.org/3/tv/${tmdbId}?language=${tmdbLang()}`;
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
@@ -241,7 +241,7 @@ async function fetchTvDetails(tmdbId){
 // rafale d'appels réseau à l'ouverture du détail.
 // https://developer.themoviedb.org/reference/tv-season-details
 async function fetchTvSeason(tmdbId, seasonNumber){
-  const url = `https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNumber}?language=fr-FR`;
+  const url = `https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNumber}?language=${tmdbLang()}`;
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
@@ -321,7 +321,7 @@ function setWatchRegion(code){
 }
 
 function watchRegionName(code){
-  try{ return new Intl.DisplayNames(['fr'], { type: 'region' }).of(code) || code; }catch(e){ return code; }
+  try{ return new Intl.DisplayNames([getLang()], { type: 'region' }).of(code) || code; }catch(e){ return code; }
 }
 
 // « en France » partout comme avant ; ailleurs, le pays entre parenthèses

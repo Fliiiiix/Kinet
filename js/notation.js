@@ -167,13 +167,13 @@ function ntDirectHtml(){
 function ntSeenLineHtml(){
   if(!editingId){
     const d = ntFirstViewDate && ntFirstViewDate !== ntTodayIso()
-      ? `Vu le ${new Date(ntFirstViewDate + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+      ? `Vu le ${new Date(ntFirstViewDate + 'T12:00:00').toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}`
       : 'Vu aujourd’hui';
     return `<span>${d}</span><button type="button" class="ff-link nt-link-quiet" data-nt-date>Changer la date</button>`;
   }
   const items = typeof viewingsForFilm === 'function' ? viewingsForFilm(editingId) : [];
   const last = items[items.length - 1];
-  const fmt = (ts) => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fmt = (ts) => new Date(ts).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
   const text = !items.length ? 'Pas encore de visionnage' : items.length === 1 ? `Vu une fois, le ${fmt(last.watchedAt)}` : `Vu ${items.length} fois, la dernière le ${fmt(last.watchedAt)}`;
   return `<span>${text}</span>${last ? '<button type="button" class="ff-link nt-link-quiet" data-nt-date>Changer la date</button>' : ''}<button type="button" class="ff-link" data-nt-rewatch>+ Je l'ai revu</button>${items.length > 1 ? `<button type="button" class="ff-link nt-link-quiet" data-nt-all>Les ${items.length} visionnages</button>` : ''}`;
 }

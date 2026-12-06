@@ -199,6 +199,13 @@ Interdits : une boîte dans une boîte, une ombre sur du contenu posé, une doub
 - Pas d'émoji dans un libellé de bouton ou un titre.
 - Une seule façon de dire une chose : « À voir » partout, pas « Watchlist » ici et « À voir » là.
 
+### En anglais (depuis le 06/12/2026)
+
+- Chaque texte de l'interface passe par `t()` (js/i18n.js) ; la phrase française est la clé, la traduction vit dans `js/i18n-en.js`. Un nouveau texte sans traduction reste en français et fait échouer `tests/i18n-coverage.test.js`.
+- Le tutoiement devient « you », sur le même ton : phrases courtes, verbes d'action sur les boutons (« Rate », « Follow », « Add »). Orthographe américaine.
+- Les noms fixes : Library (Catalogue), Watchlist (À voir), Upcoming (Bientôt), Friends · Groups · Lists, Top films, Profile, Surprise me, Quick rating, Achievements, Cards, Diary, Your year, What's new, Feedback, My subscriptions, « 82% in sync ».
+- Ce qu'écrivent les gens et les notes de version ne se traduisent pas.
+
 ## 10. Écarts avec la draft Scope, à valider
 
 | Draft Scope | Code | Pourquoi | Alternative |

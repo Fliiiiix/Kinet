@@ -146,7 +146,15 @@ function createContext(overrides = {}){
     requestAnimationFrame: (cb) => cb(),
   };
   const ctx = Object.assign(base, overrides);
-  return vm.createContext(ctx);
+  const context = vm.createContext(ctx);
+  // Langue (js/i18n.js, Kinet en anglais du 06/12) : t(), tn(), kinetLocale(),
+  // tmdbLang() sont appelés partout dans js/. index.html le charge avant tout
+  // le reste ; ici aussi, dans chaque contexte. Sans dictionnaire et sans
+  // ?lang=en, la langue est le français : t() rend son texte tel quel, donc
+  // les tests qui vérifient une phrase française restent valables. Un test de
+  // l'anglais charge js/i18n-en.js et passe kinetLangCurrent à 'en' (setState).
+  vm.runInContext(fs.readFileSync(path.join(REPO_ROOT, 'js/i18n.js'), 'utf8'), context, { filename: 'js/i18n.js' });
+  return context;
 }
 
 // Assigne l'état interne (`let x = ...` en haut d'un fichier js/) d'un

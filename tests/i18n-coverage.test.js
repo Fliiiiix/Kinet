@@ -1,0 +1,86 @@
+// --- Couverture des traductions anglaises (Kinet en anglais, 06/12) ---
+// Lit le code avec scripts/i18n-scan.js (l'analyseur de Vite) :
+// - chaque t('…') et tn(…) de js/ a sa traduction dans js/i18n-en.js ;
+// - chaque texte d'index.html des zones déjà traduites aussi ;
+// - aucune traduction ne traîne sans usage, aucune n'est donnée deux fois
+//   différemment, les {variables} et {0}, {1} correspondent, pas de tiret
+//   cadratin ;
+// - les fichiers terminés n'ont plus de français écrit hors t().
+// Pour voir ce qui manque : node scripts/i18n-scan.js manquants
+const fs = require('fs');
+const path = require('path');
+const { createSuite, assert } = require('./helpers/tiny-test');
+const scan = require('../scripts/i18n-scan');
+const { test, run } = createSuite();
+
+// Zones d'index.html déjà traduites (ids). Le lot 2 passe à toute la page.
+const HTML_SCOPE = ['authContainer', 'settingsLangRow', 'appFooter', 'shareOverlay'];
+// Fichiers de js/ terminés : plus aucun français hors t().
+const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.js', 'js/share.js'];
+
+const { en, conflicts } = scan.loadDictionary();
+const js = scan.allJsKeys();
+const html = scan.allHtmlKeys();
+const htmlInScope = html.filter(k => HTML_SCOPE === '*' || k.ids.some(id => HTML_SCOPE.includes(id)));
+
+const vars = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
+const show = (list) => list.slice(0, 25).join('\n    ') + (list.length > 25 ? `\n    … et ${list.length - 25} autres` : '');
+
+test('chaque t() et tn() de js/ a sa traduction anglaise', () => {
+  const missing = js.keys.filter(k => en[k.key] === undefined).map(k => `${k.file}:${k.line}  ${k.key}`);
+  assert.ok(missing.length === 0, `Sans traduction :\n    ${show(missing)}`);
+});
+
+test('t() et tn() reçoivent une phrase écrite telle quelle (vérifiable)', () => {
+  assert.ok(js.dynamic.length === 0, `Clé calculée :\n    ${show(js.dynamic.map(d => `${d.file}:${d.line}`))}`);
+});
+
+test('chaque texte des zones traduites d’index.html a sa traduction', () => {
+  const missing = htmlInScope.filter(k => en[k.key] === undefined).map(k => `index.html:${k.line} (${k.kind}, #${k.id})  ${k.key}`);
+  assert.ok(missing.length === 0, `Sans traduction :\n    ${show(missing)}`);
+});
+
+test('aucune traduction sans usage', () => {
+  const used = new Set([...js.keys.map(k => k.key), ...html.map(k => k.key)]);
+  const orphans = Object.keys(en).filter(k => !used.has(k));
+  assert.ok(orphans.length === 0, `Plus utilisées :\n    ${show(orphans)}`);
+});
+
+test('aucune phrase traduite deux fois différemment', () => {
+  assert.ok(conflicts.length === 0, `En double :\n    ${show(conflicts)}`);
+});
+
+test('les {variables} et les pluriels correspondent', () => {
+  const bad = [];
+  Object.keys(en).forEach(key => {
+    const value = en[key];
+    if(key.includes('|') && Array.isArray(value)){
+      const [one, many] = key.split('|');
+      if(value.length !== 2) bad.push(`${key} : deux formes attendues`);
+      else{
+        if(vars(value[0]) && vars(value[0]) !== vars(one) && vars(value[0]) !== vars(many)) bad.push(`${key} → ${value[0]}`);
+        if(vars(value[1]) !== vars(many)) bad.push(`${key} → ${value[1]}`);
+      }
+      return;
+    }
+    if(typeof value !== 'string'){ bad.push(`${key} : texte attendu`); return; }
+    const k = key.replace(/@@[^@]*$/, '');
+    if(vars(k) !== vars(value)) bad.push(`${key} → ${value}`);
+  });
+  assert.ok(bad.length === 0, `Variables différentes :\n    ${show(bad)}`);
+});
+
+test('pas de tiret cadratin dans les traductions', () => {
+  const dashes = Object.keys(en).filter(k => JSON.stringify(en[k]).includes('—'));
+  assert.ok(dashes.length === 0, `Tiret cadratin :\n    ${show(dashes)}`);
+});
+
+test('les fichiers terminés n’ont plus de français hors t()', () => {
+  const left = [];
+  DONE_FILES.forEach(f => {
+    scan.findFrenchOutsideT(fs.readFileSync(path.join(scan.ROOT, f), 'utf8'), f).forEach(r => left.push(`${r.file}:${r.line}  ${r.text}`));
+  });
+  assert.ok(left.length === 0, `Français hors t() :\n    ${show(left)}`);
+});
+
+module.exports = run('i18n-coverage.test.js');

@@ -37,6 +37,27 @@ affiches viennent de TMDB, il faut donc du réseau. À lancer avant de pousser
 un changement visible. Une nouvelle page ou fenêtre s'ajoute aux listes
 `PAGES` / `FENETRES` en tête du fichier.
 
+## Kinet en anglais (`i18n-coverage.test.js`, `e2e/anglais.spec.js`)
+
+Chaque texte de l'interface passe par `t()` (js/i18n.js), avec la phrase
+française pour clé et sa traduction dans `js/i18n-en.js`.
+`tests/i18n-coverage.test.js` lit le code avec l'analyseur de Vite
+(`scripts/i18n-scan.js`) : chaque `t()` et chaque texte d'index.html des
+zones traduites doit avoir sa traduction, sans orphelin ni tiret cadratin,
+et les fichiers terminés ne doivent plus contenir de français hors `t()`.
+Pour voir ce qui manque :
+
+```
+node scripts/i18n-scan.js manquants
+node scripts/i18n-scan.js francais js/fichier.js
+```
+
+`npx playwright test tests/e2e/anglais.spec.js` ouvre le site avec
+`?lang=en` (l'anglais reste caché à tous sans ce paramètre tant que
+`I18N_LIVE` est faux) et vérifie la page de connexion et le réglage Langue.
+Le harnais (`vm-harness.js`) charge `js/i18n.js` dans chaque contexte : en
+français, `t()` rend son texte, donc les tests existants n'ont rien à faire.
+
 ## Fichiers `*.live.js`
 
 `tests/tmdb-matching.live.js` interroge la VRAIE API TMDB (nécessite

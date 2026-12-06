@@ -68,7 +68,7 @@ async function loadSuggestions(){
 
   const perSeedResults = await Promise.all(seeds.map(async seed => {
     try{
-      const url = `https://api.themoviedb.org/3/movie/${seed.tmdbId}/recommendations?language=fr-FR`;
+      const url = `https://api.themoviedb.org/3/movie/${seed.tmdbId}/recommendations?language=${tmdbLang()}`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${TMDB_API_KEY}`, Accept: 'application/json' } });
       if(!res.ok) return [];
       const data = await res.json();

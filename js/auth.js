@@ -139,13 +139,13 @@ async function handleSendMagicLink(){
   const email = document.getElementById('authEmail').value.trim();
   const statusEl = document.getElementById('authStatus');
   if(!email || !email.includes('@')){
-    statusEl.textContent = 'Entre ton email pour recevoir le lien.';
+    statusEl.textContent = t('Entre ton email pour recevoir le lien.');
     return;
   }
-  statusEl.textContent = 'Envoi en cours…';
+  statusEl.textContent = t('Envoi en cours…');
   const error = await sendMagicLink(email);
   if(error){
-    statusEl.textContent = `Erreur : ${error.message}`;
+    statusEl.textContent = t('Erreur : {message}', { message: error.message });
     return;
   }
   statusEl.textContent = '';
@@ -155,7 +155,9 @@ async function handleSendMagicLink(){
 function sendMagicLink(email){
   return supabaseClient.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: window.location.href.split('#')[0].split('?')[0] }
+    // lang : posée sur le compte à l'inscription, lisible par le modèle de
+    // mail de Supabase ({{ .Data.lang }}) pour écrire le mail dans la langue de la page.
+    options: { emailRedirectTo: window.location.href.split('#')[0].split('?')[0], data: { lang: getLang() } }
   }).then(({ error }) => error || null);
 }
 
@@ -165,7 +167,7 @@ function showAuthSent(email){
   document.getElementById('authSentEmail').textContent = email;
   document.getElementById('authForm').hidden = true;
   document.getElementById('authSent').hidden = false;
-  document.getElementById('authResendBtn').textContent = 'Renvoyer le lien';
+  document.getElementById('authResendBtn').textContent = t('Renvoyer le lien');
 }
 
 function showAuthForm(){
@@ -177,9 +179,9 @@ function showAuthForm(){
 async function handleResendMagicLink(){
   const btn = document.getElementById('authResendBtn');
   const email = document.getElementById('authSentEmail').textContent;
-  btn.textContent = 'Envoi en cours…';
+  btn.textContent = t('Envoi en cours…');
   const error = await sendMagicLink(email);
-  btn.textContent = error ? 'Erreur, réessaie' : 'Lien renvoyé';
+  btn.textContent = error ? t('Erreur, réessaie') : t('Lien renvoyé');
 }
 
 // Connexion Google (v2.1, retour utilisateur) — en plus du lien magique,
@@ -195,7 +197,7 @@ async function signInWithGoogle(){
     options: { redirectTo: window.location.href.split('#')[0].split('?')[0] }
   });
   if(error){
-    document.getElementById('authStatus').textContent = `Erreur : ${error.message}`;
+    document.getElementById('authStatus').textContent = t('Erreur : {message}', { message: error.message });
   }
   // Pas de else : en cas de succès, le navigateur quitte déjà la page pour
   // Google avant même que ce code ne s'exécute plus loin.
@@ -235,29 +237,31 @@ function handleDeleteAccount(){
   openOverlay('deleteAccountOverlay');
   input.focus();
 }
+// Le mot à recopier, dans la langue de la page (« DELETE » en anglais).
+function deleteAccountWord(){ return t('SUPPRIMER'); }
 function closeDeleteAccountDialog(){
   closeOverlay('deleteAccountOverlay');
 }
 async function confirmDeleteAccount(){
-  if(document.getElementById('deleteAccountInput').value.trim() !== 'SUPPRIMER') return;
+  if(document.getElementById('deleteAccountInput').value.trim() !== deleteAccountWord()) return;
   if(blockIfOffline()) return;
   closeDeleteAccountDialog();
   const { error } = await supabaseClient.rpc('delete_my_account');
   if(error){
     showToast(/function .* does not exist|Could not find/i.test(error.message)
-      ? "Suppression indisponible : la migration 053 n'est pas encore appliquée."
-      : 'Erreur, réessaie');
+      ? t("Suppression indisponible : la migration 053 n'est pas encore appliquée.")
+      : t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   closeProfileModal();
   closeOverlay('settingsOverlay');
   await supabaseClient.auth.signOut();
-  showToast('Compte supprimé.');
+  showToast(t('Compte supprimé.'));
 }
 document.getElementById('deleteAccountBtn').addEventListener('click', handleDeleteAccount);
 document.getElementById('deleteAccountInput').addEventListener('input', (e) => {
-  document.getElementById('deleteAccountConfirmBtn').disabled = e.target.value.trim() !== 'SUPPRIMER';
+  document.getElementById('deleteAccountConfirmBtn').disabled = e.target.value.trim() !== deleteAccountWord();
 });
 document.getElementById('deleteAccountInput').addEventListener('keydown', (e) => {
   if(e.key === 'Enter') confirmDeleteAccount();
@@ -281,10 +285,24 @@ const AUTH_WALL_POSTERS = [
   'zi6RNYK1vXjIvpSBgjatXRcFYh2', 'v4c6WMVqUlSJHMyjHNj72iTFGhm', 'mSgYBWMybY9Ug4ZnCGsttPIjUx7', 'boAUuJBeID7VNp4L7LNMQs8mfQS',
   'ywJsnH7BmM6GmugCvN6ZjIfgSHv', 'u0Ct3708zXaoJCkF65bLfenQmhM', 'zHKWxyG4j404HVeSYHNH4niUpkW', 't30GjttOdb5At1sYy8b3TOwFgWV'
 ];
+// Les mêmes films avec leur affiche anglaise (TMDB, language=en-US), dans le
+// même ordre : Le Parrain, Le Voyage de Chihiro, The Dark Knight, Parasite,
+// Inception, Le Silence des agneaux, Amélie, Interstellar, Pulp Fiction,
+// Godzilla Minus One, Whiplash, Le Château ambulant, Matrix, Mad Max: Fury
+// Road, Dune, Retour vers le futur, Forrest Gump, Les Affranchis, Premier
+// Contact, Oppenheimer, Cinema Paradiso, Oldboy, Blade Runner, Les Évadés.
+const AUTH_WALL_POSTERS_EN = [
+  '3bhkrj58Vtu7enYsRolD1fZdja1', 'jUo8cNmU400WtZiJss45HNXlQ2e', 'qJ2tW6WMUDux911r6m7haRef0WH', '7IiTTgloJzvGI1TAYymCfbfl3vT',
+  'ljsZTbVsrQSqZgWeep2B1QiDKuh', 'uS9m8OBk1A8eM9I042bx8XXpqAq', 'nSxDa3M9aMvGVLoItzWTepQ5h5d', 'yQvGrMoipbRoddT0ZR8tPoR7NfX',
+  'vQWk5YBFWF4bZaofAbv0tShwBvQ', '2E2WTX0TJEflAged6kzErwqX1kt', '7fn624j5lj3xTme2SgiLCeuedmO', '13kOl2v0nD2OLbVSHnHk8GUFEhO',
+  'dXNAPwY7VrqMAo51EKhhCJfaGb5', 'ulcAi4dKpAjHwYGS08vNyx9H6I9', 'v1tRXZ4JtD2Iv6fjkPvT4GiwslV', 'vN5B5WgYscRGcQpVhHl6p9DDTP0',
+  'Cw4hIUIAmSYfK9QfaUW5igp9La', '9OkCLM73MIU2CrKZbqiT8Ln1wY2', 'pEzNVQfdzYDzVK0XqxERIw2x2se', '8Gxv8gSFCU0XGDykEGv7zR1n2ua',
+  'aRgPnx4aPS96f7CnhJH7IG5dN1A', 'pWDtjs568ZfOTMbURQBYuT4Qxka', '63N9uy8nd9j7Eog2axPQ8lbr3Wj', '9cqNxx0GxF0bflZmeSMuL5tnGzr'
+];
 (function setupAuthWall(){
   const wall = document.getElementById('authWall');
   if(!wall) return;
-  wall.innerHTML = AUTH_WALL_POSTERS
+  wall.innerHTML = (getLang() === 'en' ? AUTH_WALL_POSTERS_EN : AUTH_WALL_POSTERS)
     .map(path => `<img src="https://image.tmdb.org/t/p/w185/${path}.jpg" alt="" decoding="async">`)
     .join('');
 })();

@@ -240,7 +240,7 @@ function sortFriendsByCompat(accepted){
     return st && st.compat != null && st.common >= FRIEND_COMPAT_MIN_COMMON ? st.compat : -1;
   };
   return accepted.slice().sort((a, b) => (score(b) - score(a))
-    || friendDisplayName(otherUserId(a)).localeCompare(friendDisplayName(otherUserId(b)), 'fr'));
+    || friendDisplayName(otherUserId(a)).localeCompare(friendDisplayName(otherUserId(b)), kinetLocale()));
 }
 
 // La ligne ouvre le vrai profil en lecture seule ; le menu « ⋯ » garde
@@ -581,7 +581,7 @@ function friendFeedWhen(iso, now = Date.now()){
   const days = Math.round(hours / 24);
   if(days === 1) return 'hier';
   if(days < 7) return `il y a ${days} jours`;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return d.toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' });
 }
 
 function friendFeedRowHtml(e){

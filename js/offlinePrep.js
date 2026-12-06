@@ -171,7 +171,7 @@ function renderSettingsOffline(){
   if(!sub) return;
   const at = offlinePrepState().at;
   sub.textContent = at
-    ? `Prêt depuis le ${new Date(at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, tes séries et le catalogue sont sur l’appareil`
+    ? `Prêt depuis le ${new Date(at).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' })}, tes séries et le catalogue sont sur l’appareil`
     : 'Pour noter et chercher dans l’avion : garde tes séries et le catalogue sur l’appareil';
 }
 

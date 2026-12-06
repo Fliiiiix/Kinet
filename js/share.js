@@ -44,7 +44,7 @@ async function openShareModal(){
       correctLevel: QRCode.CorrectLevel.M
     });
   }catch(e){
-    qrEl.innerHTML = `<div class="empty-state">QR indisponible. Le lien reste juste en dessous.</div>`;
+    qrEl.innerHTML = `<div class="empty-state">${t('QR indisponible. Le lien reste juste en dessous.')}</div>`;
     console.error(e);
   }
 }
@@ -61,9 +61,9 @@ document.getElementById('shareOverlay').addEventListener('click', (e) => {
 document.getElementById('copyShareLink').addEventListener('click', async () => {
   try{
     await navigator.clipboard.writeText(SHARE_URL);
-    showToast('Lien copié');
+    showToast(t('Lien copié'));
   }catch(e){
-    showToast('Impossible de copier, sélectionne le lien à la main');
+    showToast(t('Impossible de copier, sélectionne le lien à la main'));
     console.error(e);
   }
 });

@@ -463,7 +463,7 @@ document.getElementById('seriesTmdbClearBtn').addEventListener('click', clearSer
 function formatDateLongFr(dateStr){ return formatDateFr(dateStr); }
 function formatDateFr(dateStr){
   if(!dateStr) return null;
-  return new Date(dateStr + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 // v3.2, retour utilisateur — refonte à la lettre de la draft Scope (voir

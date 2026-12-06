@@ -349,7 +349,7 @@
     <div class="auth-sent" id="authSent" role="status" hidden>
       <span class="auth-sent-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg></span>
       <h3 class="auth-sent-title">Regarde tes mails</h3>
-      <p class="auth-sent-text">Un lien de connexion vient de partir à <b id="authSentEmail"></b>. Ouvre-le sur cet appareil. Pense à regarder dans les indésirables.</p>
+      <p class="auth-sent-text" data-i18n>Un lien de connexion vient de partir à <b id="authSentEmail"></b>. Ouvre-le sur cet appareil. Pense à regarder dans les indésirables.</p>
       <div class="auth-sent-links">
         <button type="button" id="authResendBtn">Renvoyer le lien</button>
         <button type="button" id="authChangeEmailBtn">Changer d'email</button>
@@ -1348,6 +1348,17 @@
 
   <div class="pp-label">Apparence</div>
   <div class="pp-rows">
+    <!-- Langue (js/settings.js, renderSettingsLang) : cachée tant que l'anglais
+         n'est pas ouvert à tous, sauf en aperçu (?lang=en). Les deux langues
+         s'écrivent dans leur propre langue, jamais traduites. -->
+    <div class="pp-row st-row-static" id="settingsLangRow" hidden>
+      <span class="pp-row-main"><span class="pp-row-title">Langue</span><span class="pp-row-sub">Auto suit la langue de ton appareil</span></span>
+      <div class="st-seg" role="radiogroup" aria-label="Langue">
+        <button type="button" role="radio" data-lang-choice="auto" aria-checked="true">Auto</button>
+        <button type="button" role="radio" data-lang-choice="fr" aria-checked="false" lang="fr" translate="no">Français</button>
+        <button type="button" role="radio" data-lang-choice="en" aria-checked="false" lang="en" translate="no">English</button>
+      </div>
+    </div>
     <div class="pp-row st-row-static">
       <span class="pp-row-main"><span class="pp-row-title">Thème</span><span class="pp-row-sub">Auto suit le réglage de ton appareil</span></span>
       <div class="st-seg" role="radiogroup" aria-label="Thème">
@@ -2297,8 +2308,8 @@ Légende du 7e art (Légendaire) 2%</div>
      sans avoir à la dupliquer dans chacune. "Partager" (v2.1) accessible
      même sans connexion (montrer le QR à un proche avant que l'un des
      deux ait un compte a du sens) — voir js/share.js. -->
-<footer class="app-footer">
-  <span class="app-footer-credit">Made by Flix</span> ·
+<footer class="app-footer" id="appFooter">
+  <span class="app-footer-credit" translate="no">Made by Flix</span> ·
   <button class="app-footer-link" id="shareBtn" type="button">Partager</button>
 </footer>
 
@@ -2356,6 +2367,11 @@ Légende du 7e art (Légendaire) 2%</div>
 <!-- Scripts classiques, dans cet ordre : ils se partagent tout (l'étape 2 en
      fera des modules). Renommés selon leur contenu à la construction, voir
      le commentaire dans <head>. -->
+<!-- Langue de l'interface (Kinet en anglais, 06/12) : avant tout le reste,
+     t() sert à tous les scripts. i18n-en.js traduit aussi le français écrit
+     dans cette page quand la langue est l'anglais (voir js/i18n.js). -->
+<script src="js/i18n.js"></script>
+<script src="js/i18n-en.js"></script>
 <!-- Copie locale (2.118.0) : gardée par le service worker comme le reste de
      l'app, sinon Kinet ne démarrerait pas sans réseau. offlineNet.js passe avant
      supabaseConfig.js, qui lui confie le réseau du client. -->

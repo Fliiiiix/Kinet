@@ -381,7 +381,7 @@ function renderProposalDetailFilm(){
   const group = typeof groups !== 'undefined' ? groups.find(g => g.id === p.groupId) : null;
   const on = isPartant(p.id);
   const n = proposalScore(p.id);
-  const date = p.createdAt ? `, le ${new Date(p.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : '';
+  const date = p.createdAt ? `, le ${new Date(p.createdAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' })}` : '';
   document.getElementById('proposalDetailFilm').innerHTML = `
     ${p.posterUrl
       ? `<img src="${escapeHtml(p.posterUrl)}" alt="" loading="lazy">`

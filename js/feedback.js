@@ -54,7 +54,7 @@ function avisContextText(ctx){
 }
 
 function avisDateLabel(iso){
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return new Date(iso).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' });
 }
 
 function rowToFeedback(row){

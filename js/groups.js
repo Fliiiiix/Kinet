@@ -44,7 +44,7 @@ async function loadGroups(){
 let groupOverview = {}; // groupId -> { members: [userId], open: n, chosen: { title, watchDate } | null }
 function gpDateLabel(iso){
   if(!iso) return '';
-  return new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return new Date(iso + 'T12:00:00').toLocaleDateString(kinetLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 function gpCapitalize(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 function groupAvatarStackHtml(userIds, max){
@@ -310,11 +310,11 @@ function renderGroupSeenHistory(groupId, electionEvents){
   if(withColumn){
     rows = proposals.filter(p => p.groupId === groupId && p.seenAt)
       .sort((a, b) => new Date(b.seenAt) - new Date(a.seenAt))
-      .map(p => ({ title: p.title, poster: p.posterUrl, tmdbId: p.tmdbId, when: `vu le ${new Date(p.seenAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` }));
+      .map(p => ({ title: p.title, poster: p.posterUrl, tmdbId: p.tmdbId, when: `vu le ${new Date(p.seenAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' })}` }));
   }else{
     const seen = new Set();
     rows = (electionEvents || []).filter(e => { const k = e.targetLabel; if(!k || seen.has(k)) return false; seen.add(k); return true; })
-      .map(e => ({ title: e.targetLabel, poster: e.targetPosterUrl || null, tmdbId: null, when: `choisi le ${new Date(e.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` }));
+      .map(e => ({ title: e.targetLabel, poster: e.targetPosterUrl || null, tmdbId: null, when: `choisi le ${new Date(e.createdAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' })}` }));
   }
   section.style.display = rows.length ? '' : 'none';
   list.innerHTML = rows.map(r => {

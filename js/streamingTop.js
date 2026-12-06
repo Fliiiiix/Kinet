@@ -30,7 +30,7 @@ function streamingTopHeaders(){
 // regroupement que les logos d'À voir (streamingServiceName(), js/watchlist.js).
 async function streamingTopProviderIds(region, mine){
   if(mine.size === 0) return [];
-  const res = await fetch(`https://api.themoviedb.org/3/watch/providers/movie?language=fr-FR&watch_region=${region}`, { headers: streamingTopHeaders() });
+  const res = await fetch(`https://api.themoviedb.org/3/watch/providers/movie?language=${tmdbLang()}&watch_region=${region}`, { headers: streamingTopHeaders() });
   if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
   const data = await res.json();
   return (data.results || [])
@@ -43,7 +43,7 @@ async function fetchStreamingTop(region, providerIds){
   const cached = streamingTopCache[key];
   if(cached && Date.now() - cached.t < STREAMING_TOP_TTL_MS) return cached.results;
   const params = new URLSearchParams({
-    language: 'fr-FR',
+    language: tmdbLang(),
     watch_region: region,
     with_watch_monetization_types: 'flatrate',
     sort_by: 'vote_average.desc',
@@ -79,7 +79,7 @@ function streamingTopTitle(mine){
 // d'abonnement sont en minuscules (« prime video ») : majuscules remises.
 function streamingTopHint(mine, region){
   const label = (k) => String(k).replace(/(^|[\s-])(\S)/g, (m, sep, c) => sep + c.toUpperCase());
-  const names = Array.from(mine).map(label).sort((a, b) => a.localeCompare(b, 'fr'));
+  const names = Array.from(mine).map(label).sort((a, b) => a.localeCompare(b, kinetLocale()));
   const parts = names.length ? [names.join(', ')] : [];
   if(region !== 'FR') parts.push(watchRegionName(region));
   return parts.join(' · ');

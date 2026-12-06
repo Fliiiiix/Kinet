@@ -120,7 +120,7 @@ async function updateViewingDate(id, watchedAt){
 }
 
 function formatViewingDate(ts){
-  return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(ts).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 async function handleAddViewing(){
@@ -179,7 +179,7 @@ function renderJournalRow(e){
         <div class="journal-title">${escapeHtml(e.film.title)}${e.isRewatch ? `<span class="rewatch-badge" title="Revisionnage">${uiIcon('repeat')}</span>` : ''}</div>
         ${e.note ? `<div class="journal-note">${escapeHtml(e.note)}</div>` : ''}
       </div>
-      <div class="journal-date">${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
+      <div class="journal-date">${d.toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' })}</div>
     </div>
   `;
 }
@@ -251,7 +251,7 @@ function renderFilmsViewTabs(){
 }
 
 function filmsJournalShortDate(ts){
-  return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return new Date(ts).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' });
 }
 
 function filmsJournalRowHtml(e){

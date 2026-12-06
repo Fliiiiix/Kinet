@@ -70,7 +70,7 @@ function buildAlbum(ratedFilms, watchlistItems, filmCards, links, persons){
 
   const filmsCards = ratedFilms
     .map(f => ({ kind: 'film', film: f, note: f.note, rank: albumFilmRank(f.note) }))
-    .sort((a, b) => (b.note != null ? b.note : -1) - (a.note != null ? a.note : -1) || a.film.title.localeCompare(b.film.title, 'fr'));
+    .sort((a, b) => (b.note != null ? b.note : -1) - (a.note != null ? a.note : -1) || a.film.title.localeCompare(b.film.title, kinetLocale()));
 
   const people = new Map(); // person card id -> { person, seen: [titles], wl: [titles] }
   links.forEach(l => {
@@ -86,7 +86,7 @@ function buildAlbum(ratedFilms, watchlistItems, filmCards, links, persons){
   });
   const owned = Array.from(people.values()).filter(e => e.seen.length > 0)
     .map(e => ({ kind: e.person.card_type, person: e.person, count: e.seen.length, seen: e.seen, wl: e.wl, rank: albumPersonRank(e.seen.length) }))
-    .sort((a, b) => b.count - a.count || a.person.name.localeCompare(b.person.name, 'fr'));
+    .sort((a, b) => b.count - a.count || a.person.name.localeCompare(b.person.name, kinetLocale()));
 
   // D'abord ce qu'un film de ton À voir ferait monter tout de suite, puis ce
   // qu'À voir rapproche, puis le plus proche du palier suivant.

@@ -19,6 +19,9 @@ const SYNCED_PREF_KEYS = [
   'kinetTheme', 'kinetReduceMotion', 'kinetSoundEnabled', 'kinetSoundVolume',
   'kinetViewMode', 'kinetUpcomingView', 'kinetFilmsJournal', 'kinetSeriesSeasonView',
   'kinetHeaderOrder', 'kinetWatchRegion', 'kinetSurpriseService',
+  // Langue choisie à la main dans Paramètres (js/i18n.js). La langue devinée
+  // d'après l'appareil n'est jamais écrite ici, donc jamais partagée.
+  'kinetLang',
 ];
 const PREFS_SYNC_CHECK_MS = 4000;
 
@@ -78,6 +81,12 @@ function applyRemotePrefs(remote){
 }
 
 function refreshUiFromPrefs(){
+  // La langue est fixée au chargement de la page : un autre appareil l'a
+  // changée, on recharge pour tout redessiner dans la nouvelle.
+  if(typeof I18N_LIVE !== 'undefined' && I18N_LIVE && typeof resolveLang === 'function' && typeof getLang === 'function'){
+    const next = resolveLang({ preview: i18nStore(LANG_PREVIEW_KEY), live: true, choice: i18nStore(LANG_KEY), languages: deviceLanguages() });
+    if(next !== getLang() && typeof location !== 'undefined' && location.reload){ location.reload(); return; }
+  }
   if(typeof setTheme === 'function' && typeof getThemeChoice === 'function') setTheme(getThemeChoice());
   if(typeof setReduceMotion === 'function' && typeof getReduceMotion === 'function') setReduceMotion(getReduceMotion());
   if(typeof setViewMode === 'function' && typeof getViewMode === 'function') setViewMode(getViewMode());

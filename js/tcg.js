@@ -69,7 +69,7 @@ async function nomLatin(name, personId){
 }
 
 async function fetchMovieCredits(tmdbId){
-  const url = `https://api.themoviedb.org/3/movie/${tmdbId}/credits?language=fr-FR`;
+  const url = `https://api.themoviedb.org/3/movie/${tmdbId}/credits?language=${tmdbLang()}`;
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
@@ -629,7 +629,7 @@ function populateTradePartnerSelect(){
   const accepted = friendships.filter(f => f.status === 'accepted');
   const options = accepted
     .map(f => ({ id: otherUserId(f), name: friendDisplayName(otherUserId(f)) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => a.name.localeCompare(b.name, kinetLocale()))
     .map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`)
     .join('');
   sel.innerHTML = `<option value="">Choisis un ami</option>${options}`;

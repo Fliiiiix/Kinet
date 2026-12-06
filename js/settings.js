@@ -32,10 +32,10 @@ function settingsServiceLabel(key){
 }
 
 function renderSettingsSubs(){
-  const mine = Array.from(getMyStreamingServices()).sort((a, b) => a.localeCompare(b, 'fr'));
+  const mine = Array.from(getMyStreamingServices()).sort((a, b) => a.localeCompare(b, kinetLocale()));
   document.getElementById('settingsSubsSub').textContent = mine.length
     ? mine.map(settingsServiceLabel).join(', ')
-    : 'Aucun : toutes les plateformes s’affichent sur tes affiches';
+    : t('Aucun : toutes les plateformes s’affichent sur tes affiches');
 }
 
 // --- Pays des plateformes (getWatchRegion(), js/tmdb.js) --- Une ligne
@@ -58,7 +58,7 @@ function settingsRegionMatches(query){
     .map(code => ({ code, key: regionSearchKey(watchRegionName(code)) }))
     .filter(r => r.key.includes(q) || r.code.toLowerCase() === q)
     // Le nom qui commence par la recherche d'abord (« su » : Suède avant Afrique du Sud).
-    .sort((a, b) => (b.key.startsWith(q) - a.key.startsWith(q)) || a.key.localeCompare(b.key, 'fr'))
+    .sort((a, b) => (b.key.startsWith(q) - a.key.startsWith(q)) || a.key.localeCompare(b.key, kinetLocale()))
     .slice(0, SETTINGS_REGION_MAX)
     .map(r => r.code);
 }
@@ -69,7 +69,7 @@ function renderSettingsRegionList(){
   const current = getWatchRegion();
   list.innerHTML = codes.length
     ? codes.map(code => `<button type="button" class="st-region-opt" role="option" data-region="${code}" aria-selected="${code === current}">${escapeHtml(watchRegionName(code))}</button>`).join('')
-    : `<p class="st-region-empty">Aucun pays de ce nom.</p>`;
+    : `<p class="st-region-empty">${t('Aucun pays de ce nom.')}</p>`;
 }
 
 function renderSettingsRegion(){
@@ -95,20 +95,42 @@ function chooseSettingsRegion(code){
   renderSettingsRegion();
   toggleSettingsRegionPanel(false);
   document.getElementById('settingsRegionBtn').focus();
-  showToast(`Plateformes : ${watchRegionName(getWatchRegion())}`);
+  showToast(t('Plateformes : {country}', { country: watchRegionName(getWatchRegion()) }));
+}
+
+// --- Langue (Kinet en anglais, 06/12) --- Auto · Français · English, comme le
+// thème. Les deux langues s'écrivent dans leur propre langue. Changer recharge
+// la page : tout se redessine dans la nouvelle langue, TMDB compris.
+function renderSettingsLang(){
+  const row = document.getElementById('settingsLangRow');
+  row.hidden = !isLangSettingVisible();
+  const choice = getLangChoice();
+  document.querySelectorAll('#settingsPage [data-lang-choice]').forEach(btn => {
+    btn.setAttribute('aria-checked', String(btn.dataset.langChoice === choice));
+  });
+}
+
+function chooseSettingsLang(choice){
+  const changed = setLangChoice(choice);
+  renderSettingsLang();
+  if(!changed) return;
+  // Partage le choix avant de recharger (js/prefsSync.js), sans l'attendre longtemps.
+  const push = typeof pushLocalPrefs === 'function' ? pushLocalPrefs().catch(() => {}) : Promise.resolve();
+  Promise.race([push, new Promise(r => setTimeout(r, 1500))]).then(() => location.reload());
 }
 
 function renderSettingsPublic(){
   const on = !!(currentProfile && currentProfile.public_profile);
   document.getElementById('settingsPublicToggle').checked = on;
   document.getElementById('settingsPublicSub').textContent = on
-    ? 'Visible avec ton lien, sans tes films privés ni tes commentaires'
-    : 'Personne ne peut le voir';
+    ? t('Visible avec ton lien, sans tes films privés ni tes commentaires')
+    : t('Personne ne peut le voir');
 }
 
 // Appelée par renderRoute() (js/router.js).
 function openSettingsPage(){
   renderSettingsThemeChoice();
+  renderSettingsLang();
   document.getElementById('reduceMotionToggle').checked = getReduceMotion();
   document.getElementById('soundToggle').checked = getSoundEnabled();
   renderSettingsVolumeRow();
@@ -139,6 +161,9 @@ document.querySelectorAll('#settingsPage [data-theme-choice]').forEach(btn => {
     setTheme(btn.dataset.themeChoice);
     renderSettingsThemeChoice();
   });
+});
+document.querySelectorAll('#settingsPage [data-lang-choice]').forEach(btn => {
+  btn.addEventListener('click', () => chooseSettingsLang(btn.dataset.langChoice));
 });
 // sound.js enregistre le choix ; ici, seulement montrer ou cacher le volume.
 document.getElementById('soundToggle').addEventListener('change', renderSettingsVolumeRow);

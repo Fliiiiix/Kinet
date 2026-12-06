@@ -51,7 +51,7 @@ async function loadTopFilms(scope){
 // Classement (2 notes et plus, par moyenne puis nombre de notes) et films à
 // une seule note, à part.
 function splitTopFilms(list){
-  const byAvg = (a, b) => b.avg - a.avg || b.count - a.count || String(a.title).localeCompare(String(b.title), 'fr');
+  const byAvg = (a, b) => b.avg - a.avg || b.count - a.count || String(a.title).localeCompare(String(b.title), kinetLocale());
   return {
     ranked: list.filter(f => f.count >= TOP_MIN_NOTES).sort(byAvg),
     solo: list.filter(f => f.count < TOP_MIN_NOTES).sort(byAvg)

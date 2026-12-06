@@ -538,7 +538,7 @@ function buildWatchlistProviderFilterOptions(){
   }
   const mine = getMyStreamingServices();
   const options = Array.from(present.values())
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => a.name.localeCompare(b.name, kinetLocale()))
     .map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.name)}</option>`)
     .join('');
   const mineOption = mine.size > 0 ? `<option value="${MY_SERVICES_FILTER}">Mes abonnements</option>` : '';
@@ -572,7 +572,7 @@ function renderMyServicesChips(){
   if(!el) return;
   const mine = getMyStreamingServices();
   el.innerHTML = Array.from(watchlistServiceCounts().values())
-    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, kinetLocale()))
     .map(s => `<button type="button" class="wl-sub-chip" data-service="${escapeHtml(s.key)}" aria-pressed="${mine.has(s.key)}">${s.logoPath ? `<img src="${escapeHtml(WATCHLIST_LOGO_BASE + s.logoPath)}" alt="" loading="lazy">` : ''}${escapeHtml(s.name)}</button>`)
     .join('');
 }
@@ -899,7 +899,7 @@ function setSurpriseServicePref(value){
 function surpriseServiceChoices(){
   const mine = getMyStreamingServices();
   const services = Array.from(watchlistServiceCounts().values())
-    .sort((a, b) => (mine.has(b.key) - mine.has(a.key)) || b.n - a.n || a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => (mine.has(b.key) - mine.has(a.key)) || b.n - a.n || a.name.localeCompare(b.name, kinetLocale()));
   const subscribed = services.filter(s => mine.has(s.key));
   const choices = [{ value: '', label: 'Toutes', n: watchlist.length, front: true }];
   if(subscribed.length > 1){
@@ -1105,7 +1105,7 @@ function surpriseGenreChoices(){
     (f ? f.genres : []).forEach(g => { if(GENRE_MAP[g]) counts.set(g, (counts.get(g) || 0) + 1); });
   });
   return Array.from(counts.entries())
-    .sort((a, b) => b[1] - a[1] || GENRE_MAP[a[0]].localeCompare(GENRE_MAP[b[0]], 'fr'))
+    .sort((a, b) => b[1] - a[1] || GENRE_MAP[a[0]].localeCompare(GENRE_MAP[b[0]], kinetLocale()))
     .slice(0, SURPRISE_MAX_GENRES)
     .map(([id]) => id);
 }

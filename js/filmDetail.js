@@ -131,7 +131,7 @@ function noteHistoryLine(rows){
     const before = noteOf(r.crit_avant, r.manuelle_avant);
     const after = noteOf(r.crit_apres, r.manuelle_apres);
     if(after === null || before === after) continue;
-    const date = new Date(r.changed_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    const date = new Date(r.changed_at).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' });
     return before === null
       ? `Notée ${after.toFixed(1)} le ${date}.`
       : `Ta note est passée de ${before.toFixed(1)} à ${after.toFixed(1)} le ${date}.`;
@@ -467,7 +467,7 @@ function renderFilmDetailAvis(){
   const how = direct ? (hasCrit ? 'note directe, ta grille est gardée' : 'note directe') : 'calculée sur tes 7 critères';
   const seen = typeof viewingsForFilm === 'function' ? viewingsForFilm(myFilm.id) : [];
   const last = seen.length ? seen[seen.length - 1] : null;
-  const lastDate = last ? new Date(last.watchedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const lastDate = last ? new Date(last.watchedAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const seenText = !seen.length ? '' : seen.length === 1 ? `Vu une fois, le ${lastDate}` : `Vu ${seen.length} fois, la dernière le ${lastDate}`;
   el.innerHTML = `
     <div class="ff-sec-head"><span class="stats-section-title">Ton avis</span><button type="button" class="ff-link" data-avis-rate>Modifier</button></div>

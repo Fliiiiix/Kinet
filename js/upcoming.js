@@ -59,13 +59,13 @@ function upcomingDaysBetween(from, to){
 const upcomingCap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // « Sam. 17 oct. » cette année, « 8 juil. 2027 » au-delà.
 function upcomingFutureLabel(d, today){
-  const dm = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const dm = d.toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' });
   if(d.getFullYear() !== today.getFullYear()) return `${dm} ${d.getFullYear()}`;
-  return `${upcomingCap(d.toLocaleDateString('fr-FR', { weekday: 'short' }))} ${dm}`;
+  return `${upcomingCap(d.toLocaleDateString(kinetLocale(), { weekday: 'short' }))} ${dm}`;
 }
 // « 10 oct. » cette année, « 20 mars 2025 » avant.
 function upcomingPastLabel(d, today){
-  const dm = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const dm = d.toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' });
   return d.getFullYear() === today.getFullYear() ? dm : `${dm} ${d.getFullYear()}`;
 }
 function upcomingRelFuture(days){
@@ -355,7 +355,7 @@ async function loadUpcomingCinema(){
   const region = getWatchRegion();
   if(!upcomingCinemaCache || upcomingCinemaCache.region !== region || Date.now() - upcomingCinemaCache.t > UPCOMING_CINEMA_TTL_MS){
     const pages = await Promise.all([1, 2].map(async page => {
-      const res = await fetch(`https://api.themoviedb.org/3/movie/upcoming?language=fr-FR&region=${region}&page=${page}`, {
+      const res = await fetch(`https://api.themoviedb.org/3/movie/upcoming?language=${tmdbLang()}&region=${region}&page=${page}`, {
         headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
       });
       if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
@@ -614,7 +614,7 @@ function renderUpcomingCalendar(){
     cells.push({ date: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1), outside: true });
   }
 
-  const monthLabel = firstOfMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const monthLabel = firstOfMonth.toLocaleDateString(kinetLocale(), { month: 'long', year: 'numeric' });
   wrap.innerHTML = `
     <div class="upcoming-cal-nav">
       <button class="upcoming-cal-arrow" type="button" data-cal-nav="prev" aria-label="Mois précédent" ${isCurrentMonth ? 'disabled' : ''}>‹</button>

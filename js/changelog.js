@@ -66,7 +66,7 @@ async function loadChangelogEntries(){
 }
 
 function changelogDateLabel(iso){
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 // --- Nouveautés classées par catégorie (demande de Flix, 24/10) ---

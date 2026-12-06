@@ -32,7 +32,7 @@ function computeDna(list, factsOf = () => null){
   const genres = Array.from(byGenre.values())
     .filter(e => e.notes.length >= DNA_MIN_PER_GENRE)
     .map(e => ({ name: e.name, n: e.notes.length, avg: dnaAvg(e.notes) }))
-    .sort((a, b) => b.avg - a.avg || b.n - a.n || a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => b.avg - a.avg || b.n - a.n || a.name.localeCompare(b.name, kinetLocale()));
 
   const byDecade = new Map();
   list.forEach(f => {
