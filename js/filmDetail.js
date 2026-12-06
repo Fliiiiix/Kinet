@@ -676,8 +676,8 @@ async function updateFilmDetailTrailerBtn(tmdbId){
   const btn = document.getElementById('filmDetailTrailerBtn');
   if(!btn) return;
   btn.style.display = 'none';
-  btn.innerHTML = `${uiIcon('play')}<span class="ff-label">Bande-annonce</span>`;
-  btn.setAttribute('aria-label', 'Bande-annonce');
+  btn.innerHTML = `${uiIcon('play')}<span class="ff-label">${t('Bande-annonce')}</span>`;
+  btn.setAttribute('aria-label', t('Bande-annonce'));
   try{
     const video = pickTrailerVideo(await fetchVideos(tmdbId, 'movie'));
     if(!video) return;

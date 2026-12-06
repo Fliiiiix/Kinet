@@ -30,12 +30,12 @@ function suggestionItemHtml(r){
   const label = `${r.title}${year ? ` (${year})` : ''}`;
   return `
     <div class="wls-item">
-      <button class="wls-poster" type="button" data-action="open-film" data-id="${r.id}" title="${escapeHtml(label)}" aria-label="Voir la fiche de ${escapeHtml(label)}">
+      <button class="wls-poster" type="button" data-action="open-film" data-id="${r.id}" title="${escapeHtml(label)}" aria-label="${t('Voir la fiche de {title}', { title: escapeHtml(label) })}">
         ${poster
           ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
           : `<span class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</span>`}
       </button>
-      <button class="wls-add" data-action="add-watchlist" data-id="${r.id}" type="button" aria-label="Ajouter ${escapeHtml(label)} à À voir">+ À voir</button>
+      <button class="wls-add" data-action="add-watchlist" data-id="${r.id}" type="button" aria-label="${t('Ajouter {title} à À voir', { title: escapeHtml(label) })}">${t('+ À voir')}</button>
     </div>
   `;
 }
@@ -108,5 +108,5 @@ async function addSuggestionToWatchlist(tmdbId){
   suggestedFilms = suggestedFilms.filter(x => x.id !== tmdbId);
   if(suggestedFilms.length === 0) document.getElementById('suggestionsSection').style.display = 'none';
   else renderSuggestionsList();
-  showToast('Ajouté à À voir');
+  showToast(t('Ajouté à À voir'));
 }

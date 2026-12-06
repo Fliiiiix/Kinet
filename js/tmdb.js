@@ -48,7 +48,7 @@ async function searchTmdbGeneric(query, mediaType){
     return searchOfflineCatalogue(query, mediaType);
   }
   if(!res.ok){
-    throw new Error(res.status === 401 ? 'Clé TMDB invalide ou non configurée (voir js/tmdbConfig.js)' : `Erreur TMDB (${res.status})`);
+    throw new Error(res.status === 401 ? t('Clé TMDB invalide ou non configurée (voir js/tmdbConfig.js)') : t('Erreur TMDB ({status})', { status: res.status }));
   }
   const data = await res.json();
   const mapped = (data.results || []).map(r => {
@@ -100,7 +100,7 @@ async function fetchMovieDetails(tmdbId){
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
-  if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
   return res.json();
 }
 
@@ -165,7 +165,7 @@ async function fetchFilmFacts(tmdbId){
       await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
       continue;
     }
-    if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+    if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
     const v = filmFactsFromDetails(await res.json());
     filmFactsMap()[tmdbId] = { t: Date.now(), v };
     saveFilmFacts();
@@ -211,7 +211,7 @@ async function fetchSimilarMovies(tmdbId){
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
-  if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
   const data = await res.json();
   return (data.results || []).slice(0, 12).map(r => ({
     id: r.id,
@@ -231,7 +231,7 @@ async function fetchTvDetails(tmdbId){
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
-  if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
   return res.json();
 }
 
@@ -245,7 +245,7 @@ async function fetchTvSeason(tmdbId, seasonNumber){
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
-  if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
   return res.json();
 }
 
@@ -264,7 +264,7 @@ async function fetchVideos(tmdbId, mediaType){
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
-  if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
   const data = await res.json();
   return data.results || [];
 }
@@ -302,7 +302,7 @@ let watchProvidersCache = null;
 // codes sont ceux que TMDB connaît (/watch/providers/regions, 139 pays).
 const WATCH_REGION_KEY = 'kinetWatchRegion';
 const DEFAULT_WATCH_REGION = 'FR';
-const WATCH_REGIONS = 'AD AE AG AL AO AR AT AU AZ BA BB BE BF BG BH BM BO BR BS BY BZ CA CD CH CI CL CM CO CR CU CV CY CZ DE DK DO DZ EC EE EG ES FI FJ FR GB GF GH GI GP GQ GR GT GY HK HN HR HU ID IE IL IN IQ IS IT JM JO JP KE KR KW LB LC LI LT LU LV LY MA MC MD ME MG MK ML MT MU MW MX MY MZ NE NG NI NL NO NZ OM PA PE PF PG PH PK PL PS PT PY QA RO RS RU SA SC SE SG SI SK SM SN SV TC TD TH TN TR TT TW TZ UA UG US UY VA VE XK YE ZA ZM ZW'.split(' ');
+const WATCH_REGIONS = 'AD AE AG AL AO AR AT AU AZ BA BB BE BF BG BH BM BO BR BS BY BZ CA CD CH CI CL CM CO CR CU CV CY CZ DE DK DO DZ EC EE EG ES FI FJ FR GB GF GH GI GP GQ GR GT GY HK HN HR HU ID IE IL IN IQ IS IT JM JO JP KE KR KW LB LC LI LT LU LV LY MA MC MD ME MG MK ML MT MU MW MX MY MZ NE NG NI NL NO NZ OM PA PE PF PG PH PK PL PS PT PY QA RO RS RU SA SC SE SG SI SK SM SN SV TC TD TH TN TR TT TW TZ UA UG US UY VA VE XK YE ZA ZM ZW'.split(' '); // i18n-ignore : codes pays
 
 function getWatchRegion(){
   try{
@@ -390,7 +390,7 @@ async function fetchWatchProviders(tmdbId, mediaType){
       await new Promise(resolve => setTimeout(resolve, waitMs));
       continue;
     }
-    if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+    if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
     const data = await res.json();
     const value = (data.results && data.results[region]) || null;
     watchProvidersCacheMap()[key] = { t: Date.now(), v: value };
@@ -429,17 +429,17 @@ function watchProviderChipsHtml(items){
 // l'app, où les données viennent directement de TMDB).
 function renderWatchProvidersHtml(providers){
   if(!providers || (!providers.flatrate && !providers.rent && !providers.buy)){
-    return `<div class="tmdb-empty">Pas d'info de disponibilité ${escapeHtml(watchRegionPhrase())} pour l'instant.</div>`;
+    return `<div class="tmdb-empty">${t("Pas d'info de disponibilité {where} pour l'instant.", { where: escapeHtml(watchRegionPhrase()) })}</div>`;
   }
   const flatrateHtml = providers.flatrate ? `
     <div class="watch-provider-row">
-      <span class="watch-provider-row-label">Inclus avec</span>
+      <span class="watch-provider-row-label">${t('Inclus avec')}</span>
       <div class="watch-provider-chips">${watchProviderChipsHtml(providers.flatrate)}</div>
     </div>` : '';
   const buyRent = [...(providers.rent || []), ...(providers.buy || [])];
   const buyRentHtml = buyRent.length ? `
     <div class="watch-provider-row">
-      <span class="watch-provider-row-label">Location/Achat</span>
+      <span class="watch-provider-row-label">${t('Location/Achat')}</span>
       <div class="watch-provider-chips">${watchProviderChipsHtml(buyRent)}</div>
     </div>` : '';
   return `
@@ -580,7 +580,7 @@ function renderDetailBackdrop(containerId, imgId, backdropPath){
 function renderTmdbResults(results){
   const wrap = document.getElementById('tmdbResults');
   if(!results.length){
-    wrap.innerHTML = `<div class="tmdb-empty">Aucun résultat.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Aucun résultat.')}</div>`;
     return;
   }
   wrap.innerHTML = '';
@@ -597,9 +597,9 @@ function renderTmdbResults(results){
       ${poster ? `<img loading="lazy" decoding="async" src="${escapeHtml(poster)}" alt="">` : `<div class="tmdb-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="tmdb-result-info">
         <div class="tmdb-result-title">${escapeHtml(r.title)}</div>
-        <div class="tmdb-result-year">${year}${existing ? ` · déjà noté${existingNote !== null ? ` ${existingNote.toFixed(1)}` : ''}` : ''}</div>
+        <div class="tmdb-result-year">${year}${existing ? ' · ' + (existingNote !== null ? t('déjà noté {note}', { note: existingNote.toFixed(1) }) : t('déjà noté')) : ''}</div>
       </div>
-      ${existing ? '<span class="tmdb-result-action">Ouvrir</span>' : ''}
+      ${existing ? `<span class="tmdb-result-action">${t('Ouvrir')}</span>` : ''}
     `;
     // mousedown (pas click) : se déclenche avant le blur du champ titre,
     // qui sinon referme les résultats avant que le clic soit pris en compte.
@@ -668,7 +668,7 @@ function updateTmdbSelectedUI(){
 
 async function handleTmdbSearch(query){
   const wrap = document.getElementById('tmdbResults');
-  wrap.innerHTML = `<div class="tmdb-empty">Recherche…</div>`;
+  wrap.innerHTML = `<div class="tmdb-empty">${t('Recherche…')}</div>`;
   try{
     const results = await searchTmdb(query);
     renderTmdbResults(results);

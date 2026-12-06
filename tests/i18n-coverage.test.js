@@ -18,7 +18,8 @@ const HTML_SCOPE = '*';
 // Fichiers de js/ terminés : plus aucun français hors t().
 const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.js', 'js/share.js',
   'js/app.js', 'js/filmDetail.js', 'js/notation.js', 'js/ui.js', 'js/globalSearch.js', 'js/data.js',
-  'js/prediction.js', 'js/activityState.js', 'js/journal.js'];
+  'js/prediction.js', 'js/activityState.js', 'js/journal.js',
+  'js/series.js', 'js/watchlist.js', 'js/upcoming.js', 'js/streamingTop.js', 'js/suggestions.js', 'js/tmdb.js'];
 
 const { en, conflicts } = scan.loadDictionary();
 const js = scan.allJsKeys();

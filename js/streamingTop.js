@@ -31,7 +31,7 @@ function streamingTopHeaders(){
 async function streamingTopProviderIds(region, mine){
   if(mine.size === 0) return [];
   const res = await fetch(`https://api.themoviedb.org/3/watch/providers/movie?language=${tmdbLang()}&watch_region=${region}`, { headers: streamingTopHeaders() });
-  if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
   const data = await res.json();
   return (data.results || [])
     .filter(p => mine.has(streamingServiceName(p.provider_name).toLowerCase()))
@@ -53,7 +53,7 @@ async function fetchStreamingTop(region, providerIds){
   if(providerIds.length) params.set('with_watch_providers', providerIds.join('|'));
   const pages = await Promise.all(Array.from({ length: STREAMING_TOP_PAGES }, async (_, i) => {
     const res = await fetch(`https://api.themoviedb.org/3/discover/movie?${params}&page=${i + 1}`, { headers: streamingTopHeaders() });
-    if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+    if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
     return (await res.json()).results || [];
   }));
   const seen = new Set();
@@ -72,7 +72,7 @@ function pickStreamingTop(results, filmsList, watchlistList){
 }
 
 function streamingTopTitle(mine){
-  return mine.size ? 'Les mieux notés sur tes abonnements' : 'Les mieux notés en streaming';
+  return mine.size ? t('Les mieux notés sur tes abonnements') : t('Les mieux notés en streaming');
 }
 
 // « Netflix, Prime Video », et le pays quand ce n'est pas la France. Les clés
@@ -93,14 +93,14 @@ function streamingTopItemHtml(r){
   const label = `${r.title}${year ? ` (${year})` : ''}`;
   return `
     <div class="wls-item">
-      <button class="wls-poster" type="button" data-action="open-film" data-id="${r.id}" title="${escapeHtml(label)}" aria-label="Voir la fiche de ${escapeHtml(label)}">
+      <button class="wls-poster" type="button" data-action="open-film" data-id="${r.id}" title="${escapeHtml(label)}" aria-label="${t('Voir la fiche de {title}', { title: escapeHtml(label) })}">
         ${poster
           ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
           : `<span class="film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</span>`}
       </button>
       <div class="wls-meta">
-        <span class="wls-note" title="Note TMDB">${streamingTopNote(r.vote_average)}</span>
-        <button class="wls-add" data-action="add-watchlist" data-id="${r.id}" type="button" aria-label="Ajouter ${escapeHtml(label)} à À voir">+ À voir</button>
+        <span class="wls-note" title="${t('Note TMDB')}">${streamingTopNote(r.vote_average)}</span>
+        <button class="wls-add" data-action="add-watchlist" data-id="${r.id}" type="button" aria-label="${t('Ajouter {title} à À voir', { title: escapeHtml(label) })}">${t('+ À voir')}</button>
       </div>
     </div>
   `;
@@ -157,5 +157,5 @@ async function addStreamingTopToWatchlist(tmdbId){
   streamingTopFilms = streamingTopFilms.filter(x => x.id !== tmdbId);
   renderStreamingTop();
   renderWatchlist();
-  showToast('Ajouté à À voir');
+  showToast(t('Ajouté à À voir'));
 }

@@ -64,7 +64,17 @@ function lignesVisibles(){
     || [...document.querySelectorAll('.page')].find(p => p.style.display !== 'none') || document.body;
   const attrs = [...portee.querySelectorAll('[placeholder], [title], [aria-label]')]
     .map(el => el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('aria-label'));
-  return (portee.innerText || '').split('\n').concat(attrs).map(s => (s || '').trim()).filter(Boolean);
+  const lignes = (portee.innerText || '').split('\n').concat(attrs).map(s => (s || '').trim()).filter(Boolean);
+  // Phrase française connue du dictionnaire mais affichée telle quelle : un t() oublié, à coup sûr.
+  const connues = [];
+  const dico = window.KINET_EN || {};
+  const marcheur = document.createTreeWalker(portee, NodeFilter.SHOW_TEXT);
+  for(let n = marcheur.nextNode(); n; n = marcheur.nextNode()){
+    const s = n.textContent.replace(/\s+/g, ' ').trim();
+    if(s && typeof dico[s] === 'string' && dico[s] !== s && n.parentElement && n.parentElement.offsetParent !== null) connues.push(`[connue] ${s}`);
+  }
+  attrs.forEach(a => { const s = (a || '').trim(); if(typeof dico[s] === 'string' && dico[s] !== s) connues.push(`[connue] ${s}`); });
+  return { lignes, connues };
 }
 const francais = new Map();
 
@@ -142,7 +152,8 @@ for(const v of VARIANTES){
     };
     const relever = async (nom) => {
       if(!ANGLAIS) return;
-      (await page.evaluate(lignesVisibles)).filter(looksFrench).forEach(l => {
+      const { lignes, connues } = await page.evaluate(lignesVisibles);
+      connues.concat(lignes.filter(looksFrench)).forEach(l => {
         const k = l.slice(0, 120);
         if(!francais.has(k)) francais.set(k, `${v.nom} / ${nom}`);
       });

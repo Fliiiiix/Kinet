@@ -74,14 +74,14 @@ function isShowEnded(status){
 }
 function showStatusLabel(status){
   const labels = {
-    'Returning Series': 'En diffusion',
-    'Planned': 'Prévue',
-    'In Production': 'En production',
-    'Pilot': 'Pilote',
-    'Ended': 'Terminée',
-    'Cancelled': 'Annulée'
+    'Returning Series': t('En diffusion'),
+    'Planned': t('Prévue'),
+    'In Production': t('En production'),
+    'Pilot': t('Pilote'),
+    'Ended': t('Terminée'),
+    'Cancelled': t('Annulée')
   };
-  return labels[status] || status || 'Statut inconnu';
+  return labels[status] || status || t('Statut inconnu');
 }
 
 async function loadTrackedShows(){
@@ -90,7 +90,7 @@ async function loadTrackedShows(){
     .select('*')
     .order('added', { ascending: false });
   if(error){
-    showToast('Erreur de chargement des séries');
+    showToast(t('Erreur de chargement des séries'));
     console.error(error);
     trackedShows = [];
     return;
@@ -221,7 +221,7 @@ function renderEndedShows(ended){
   if(count) count.textContent = ended.length ? `(${ended.length})` : '';
   list.innerHTML = ended.map(show => {
     const watchedCount = watchedEpisodeCounts[show.id] || 0;
-    const progress = show.numberOfEpisodes ? `${watchedCount}/${show.numberOfEpisodes} épisodes vus · ` : '';
+    const progress = show.numberOfEpisodes ? tn(show.numberOfEpisodes, '{watched}/{n} épisode vu', '{watched}/{n} épisodes vus', { watched: watchedCount }) + ' · ' : '';
     return `
       <div class="wl-row ended-row" data-id="${show.id}">
         ${show.posterUrl
@@ -252,21 +252,21 @@ function renderTrackedShows(){
   const countEl = document.getElementById('seriesCountLine');
   if(countEl) countEl.textContent = !trackedShows.length ? ''
     : q ? `${shown.length} sur ${trackedShows.length}`
-    : `${trackedShows.length} série${trackedShows.length > 1 ? 's' : ''}`;
+    : tn(trackedShows.length, '{n} série', '{n} séries');
   // Séries terminées et vues repliées sous les autres (audit Bientôt du
   // 15/10, B5 : elles vivaient sur la page Bientôt). Voir isShowDone().
   const active = shown.filter(show => !isShowDone(show));
   renderEndedShows(shown.filter(isShowDone));
   if(trackedShows.length === 0){
-    list.innerHTML = `<div class="empty-state">Rien pour l'instant. Cherche une série ci-dessus pour commencer à suivre ses épisodes.</div>`;
+    list.innerHTML = `<div class="empty-state">${t("Rien pour l'instant. Cherche une série ci-dessus pour commencer à suivre ses épisodes.")}</div>`;
     return;
   }
   if(shown.length === 0){
-    list.innerHTML = `<div class="empty-state">Aucune de tes séries ne correspond. Choisis-la dans les résultats pour la suivre.</div>`;
+    list.innerHTML = `<div class="empty-state">${t('Aucune de tes séries ne correspond. Choisis-la dans les résultats pour la suivre.')}</div>`;
     return;
   }
   if(active.length === 0){
-    list.innerHTML = `<div class="empty-state">Aucune série en cours ici. Tes séries terminées sont juste en dessous.</div>`;
+    list.innerHTML = `<div class="empty-state">${t('Aucune série en cours ici. Tes séries terminées sont juste en dessous.')}</div>`;
     return;
   }
   // v2.3, retour utilisateur : la tuile grille (poster + titre + progression
@@ -284,8 +284,8 @@ function renderTrackedShows(){
     const info = isShowEnded(show.status) ? null : showAiring(show);
     const total = info ? info.aired : show.numberOfEpisodes;
     const progress = total
-      ? `${watchedCount}/${total} épisode${total > 1 ? 's' : ''} vus`
-      : `${watchedCount} épisode${watchedCount > 1 ? 's' : ''} vus`;
+      ? tn(total, '{watched}/{n} épisode vu', '{watched}/{n} épisodes vus', { watched: watchedCount })
+      : tn(watchedCount, '{n} épisode vu', '{n} épisodes vus');
     const badge = showEpisodeBadge(show);
     const newEp = badge === 'new';
     return `
@@ -294,12 +294,12 @@ function renderTrackedShows(){
              révélée seulement en mode grille (css/style.css) — en mode
              liste le badge texte du titre juste en dessous suffit déjà,
              pas la peine de doubler le signal. -->
-        ${newEp ? `<span class="new-episode-dot" title="Nouvel épisode" aria-hidden="true"></span>` : ''}
+        ${newEp ? `<span class="new-episode-dot" title="${t('Nouvel épisode')}" aria-hidden="true"></span>` : ''}
         ${show.posterUrl
           ? `<img class="film-poster" src="${escapeHtml(show.posterUrl)}" alt="" loading="lazy">`
           : `<div class="film-poster film-poster-placeholder">${TV_PLACEHOLDER_SVG}</div>`}
         <div class="wl-main">
-          <div class="wl-title">${escapeHtml(show.title)}${show.firstAirYear ? ` <span class="wl-year">(${show.firstAirYear})</span>` : ''}${badge ? ` <span class="new-episode-badge${badge === 'catchup' ? ' is-catchup' : ''}">${badge === 'new' ? 'Nouvel épisode' : 'À rattraper'}</span>` : ''}</div>
+          <div class="wl-title">${escapeHtml(show.title)}${show.firstAirYear ? ` <span class="wl-year">(${show.firstAirYear})</span>` : ''}${badge ? ` <span class="new-episode-badge${badge === 'catchup' ? ' is-catchup' : ''}">${badge === 'new' ? t('Nouvel épisode') : t('À rattraper')}</span>` : ''}</div>
           <div class="wl-note">${progress}${show.status ? ` · ${escapeHtml(showStatusLabel(show.status))}` : ''}</div>
         </div>
         <!-- Note visible direct sur la liste (v2.1, retour utilisateur :
@@ -327,7 +327,7 @@ async function openSeries(){
 async function deleteShowRow(id){
   const { error } = await supabaseClient.from('tv_shows').delete().eq('id', id);
   if(error){
-    showToast('Erreur de suppression, réessaie');
+    showToast(t('Erreur de suppression, réessaie'));
     console.error(error);
     return false;
   }
@@ -337,10 +337,10 @@ async function deleteShowRow(id){
 }
 
 async function handleRemoveShow(id, fromDetail){
-  if(!confirm('Ne plus suivre cette série ? Tes épisodes cochés, leurs notes et leurs commentaires seront perdus.')) return;
+  if(!confirm(t('Ne plus suivre cette série ? Tes épisodes cochés, leurs notes et leurs commentaires seront perdus.'))) return;
   const ok = await deleteShowRow(id);
   if(!ok) return;
-  showToast('Tu ne suis plus cette série');
+  showToast(t('Tu ne suis plus cette série'));
   if(fromDetail) goToSeries();
   else renderTrackedShows();
 }
@@ -393,11 +393,11 @@ function updateSeriesTmdbSelectedUI(){
 // rien à cocher.
 async function handleAddShow(){
   if(!seriesTmdbSelected){
-    showToast('Choisis une série dans les résultats de recherche pour pouvoir suivre ses épisodes');
+    showToast(t('Choisis une série dans les résultats de recherche pour pouvoir suivre ses épisodes'));
     return;
   }
   if(trackedShows.some(s => s.tmdbId === seriesTmdbSelected.tmdb_id)){
-    showToast('Cette série est déjà suivie');
+    showToast(t('Cette série est déjà suivie'));
     return;
   }
 
@@ -408,7 +408,7 @@ async function handleAddShow(){
     // Sans réseau : suivie quand même, ses saisons arrivent à la reconnexion
     // (afterOfflineSync(), js/offline.js).
     if(!isOfflineMode){
-      showToast('Erreur TMDB, réessaie');
+      showToast(t('Erreur TMDB, réessaie'));
       console.error(e);
       return;
     }
@@ -433,7 +433,7 @@ async function handleAddShow(){
     .select()
     .single();
   if(error){
-    showToast(error.code === '23505' ? 'Cette série est déjà suivie' : 'Erreur de sauvegarde, réessaie');
+    showToast(error.code === '23505' ? t('Cette série est déjà suivie') : t('Erreur de sauvegarde, réessaie'));
     console.error(error);
     return;
   }
@@ -444,7 +444,7 @@ async function handleAddShow(){
 
   document.getElementById('seriesTitleInput').value = '';
   clearSeriesTmdbSelection();
-  showToast('Série suivie');
+  showToast(t('Série suivie'));
 }
 
 // Plus de #seriesBtn dans l'entête depuis v2.0.6 — l'accès à Séries se
@@ -494,7 +494,7 @@ function renderShowDetailHeader(show){
   const metaParts = [];
   if(show.firstAirYear) metaParts.push(show.firstAirYear);
   if(show.genreNames) metaParts.push(show.genreNames);
-  if(show.numberOfSeasons) metaParts.push(`${show.numberOfSeasons} saison${show.numberOfSeasons > 1 ? 's' : ''}`);
+  if(show.numberOfSeasons) metaParts.push(tn(show.numberOfSeasons, '{n} saison', '{n} saisons'));
   document.getElementById('seriesDetailMeta').textContent = metaParts.join(' · ');
 
   renderRatingRing(show);
@@ -507,7 +507,7 @@ function renderShowDetailHeader(show){
   // Statut, et la prochaine date connue : « En diffusion · saison 4 le 8 juillet 2027 ».
   const next = show.nextEpisodeToAir;
   const nextText = next && next.d
-    ? (next.e === 1 ? ` · saison ${next.s} le ${formatDateLongFr(next.d)}` : ` · prochain épisode le ${formatDateLongFr(next.d)}`)
+    ? (next.e === 1 ? ' · ' + t('saison {s} le {date}', { s: next.s, date: formatDateLongFr(next.d) }) : ' · ' + t('prochain épisode le {date}', { date: formatDateLongFr(next.d) }))
     : '';
   document.getElementById('seriesDetailStatus').textContent = show.status ? showStatusLabel(show.status) + nextText : '—';
 
@@ -524,15 +524,15 @@ function renderSeriesNotePop(show){
   const slider = document.getElementById('seriesNoteSlider');
   slider.value = hasNote ? show.manualNote : (avg != null ? Math.round(avg * 2) / 2 : 2.5);
   slider.classList.toggle('is-unset', !hasNote && avg == null);
-  document.getElementById('seriesNoteVal').textContent = hasNote ? show.manualNote.toFixed(1) : (avg != null ? avg.toFixed(1) : 'Non notée');
+  document.getElementById('seriesNoteVal').textContent = hasNote ? show.manualNote.toFixed(1) : (avg != null ? avg.toFixed(1) : t('Non notée'));
   const popTitle = document.getElementById('seriesNotePopTitle');
-  if(popTitle) popTitle.textContent = `Ta note pour ${show.title}`;
+  if(popTitle) popTitle.textContent = t('Ta note pour {title}', { title: show.title });
   const avgEl = document.getElementById('seriesNoteAvg');
   if(avgEl){
     avgEl.hidden = avg == null;
     avgEl.innerHTML = avg == null ? '' : hasNote
-      ? `Moyenne de tes épisodes : ${avg.toFixed(1)}. <button type="button" class="ff-link" id="seriesFollowAvgBtn">La suivre</button>`
-      : 'Suit la moyenne de tes épisodes, saison par saison. Bouge le curseur pour poser ta propre note.';
+      ? `${t('Moyenne de tes épisodes : {avg}.', { avg: avg.toFixed(1) })} <button type="button" class="ff-link" id="seriesFollowAvgBtn">${t('La suivre')}</button>`
+      : t('Suit la moyenne de tes épisodes, saison par saison. Bouge le curseur pour poser ta propre note.');
     const follow = document.getElementById('seriesFollowAvgBtn');
     if(follow) follow.addEventListener('click', handleFollowEpisodeAverage);
   }
@@ -576,10 +576,10 @@ function syncCurrentShowEpisodeNotes(){
 
 async function handleFollowEpisodeAverage(){
   const { error } = await supabaseClient.from('tv_shows').update({ manual_note: null }).eq('id', currentShowId);
-  if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+  if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
   const show = trackedShows.find(x => x.id === currentShowId);
   if(show){ show.manualNote = null; renderRatingRing(show); renderSeriesNotePop(show); }
-  showToast('La note suit maintenant tes épisodes');
+  showToast(t('La note suit maintenant tes épisodes'));
 }
 
 // Même cadran que partout ailleurs (.counter, noteColorClass()) — voir le
@@ -591,11 +591,11 @@ function renderRatingRing(show){
   if(note != null){
     el.textContent = note.toFixed(1);
     el.className = `counter ${noteColorClass(note)}${show.manualNote == null ? ' is-derived' : ''}`;
-    el.title = show.manualNote == null ? 'Moyenne de tes épisodes' : 'Ta note';
+    el.title = show.manualNote == null ? t('Moyenne de tes épisodes') : t('Ta note');
   }else{
     el.textContent = '—';
     el.className = 'counter';
-    el.title = 'Ta note';
+    el.title = t('Ta note');
   }
 }
 
@@ -608,11 +608,11 @@ function renderEpisodesFicheValue(show){
   // Seuls les épisodes sortis comptent (audit des six écrans, S1).
   const aired = airedEpisodeCount();
   if(aired !== null && aired > 0){
-    el.textContent = `${watchedEpisodeSet.size} vu${watchedEpisodeSet.size > 1 ? 's' : ''} sur ${aired} sorti${aired > 1 ? 's' : ''}`;
+    el.textContent = `${tn(watchedEpisodeSet.size, '{n} vu', '{n} vus')} ${tn(aired, 'sur {n} sorti', 'sur {n} sortis')}`;
     return;
   }
   const total = show.numberOfEpisodes || currentShowSeasons.reduce((a, s) => a + (s.episode_count || 0), 0);
-  el.textContent = total > 0 ? `${watchedEpisodeSet.size} / ${total} vus` : '—';
+  el.textContent = total > 0 ? t('{n} / {total} vus', { n: watchedEpisodeSet.size, total }) : '—';
 }
 
 // --- Épisodes sortis (audit des six écrans, S1) ---
@@ -663,7 +663,7 @@ function nextEpisodeToWatch(){
 }
 function episodeInfo(seasonNumber, episodeNumber){
   const ep = (loadedSeasonEpisodes[seasonNumber] || []).find(e => e.episode_number === episodeNumber);
-  return ep ? { name: ep.name || `Épisode ${episodeNumber}`, air: ep.air_date || null } : { name: `Épisode ${episodeNumber}`, air: null };
+  return ep ? { name: ep.name || t('Épisode {n}', { n: episodeNumber }), air: ep.air_date || null } : { name: t('Épisode {n}', { n: episodeNumber }), air: null };
 }
 async function ensureSeasonEpisodes(seasonNumber){
   if(loadedSeasonEpisodes[seasonNumber]) return loadedSeasonEpisodes[seasonNumber];
@@ -688,8 +688,8 @@ function renderSeriesNextBlock(){
   if(next){
     const info = episodeInfo(next.s, next.e);
     el.innerHTML = `
-      <div class="sx-nx"><small>À suivre · saison ${next.s}, épisode ${next.e}</small><b>${escapeHtml(info.name)}</b>${info.air ? `<span>Sorti le ${formatDateFr(info.air)}</span>` : ''}</div>
-      <button type="button" class="ff-btn-main" id="seriesNextVuBtn">${uiIcon('check')} Vu</button>`;
+      <div class="sx-nx"><small>${t('À suivre · saison {s}, épisode {e}', { s: next.s, e: next.e })}</small><b>${escapeHtml(info.name)}</b>${info.air ? `<span>${t('Sorti le {air}', { air: formatDateFr(info.air) })}</span>` : ''}</div>
+      <button type="button" class="ff-btn-main" id="seriesNextVuBtn">${uiIcon('check')} ${t('Vu')}</button>`;
     el.hidden = false;
     document.getElementById('seriesNextVuBtn').addEventListener('click', withSubmitGuard(document.getElementById('seriesNextVuBtn'), markNextEpisodeWatched));
     // Le titre de l'épisode vient de sa saison : chargée une fois, à la demande.
@@ -698,7 +698,7 @@ function renderSeriesNextBlock(){
   }
   const upcoming = show && show.nextEpisodeToAir;
   if(watchedEpisodeSet.size === 0 && !upcoming){ el.innerHTML = ''; el.hidden = true; return; }
-  el.innerHTML = `<div class="sx-nx"><small>À jour</small><b>Tu as vu tous les épisodes sortis</b>${upcoming && upcoming.d ? `<span>Prochain : saison ${upcoming.s}, épisode ${upcoming.e}, le ${formatDateLongFr(upcoming.d)}</span>` : ''}</div>`;
+  el.innerHTML = `<div class="sx-nx"><small>${t('À jour')}</small><b>${t('Tu as vu tous les épisodes sortis')}</b>${upcoming && upcoming.d ? `<span>${t('Prochain : saison {s}, épisode {e}, le {d}', { s: upcoming.s, e: upcoming.e, d: formatDateLongFr(upcoming.d) })}</span>` : ''}</div>`;
   el.hidden = false;
 }
 function renderSeriesProgress(){
@@ -711,7 +711,7 @@ function renderSeriesProgress(){
   const show = currentShowObj();
   const next = show && show.nextEpisodeToAir;
   const pct = Math.min(100, Math.round(watchedEpisodeSet.size / aired * 100));
-  el.innerHTML = `<i><b style="width:${pct}%"></b></i><span class="num">${watchedEpisodeSet.size} sur ${aired} épisode${aired > 1 ? 's' : ''} sorti${aired > 1 ? 's' : ''}${announced ? ` · ${announced} annoncé${announced > 1 ? 's' : ''}${next && next.d ? `, dès le ${formatDateLongFr(next.d)}` : ''}` : ''}</span>`;
+  el.innerHTML = `<i><b style="width:${pct}%"></b></i><span class="num">${tn(aired, '{watched} sur {n} épisode sorti', '{watched} sur {n} épisodes sortis', { watched: watchedEpisodeSet.size })}${announced ? ' · ' + tn(announced, '{n} annoncé', '{n} annoncés') + (next && next.d ? t(', dès le {date}', { date: formatDateLongFr(next.d) }) : '') : ''}</span>`;
 }
 // Tout ce qui dépend des épisodes vus : fiche, à suivre, progression, saisons.
 function renderSeriesBlocks(){
@@ -838,7 +838,7 @@ function seasonAverageNote(seasonNumber){
 function seasonProgressLabel(seasonNumber, episodeCount){
   const watched = watchedInSeason(seasonNumber);
   const avg = seasonAverageNote(seasonNumber);
-  return `${watched}/${episodeCount} vus${avg != null ? ` · ${avg.toFixed(1)}` : ''}`;
+  return `${t('{watched}/{n} vus', { watched, n: episodeCount })}${avg != null ? ` · ${avg.toFixed(1)}` : ''}`;
 }
 
 // Nom de saison en français (audit T1) : TMDB renvoie « Season 1 » quand
@@ -846,8 +846,8 @@ function seasonProgressLabel(seasonNumber, episodeCount){
 // gardé tel quel.
 function seasonLabel(s){
   const name = (s.name || '').trim();
-  if(s.season_number === 0 && (!name || /^(specials|épisodes spéciaux)$/i.test(name))) return 'Épisodes spéciaux';
-  if(!name || /^(season|saison|temporada|staffel)\s*\d+$/i.test(name)) return `Saison ${s.season_number}`;
+  if(s.season_number === 0 && (!name || /^(specials|épisodes spéciaux)$/i.test(name))) return t('Épisodes spéciaux');
+  if(!name || /^(season|saison|temporada|staffel)\s*\d+$/i.test(name)) return t('Saison {n}', { n: s.season_number });
   return name;
 }
 
@@ -870,8 +870,8 @@ function seasonMenuHtml(s){
   if(seriesSeasonMenu !== s.season_number) return '';
   const aired = airedEpisodesInSeason(s);
   return `<div class="ff-menu sx-season-menu" role="menu">
-    ${aired ? `<button type="button" role="menuitem" data-season-all="${s.season_number}">Marquer ${aired > 1 ? `les ${aired} épisodes sortis` : 'l’épisode sorti'} comme vu${aired > 1 ? 's' : ''}</button>` : `<button type="button" role="menuitem" disabled>Rien n’est encore sorti</button>`}
-    <button type="button" role="menuitem" data-season-none="${s.season_number}">Tout décocher</button>
+    ${aired ? `<button type="button" role="menuitem" data-season-all="${s.season_number}">${tn(aired, 'Marquer l’épisode sorti comme vu', 'Marquer les {n} épisodes sortis comme vus')}</button>` : `<button type="button" role="menuitem" disabled>${t('Rien n’est encore sorti')}</button>`}
+    <button type="button" role="menuitem" data-season-none="${s.season_number}">${t('Tout décocher')}</button>
   </div>`;
 }
 function episodeExtrasHtml(key){
@@ -882,8 +882,8 @@ function episodeExtrasHtml(key){
   // en pilule, puis « Commenter » dessous, tout aligné sur le titre.
   return `<div class="sx-extra">
     <div class="sx-steps">
-      <span class="sx-step"><span class="sx-step-label">Ta note</span><span class="sx-stepper"><button type="button" data-ep-note="${key}" data-dir="-" aria-label="Baisser la note">−</button><b class="num ${note == null ? '' : noteColorClass(note)}">${note == null ? '—' : Number(note).toFixed(1)}</b><button type="button" data-ep-note="${key}" data-dir="+" aria-label="Monter la note">+</button></span></span>
-      <span class="sx-step"><span class="sx-step-label">Vu</span><span class="sx-stepper"><button type="button" data-ep-times="${key}" data-dir="-" aria-label="Retirer un visionnage">−</button><b class="num">${extra.timesWatched || 1} fois</b><button type="button" data-ep-times="${key}" data-dir="+" aria-label="Ajouter un visionnage">+</button></span></span>
+      <span class="sx-step"><span class="sx-step-label">${t('Ta note')}</span><span class="sx-stepper"><button type="button" data-ep-note="${key}" data-dir="-" aria-label="${t('Baisser la note')}">−</button><b class="num ${note == null ? '' : noteColorClass(note)}">${note == null ? '—' : Number(note).toFixed(1)}</b><button type="button" data-ep-note="${key}" data-dir="+" aria-label="${t('Monter la note')}">+</button></span></span>
+      <span class="sx-step"><span class="sx-step-label">${t('Vu')}</span><span class="sx-stepper"><button type="button" data-ep-times="${key}" data-dir="-" aria-label="${t('Retirer un visionnage')}">−</button><b class="num">${tn(extra.timesWatched || 1, '{n} fois', '{n} fois')}</b><button type="button" data-ep-times="${key}" data-dir="+" aria-label="${t('Ajouter un visionnage')}">+</button></span></span>
     </div>
     ${episodeCommentHtml(key, extra)}
   </div>`;
@@ -896,13 +896,13 @@ const EPISODE_COMMENT_MAX = 500;
 function episodeCommentHtml(key, extra){
   if(seriesEditingComment === key){
     return `<div class="sx-comment-form">
-      <textarea class="sx-comment-input" data-ep-comment-input="${key}" maxlength="${EPISODE_COMMENT_MAX}" rows="2" placeholder="Ce que tu en as pensé…" aria-label="Ton commentaire sur cet épisode">${escapeHtml(extra.comment || '')}</textarea>
-      <div class="sx-comment-actions"><button type="button" class="ff-link" data-ep-comment-cancel="${key}">Annuler</button><button type="button" class="btn" data-ep-comment-save="${key}">Enregistrer</button></div>
+      <textarea class="sx-comment-input" data-ep-comment-input="${key}" maxlength="${EPISODE_COMMENT_MAX}" rows="2" placeholder="${t('Ce que tu en as pensé…')}" aria-label="${t('Ton commentaire sur cet épisode')}">${escapeHtml(extra.comment || '')}</textarea>
+      <div class="sx-comment-actions"><button type="button" class="ff-link" data-ep-comment-cancel="${key}">${t('Annuler')}</button><button type="button" class="btn" data-ep-comment-save="${key}">${t('Enregistrer')}</button></div>
     </div>`;
   }
   return extra.comment
-    ? `<p class="sx-comment"><span>${escapeHtml(extra.comment)}</span> <button type="button" class="ff-link" data-ep-comment-edit="${key}">Modifier</button></p>`
-    : `<button type="button" class="ff-link sx-comment-add" data-ep-comment-edit="${key}">${uiIcon('chat')}<span>Commenter</span></button>`;
+    ? `<p class="sx-comment"><span>${escapeHtml(extra.comment)}</span> <button type="button" class="ff-link" data-ep-comment-edit="${key}">${t('Modifier')}</button></p>`
+    : `<button type="button" class="ff-link sx-comment-add" data-ep-comment-edit="${key}">${uiIcon('chat')}<span>${t('Commenter')}</span></button>`;
 }
 
 async function updateEpisodeComment(seasonNumber, episodeNumber, rawText){
@@ -914,7 +914,7 @@ async function updateEpisodeComment(seasonNumber, episodeNumber, rawText){
     .eq('tv_show_id', currentShowId).eq('season_number', seasonNumber).eq('episode_number', episodeNumber);
   if(error){
     console.error(error);
-    showToast(/comment/.test(error.message || '') ? 'Les commentaires d’épisode arrivent avec la migration 071' : 'Erreur, réessaie');
+    showToast(/comment/.test(error.message || '') ? t('Les commentaires d’épisode arrivent avec la migration 071') : t('Erreur, réessaie'));
     return false;
   }
   if(watchedEpisodeExtras[key]) watchedEpisodeExtras[key].comment = comment;
@@ -929,7 +929,7 @@ function seasonGridHtml(s){
     const on = watchedEpisodeSet.has(key);
     const ex = watchedEpisodeExtras[key];
     const marked = on && ex && (ex.note != null || ex.comment);
-    squares.push(`<button type="button" class="sx-sq-btn${on ? ' on' : ''}${aired ? '' : ' future'}${seriesSelectedEp === key ? ' sel' : ''}${marked ? ' has-note' : ''}" data-sq="${key}" aria-pressed="${on}" aria-label="Épisode ${ep}${aired ? '' : ', pas encore sorti'}${marked ? ', noté ou commenté' : ''}">${ep}</button>`);
+    squares.push(`<button type="button" class="sx-sq-btn${on ? ' on' : ''}${aired ? '' : ' future'}${seriesSelectedEp === key ? ' sel' : ''}${marked ? ' has-note' : ''}" data-sq="${key}" aria-pressed="${on}" aria-label="${t('Épisode {n}', { n: ep })}${aired ? '' : t(', pas encore sorti')}${marked ? t(', noté ou commenté') : ''}">${ep}</button>`);
   }
   let sel = '';
   if(seriesSelectedEp && seriesSelectedEp.startsWith(`${n}-`)){
@@ -938,8 +938,8 @@ function seasonGridHtml(s){
     const on = watchedEpisodeSet.has(seriesSelectedEp);
     const aired = isEpisodeAired(n, ep);
     // Titre, puis date et état sur une ligne discrète, puis les réglages.
-    const date = info.air ? `${aired ? '' : 'Sort le '}${formatDateFr(info.air)}` : '';
-    const state = on ? 'Vu' : aired ? 'Pas vu' : (date ? '' : 'Pas encore sorti');
+    const date = info.air ? (aired ? formatDateFr(info.air) : t('Sort le {date}', { date: formatDateFr(info.air) })) : '';
+    const state = on ? t('Vu') : aired ? t('Pas vu') : (date ? '' : t('Pas encore sorti'));
     const meta = [date, state].filter(Boolean).join(' · ');
     sel = `<div class="sx-sel"><div class="sx-sel-head"><b>${ep} · ${escapeHtml(info.name)}</b>${meta ? `<span class="sx-sel-meta">${meta}</span>` : ''}</div>${on ? episodeExtrasHtml(seriesSelectedEp) : ''}</div>`;
   }
@@ -958,7 +958,7 @@ function renderSeasonsList(){
   if(legend) legend.hidden = view !== 'grid' || currentShowSeasons.length === 0;
   renderSeriesUndo();
   if(currentShowSeasons.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">${isOfflineMode ? 'Les saisons de cette série arriveront au retour du réseau.' : 'Aucune saison référencée sur TMDB pour cette série.'}</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${isOfflineMode ? t('Les saisons de cette série arriveront au retour du réseau.') : t('Aucune saison référencée sur TMDB pour cette série.')}</div>`;
     return;
   }
   const expanded = (seasonUiCache[currentShowId] && seasonUiCache[currentShowId].expanded) || new Set();
@@ -967,7 +967,7 @@ function renderSeasonsList(){
     const aired = airedEpisodesInSeason(s);
     const watched = watchedInSeason(n);
     const avg = seasonAverageNote(n);
-    const progress = aired ? `${watched} / ${aired}` : (s.air_date ? `à venir · ${formatDateFr(s.air_date)}` : 'à venir');
+    const progress = aired ? `${watched} / ${aired}` : (s.air_date ? t('à venir · {air_date}', { air_date: formatDateFr(s.air_date) }) : t('à venir'));
     const open = view === 'list' && expanded.has(n);
     return `
     <div class="season-block sx-season${open ? ' open' : ''}" data-season="${n}">
@@ -979,10 +979,10 @@ function renderSeasonsList(){
           <span class="sx-avg num ${avg == null ? '' : noteColorClass(avg)}" id="seasonAvg-${n}">${avg == null ? '' : avg.toFixed(1)}</span>
         </button>
         <div class="sx-season-more">
-          <button type="button" class="ff-btn-icon" data-season-menu="${n}" aria-label="Plus d'actions pour ${escapeHtml(seasonLabel(s))}" aria-haspopup="true">${uiIcon('dots')}</button>
+          <button type="button" class="ff-btn-icon" data-season-menu="${n}" aria-label="${t("Plus d'actions pour {name}", { name: escapeHtml(seasonLabel(s)) })}" aria-haspopup="true">${uiIcon('dots')}</button>
           ${seasonMenuHtml(s)}
         </div>
-        ${view === 'list' ? `<button type="button" class="sx-caret-btn" data-season-toggle="${n}" aria-expanded="${open}" aria-label="${open ? 'Replier' : 'Déplier'} ${escapeHtml(seasonLabel(s))}"><span class="season-caret" aria-hidden="true"></span></button>` : ''}
+        ${view === 'list' ? `<button type="button" class="sx-caret-btn" data-season-toggle="${n}" aria-expanded="${open}" aria-label="${open ? t('Replier') : t('Déplier')} ${escapeHtml(seasonLabel(s))}"><span class="season-caret" aria-hidden="true"></span></button>` : ''}
       </div>
       ${view === 'grid' ? seasonGridHtml(s) : `<div class="season-episodes" id="seasonEpisodes-${n}"></div>`}
     </div>`;
@@ -996,7 +996,7 @@ function renderSeriesUndo(){
   if(!el) return;
   if(!seriesUndo){ el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  el.innerHTML = `<span><b>Saison ${seriesUndo.seasonNumber}</b> décochée.</span><button type="button" class="catalog-strip-btn" id="seriesUndoBtn">Annuler</button>`;
+  el.innerHTML = `<span><b>${t('Saison {n}', { n: seriesUndo.seasonNumber })}</b> ${t('décochée.')}</span><button type="button" class="catalog-strip-btn" id="seriesUndoBtn">${t('Annuler')}</button>`;
   document.getElementById('seriesUndoBtn').addEventListener('click', undoUnmarkSeason);
 }
 
@@ -1012,7 +1012,7 @@ async function openSeason(seasonNumber){
   if(seasonUiCache[currentShowId]) seasonUiCache[currentShowId].expanded.add(seasonNumber);
   if(!loadedSeasonEpisodes[seasonNumber]){
     const episodesEl = document.getElementById(`seasonEpisodes-${seasonNumber}`);
-    if(episodesEl) episodesEl.innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+    if(episodesEl) episodesEl.innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
     const show = trackedShows.find(s => s.id === currentShowId);
     try{
       const seasonData = await fetchTvSeason(show.tmdbId, seasonNumber);
@@ -1045,7 +1045,7 @@ function renderSeasonEpisodes(seasonNumber){
   if(!episodesEl){ if(seriesSeasonView() === 'grid') renderSeasonsList(); return; }
   const episodes = loadedSeasonEpisodes[seasonNumber] || [];
   if(episodes.length === 0){
-    episodesEl.innerHTML = `<div class="tmdb-empty">Aucun épisode référencé pour cette saison.</div>`;
+    episodesEl.innerHTML = `<div class="tmdb-empty">${t('Aucun épisode référencé pour cette saison.')}</div>`;
     return;
   }
   // Un épisode à venir est grisé, avec sa date, sans case (S1). La note et
@@ -1058,9 +1058,9 @@ function renderSeasonEpisodes(seasonNumber){
     return `
       <div class="episode-row sx-ep${aired ? '' : ' future'}">
         <span class="episode-num num">${ep.episode_number}</span>
-        <span class="episode-title" ${checked ? `data-ep-sel="${key}" role="button" tabindex="0"` : ''}>${escapeHtml(ep.name || `Épisode ${ep.episode_number}`)}</span>
-        <span class="episode-air">${air ? `${aired ? '' : 'sort le '}${air}` : ''}</span>
-        ${aired ? `<input type="checkbox" class="sx-check" data-season="${seasonNumber}" data-episode="${ep.episode_number}" aria-label="Vu" ${checked ? 'checked' : ''}>` : '<span></span>'}
+        <span class="episode-title" ${checked ? `data-ep-sel="${key}" role="button" tabindex="0"` : ''}>${escapeHtml(ep.name || t('Épisode {n}', { n: ep.episode_number }))}</span>
+        <span class="episode-air">${air ? (aired ? air : t('sort le {date}', { date: air })) : ''}</span>
+        ${aired ? `<input type="checkbox" class="sx-check" data-season="${seasonNumber}" data-episode="${ep.episode_number}" aria-label="${t('Vu')}" ${checked ? 'checked' : ''}>` : '<span></span>'}
         ${checked && seriesSelectedEp === key ? episodeExtrasHtml(key) : ''}
       </div>`;
   }).join('');
@@ -1102,7 +1102,7 @@ async function toggleEpisodeWatched(seasonNumber, episodeNumber, watched, checkb
       .from('tv_episodes_watched')
       .insert({ tv_show_id: currentShowId, season_number: seasonNumber, episode_number: episodeNumber, watched_at: Date.now() });
     if(error && error.code !== '23505'){ // 23505 = déjà coché ailleurs (double-clic) — pas une vraie erreur
-      showToast('Erreur, réessaie');
+      showToast(t('Erreur, réessaie'));
       console.error(error);
       if(checkboxEl) checkboxEl.checked = false;
       return;
@@ -1115,7 +1115,7 @@ async function toggleEpisodeWatched(seasonNumber, episodeNumber, watched, checkb
       .delete()
       .eq('tv_show_id', currentShowId).eq('season_number', seasonNumber).eq('episode_number', episodeNumber);
     if(error){
-      showToast('Erreur, réessaie');
+      showToast(t('Erreur, réessaie'));
       console.error(error);
       if(checkboxEl) checkboxEl.checked = true;
       return;
@@ -1143,7 +1143,7 @@ async function updateEpisodeNote(seasonNumber, episodeNumber, rawValue){
     .update({ note })
     .eq('tv_show_id', currentShowId).eq('season_number', seasonNumber).eq('episode_number', episodeNumber);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -1172,7 +1172,7 @@ async function changeEpisodeTimesWatched(seasonNumber, episodeNumber, delta){
     .update({ times_watched: next })
     .eq('tv_show_id', currentShowId).eq('season_number', seasonNumber).eq('episode_number', episodeNumber);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -1199,12 +1199,12 @@ async function markSeasonWatched(seasonNumber, episodeCount){
     if(!isEpisodeAired(seasonNumber, ep)) continue;
     rows.push({ tv_show_id: currentShowId, season_number: seasonNumber, episode_number: ep, watched_at: Date.now() });
   }
-  if(rows.length === 0){ showToast('Rien n’est encore sorti dans cette saison'); return; }
+  if(rows.length === 0){ showToast(t('Rien n’est encore sorti dans cette saison')); return; }
   const { error } = await supabaseClient
     .from('tv_episodes_watched')
     .upsert(rows, { onConflict: 'user_id,tv_show_id,season_number,episode_number', ignoreDuplicates: true });
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -1215,7 +1215,7 @@ async function markSeasonWatched(seasonNumber, episodeCount){
   });
   watchedEpisodeCounts[currentShowId] = watchedEpisodeSet.size;
   renderSeriesBlocks();
-  showToast(`Saison ${seasonNumber} : épisodes sortis marqués vus`);
+  showToast(t('Saison {seasonNumber} : épisodes sortis marqués vus', { seasonNumber }));
 }
 
 // « Tout décocher » une saison (S2) : plus d'effacement silencieux. Les
@@ -1232,7 +1232,7 @@ async function unmarkSeasonWatched(seasonNumber){
     .delete()
     .eq('tv_show_id', currentShowId).eq('season_number', seasonNumber);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -1255,7 +1255,7 @@ async function undoUnmarkSeason(){
     .from('tv_episodes_watched')
     .upsert(rows, { onConflict: 'user_id,tv_show_id,season_number,episode_number' });
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -1266,7 +1266,7 @@ async function undoUnmarkSeason(){
   });
   watchedEpisodeCounts[currentShowId] = watchedEpisodeSet.size;
   renderSeriesBlocks();
-  showToast(`Saison ${undo.seasonNumber} recochée`);
+  showToast(t('Saison {seasonNumber} recochée', { seasonNumber: undo.seasonNumber }));
 }
 
 // --- Marquer TOUTE la série d'un coup (v2.1, retour utilisateur) ---
@@ -1276,7 +1276,7 @@ async function undoUnmarkSeason(){
 // les saisons plutôt que N appels réseau (un par saison).
 async function markAllSeasonsWatched(){
   if(currentShowSeasons.length === 0) return;
-  if(!confirm('Marquer comme vus tous les épisodes déjà sortis ?')) return;
+  if(!confirm(t('Marquer comme vus tous les épisodes déjà sortis ?'))) return;
   const rows = [];
   currentShowSeasons.forEach(s => {
     for(let ep = 1; ep <= s.episode_count; ep++){
@@ -1289,7 +1289,7 @@ async function markAllSeasonsWatched(){
     .from('tv_episodes_watched')
     .upsert(rows, { onConflict: 'user_id,tv_show_id,season_number,episode_number', ignoreDuplicates: true });
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -1300,17 +1300,17 @@ async function markAllSeasonsWatched(){
   });
   watchedEpisodeCounts[currentShowId] = watchedEpisodeSet.size;
   renderSeriesBlocks();
-  showToast('Épisodes sortis marqués vus');
+  showToast(t('Épisodes sortis marqués vus'));
 }
 
 async function unmarkAllSeasonsWatched(){
-  if(!confirm('Retirer tous les épisodes vus de cette série ?')) return;
+  if(!confirm(t('Retirer tous les épisodes vus de cette série ?'))) return;
   const { error } = await supabaseClient
     .from('tv_episodes_watched')
     .delete()
     .eq('tv_show_id', currentShowId);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -1321,7 +1321,7 @@ async function unmarkAllSeasonsWatched(){
     if(loadedSeasonEpisodes[s.season_number]) renderSeasonEpisodes(s.season_number);
   });
   watchedEpisodeCounts[currentShowId] = 0;
-  showToast('Épisodes vus retirés');
+  showToast(t('Épisodes vus retirés'));
 }
 
 // --- "Marquer l'épisode suivant" (draft Scope, bouton #seriesNextEpisodeBtn)
@@ -1334,10 +1334,10 @@ async function markNextEpisodeWatched(){
   // Seulement un épisode déjà sorti (S1) : le suivant pas encore diffusé
   // n'est jamais coché.
   const next = nextEpisodeToWatch();
-  if(!next){ showToast('Tu as vu tous les épisodes sortis'); return; }
+  if(!next){ showToast(t('Tu as vu tous les épisodes sortis')); return; }
   await toggleEpisodeWatched(next.s, next.e, true);
   const info = episodeInfo(next.s, next.e);
-  showToast(`Saison ${next.s}, épisode ${next.e} « ${info.name} » marqué vu`);
+  showToast(t('Saison {s}, épisode {e} « {name} » marqué vu', { s: next.s, e: next.e, name: info.name }));
 }
 
 // Champ "Commentaire" retiré de cette fiche (v3.2, retour utilisateur,
@@ -1351,13 +1351,13 @@ async function handleSaveSeriesNote(){
     .update({ manual_note: note })
     .eq('id', currentShowId);
   if(error){
-    showToast('Erreur de sauvegarde, réessaie');
+    showToast(t('Erreur de sauvegarde, réessaie'));
     console.error(error);
     return;
   }
   const show = trackedShows.find(s => s.id === currentShowId);
   if(show){ show.manualNote = note; renderRatingRing(show); }
-  showToast('Note enregistrée');
+  showToast(t('Note enregistrée'));
 }
 
 // Où regarder (retour utilisateur), voir renderWatchProvidersHtml()
@@ -1379,7 +1379,7 @@ async function renderShowDetailWatchProviders(tmdbId){
     }
   }catch(e){
     console.error(e);
-    wrap.innerHTML = `<div class="tmdb-empty">Disponibilité indisponible pour l'instant.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t("Disponibilité indisponible pour l'instant.")}</div>`;
   }
 }
 
@@ -1392,7 +1392,7 @@ async function updateSeriesTrailerBtn(tmdbId){
   const btn = document.getElementById('seriesTrailerBtn');
   if(!btn) return;
   btn.style.display = 'none';
-  btn.innerHTML = `${uiIcon('play')}<span>Bande-annonce</span>`;
+  btn.innerHTML = `${uiIcon('play')}<span>${t('Bande-annonce')}</span>`;
   try{
     const video = pickTrailerVideo(await fetchVideos(tmdbId, 'tv'));
     if(!video) return;
@@ -1421,10 +1421,10 @@ function renderShowNavArrows(){
   const hasNext = showNavIndex >= 0 && showNavIndex < showNavList.length - 1;
   prevBtn.style.display = hasPrev ? '' : 'none';
   nextBtn.style.display = hasNext ? '' : 'none';
-  prevBtn.title = hasPrev ? `Série précédente : ${showNavList[showNavIndex - 1].title}` : '';
-  prevBtn.setAttribute('aria-label', prevBtn.title || 'Série précédente');
-  nextBtn.title = hasNext ? `Série suivante : ${showNavList[showNavIndex + 1].title}` : '';
-  nextBtn.setAttribute('aria-label', nextBtn.title || 'Série suivante');
+  prevBtn.title = hasPrev ? t('Série précédente : {title}', { title: showNavList[showNavIndex - 1].title }) : '';
+  prevBtn.setAttribute('aria-label', prevBtn.title || t('Série précédente'));
+  nextBtn.title = hasNext ? t('Série suivante : {title}', { title: showNavList[showNavIndex + 1].title }) : '';
+  nextBtn.setAttribute('aria-label', nextBtn.title || t('Série suivante'));
 }
 
 function goShowNav(delta){
@@ -1441,7 +1441,7 @@ async function openShowDetail(showId){
   if(trackedShows.length === 0 || !trackedShows.find(s => s.id === showId)) await loadTrackedShows();
   const show = trackedShows.find(s => s.id === showId);
   if(!show){
-    showToast('Série introuvable');
+    showToast(t('Série introuvable'));
     goToSeries();
     return;
   }
@@ -1462,7 +1462,7 @@ async function openShowDetail(showId){
   document.getElementById('seriesNextBlock').innerHTML = '';
   document.getElementById('seriesProgress').innerHTML = '';
   closeSeriesNotePop();
-  document.getElementById('seriesDetailWatchProviders').innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+  document.getElementById('seriesDetailWatchProviders').innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
 
   await Promise.all([
     refreshShowMeta(show),
@@ -1628,7 +1628,7 @@ document.getElementById('seriesSeasonsList').addEventListener('click', async (e)
       const season = currentShowSeasons.find(x => x.season_number === n);
       block.querySelectorAll('[data-season-toggle]').forEach(b => b.setAttribute('aria-expanded', String(open)));
       const caret = block.querySelector('.sx-caret-btn');
-      if(caret && season) caret.setAttribute('aria-label', `${open ? 'Replier' : 'Déplier'} ${seasonLabel(season)}`);
+      if(caret && season) caret.setAttribute('aria-label', `${open ? t('Replier') : t('Déplier')} ${seasonLabel(season)}`);
     }
   }
 });

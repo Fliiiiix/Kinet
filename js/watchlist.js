@@ -50,7 +50,7 @@ async function addTmdbMovieToWatchlist(r){
   };
   const { data, error } = await supabaseClient.from('watchlist').insert(payload).select().single();
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return null;
   }
@@ -70,7 +70,7 @@ async function loadWatchlist(){
     .select('*')
     .order('added', { ascending: false });
   if(error){
-    showToast('Erreur de chargement d\'À voir');
+    showToast(t("Erreur de chargement d'À voir"));
     console.error(error);
     watchlist = [];
     return;
@@ -101,10 +101,10 @@ function friendRatingsLabel(watchlistId){
   const ratings = watchlistFriendRatings[watchlistId];
   if(!ratings || ratings.length === 0) return null;
   if(ratings.length === 1){
-    return `${friendDisplayName(ratings[0].friendId)} a mis ${ratings[0].note.toFixed(1)}`;
+    return t('{name} a mis {note}', { name: friendDisplayName(ratings[0].friendId), note: ratings[0].note.toFixed(1) });
   }
   const avg = ratings.reduce((a, r) => a + r.note, 0) / ratings.length;
-  return `${ratings.length} amis l'ont noté (moy. ${avg.toFixed(1)})`;
+  return t("{n} amis l'ont noté (moy. {avg})", { n: ratings.length, avg: avg.toFixed(1) });
 }
 
 // Filtre plateforme (retour utilisateur) — select masqué tant qu'il n'a pas
@@ -133,7 +133,7 @@ const STREAMING_SERVICE_ALIASES = {
   'amazon prime video': 'Prime Video',
   'disney plus': 'Disney+',
   'paramount plus': 'Paramount+',
-  'cine+ ocs': 'Ciné+ OCS'
+  'cine+ ocs': 'Ciné+ OCS' // i18n-ignore : nom de la plateforme
 };
 const WATCHLIST_LOGO_BASE = 'https://image.tmdb.org/t/p/w92';
 const WATCHLIST_MAX_LOGOS = 2;
@@ -257,7 +257,7 @@ function watchlistServicesHtml(item){
   if(services.length === 0) return '';
   const names = services.map(s => s.name).join(', ');
   const extra = services.length - WATCHLIST_MAX_LOGOS;
-  return `<div class="wl-services" role="img" aria-label="Disponible sur ${escapeHtml(names)}" title="${escapeHtml(names)}">${
+  return `<div class="wl-services" role="img" aria-label="${t('Disponible sur {names}', { names: escapeHtml(names) })}" title="${escapeHtml(names)}">${
     services.slice(0, WATCHLIST_MAX_LOGOS).map(s => s.logoPath
       ? `<img src="${escapeHtml(WATCHLIST_LOGO_BASE + s.logoPath)}" alt="" loading="lazy">`
       : `<span class="wl-services-more">${escapeHtml(s.name.slice(0, 2))}</span>`).join('')
@@ -267,13 +267,13 @@ function watchlistServicesHtml(item){
 function renderWatchlist(){
   const list = document.getElementById('wlList');
   if(watchlist.length === 0){
-    list.innerHTML = `<div class="empty-state">Rien pour l'instant. Ajoute un film ci-dessus.</div>`;
+    list.innerHTML = `<div class="empty-state">${t("Rien pour l'instant. Ajoute un film ci-dessus.")}</div>`;
     return;
   }
   const filtered = getFilteredWatchlist();
   if(filtered.length === 0){
     const onMine = document.getElementById('wlProviderFilter').value === MY_SERVICES_FILTER;
-    list.innerHTML = `<div class="empty-state">Aucun film à voir n'est disponible sur ${onMine ? 'tes abonnements' : 'cette plateforme'} pour l'instant.</div>`;
+    list.innerHTML = `<div class="empty-state">${onMine ? t("Aucun film à voir n'est disponible sur tes abonnements pour l'instant.") : t("Aucun film à voir n'est disponible sur cette plateforme pour l'instant.")}</div>`;
     return;
   }
   list.innerHTML = '';
@@ -292,7 +292,7 @@ function renderWatchlist(){
         ${friendLabel ? `<div class="wl-friend-rating">${escapeHtml(friendLabel)}</div>` : ''}
       </div>
       ${watchlistServicesHtml(item)}
-      <div class="wl-actions">${rowMoreButtonHtml(`Actions pour ${item.title}`)}</div>
+      <div class="wl-actions">${rowMoreButtonHtml(t('Actions pour {title}', { title: item.title }))}</div>
     `;
     // Audit M6 : trois boutons sous chaque affiche (Rapide, Noter, Retirer)
     // remplacés par le menu « ⋯ » (openRowMenu(), js/ui.js) ; l'affiche,
@@ -302,9 +302,9 @@ function renderWatchlist(){
     moreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openRowMenu(moreBtn, [
-        { label: 'Note rapide', onSelect: () => openQuickRate(item) },
-        { label: 'Noter avec la grille', onSelect: () => startRatingFromWatchlist(item) },
-        { label: 'Retirer d\'À voir', danger: true, onSelect: () => handleRemoveFromWatchlist(item.id) }
+        { label: t('Note rapide'), onSelect: () => openQuickRate(item) },
+        { label: t('Noter avec la grille'), onSelect: () => startRatingFromWatchlist(item) },
+        { label: t("Retirer d'À voir"), danger: true, onSelect: () => handleRemoveFromWatchlist(item.id) }
       ], { title: item.title });
     });
     // Fiche film (retour utilisateur : "dans à voir je ne peux pas cliquer
@@ -445,8 +445,8 @@ function renderWatchlistReminder(){
     // Avec « Mes abonnements » : ce que tu peux voir ce soir.
     const n = watchlist.filter(item => watchlistServices(item).some(s => mine.has(s.key))).length;
     el.textContent = n > 0
-      ? `${n} film${n > 1 ? 's' : ''} à voir disponible${n > 1 ? 's' : ''} sur tes abonnements.`
-      : 'Aucun film à voir sur tes abonnements pour l\'instant.';
+      ? tn(n, '{n} film à voir disponible sur tes abonnements.', '{n} films à voir disponibles sur tes abonnements.')
+      : t("Aucun film à voir sur tes abonnements pour l'instant.");
     el.style.display = '';
     return;
   }
@@ -463,7 +463,7 @@ function renderWatchlistReminder(){
   });
   if(filmsDispo === 0){ el.style.display = 'none'; el.textContent = ''; return; }
   const meilleure = [...parPlateforme.values()].sort((a, b) => b.n - a.n)[0];
-  el.textContent = `${filmsDispo} film${filmsDispo > 1 ? 's' : ''} à voir disponible${filmsDispo > 1 ? 's' : ''} en streaming. Le plus sur ${meilleure.nom} (${meilleure.n}).`;
+  el.textContent = tn(filmsDispo, '{n} film à voir disponible en streaming. Le plus sur {service} ({count}).', '{n} films à voir disponibles en streaming. Le plus sur {service} ({count}).', { service: meilleure.nom, count: meilleure.n });
   el.style.display = '';
 }
 
@@ -514,8 +514,8 @@ function renderWatchlistArrivals(arrivals){
   const inList = new Set(watchlist.map(i => i.tmdbId));
   const shown = arrivals.filter(a => inList.has(a.tmdbId)).sort((a, b) => b.t - a.t);
   if(!shown.length){ el.hidden = true; el.innerHTML = ''; return; }
-  const where = getMyStreamingServices().size ? 'Arrivé sur tes abonnements' : 'Arrivé en streaming';
-  el.innerHTML = `${where} : ${shown.map(a => `<button type="button" class="wl-arrival" data-tmdb="${a.tmdbId}">${escapeHtml(a.title)}</button> sur ${escapeHtml(a.services.join(', '))}`).join(', ')}.`;
+  const where = getMyStreamingServices().size ? t('Arrivé sur tes abonnements') : t('Arrivé en streaming');
+  el.innerHTML = `${where} : ${shown.map(a => `<button type="button" class="wl-arrival" data-tmdb="${a.tmdbId}">${escapeHtml(a.title)}</button> ${t('sur {services}', { services: escapeHtml(a.services.join(', ')) })}`).join(', ')}.`;
   el.hidden = false;
 }
 
@@ -532,7 +532,7 @@ function buildWatchlistProviderFilterOptions(){
   const present = watchlistServiceCounts();
   if(present.size === 0){
     sel.style.display = 'none';
-    sel.innerHTML = `<option value="">Toutes les plateformes</option>`;
+    sel.innerHTML = `<option value="">${t('Toutes les plateformes')}</option>`;
     if(toggle) toggle.style.display = 'none';
     return;
   }
@@ -541,13 +541,13 @@ function buildWatchlistProviderFilterOptions(){
     .sort((a, b) => a.name.localeCompare(b.name, kinetLocale()))
     .map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.name)}</option>`)
     .join('');
-  const mineOption = mine.size > 0 ? `<option value="${MY_SERVICES_FILTER}">Mes abonnements</option>` : '';
-  sel.innerHTML = `<option value="">Toutes les plateformes</option>${mineOption}${options}`;
+  const mineOption = mine.size > 0 ? `<option value="${MY_SERVICES_FILTER}">${t('Mes abonnements')}</option>` : '';
+  sel.innerHTML = `<option value="">${t('Toutes les plateformes')}</option>${mineOption}${options}`;
   sel.style.display = '';
   if(current && (present.has(current) || (current === MY_SERVICES_FILTER && mine.size > 0))) sel.value = current;
   if(toggle){
     toggle.style.display = '';
-    toggle.textContent = mine.size > 0 ? `Mes abonnements · ${mine.size}` : 'Mes abonnements';
+    toggle.textContent = mine.size > 0 ? t('Mes abonnements · {n}', { n: mine.size }) : t('Mes abonnements');
   }
 }
 
@@ -621,7 +621,7 @@ async function openWatchlist(){
 async function handleAddToWatchlist(){
   const title = document.getElementById('wlTitleInput').value.trim();
   if(!title){
-    showToast('Ajoute un titre avant d\'enregistrer');
+    showToast(t("Ajoute un titre avant d'enregistrer"));
     return;
   }
   const note = document.getElementById('wlNoteInput').value.trim() || null;
@@ -635,7 +635,7 @@ async function handleAddToWatchlist(){
     .select()
     .single();
   if(error){
-    showToast('Erreur de sauvegarde, réessaie');
+    showToast(t('Erreur de sauvegarde, réessaie'));
     console.error(error);
     return;
   }
@@ -660,7 +660,7 @@ async function handleAddToWatchlist(){
   document.getElementById('wlNoteInput').value = '';
   clearWlTmdbSelection();
   playPopChime();
-  showToast('Ajouté à À voir');
+  showToast(t('Ajouté à À voir'));
 }
 
 // Un film tout juste noté pour la première fois quitte À voir, quel que
@@ -698,7 +698,7 @@ function handleRemoveFromWatchlist(id){
   const [removed] = watchlist.splice(idx, 1);
   renderWatchlist();
   showUndoToast(
-    `« ${removed.title} » retiré d'À voir`,
+    t("« {title} » retiré d'À voir", { title: removed.title }),
     async () => {
       const { error } = await supabaseClient.from('watchlist').delete().eq('id', id);
       if(error){
@@ -707,7 +707,7 @@ function handleRemoveFromWatchlist(id){
         // passée — un rechargement de la page le restaurera (jamais
         // supprimé côté base en cas d'erreur réseau) plutôt qu'un échec
         // silencieux qui laisserait croire que la suppression a eu lieu.
-        showToast('Erreur de suppression, réessaie');
+        showToast(t('Erreur de suppression, réessaie'));
       }
     },
     () => {
@@ -732,7 +732,7 @@ async function handleQuickRate(item, rawValue, confirmBtn, inputEl){
   if(confirmBtn && confirmBtn.disabled) return;
   const value = rawValue.trim();
   if(value === ''){
-    showToast('Indique une note avant de valider');
+    showToast(t('Indique une note avant de valider'));
     return;
   }
   const manualNote = Math.max(0, Math.min(5, parseFloat(value)));
@@ -752,7 +752,7 @@ async function handleQuickRate(item, rawValue, confirmBtn, inputEl){
     .select()
     .single();
   if(error){
-    showToast('Erreur de sauvegarde, réessaie');
+    showToast(t('Erreur de sauvegarde, réessaie'));
     console.error(error);
     if(confirmBtn) confirmBtn.disabled = false;
     if(inputEl) inputEl.disabled = false;
@@ -767,7 +767,7 @@ async function handleQuickRate(item, rawValue, confirmBtn, inputEl){
   buildGenreFilterOptions();
   render();
   playSuccessChime();
-  showToast('Noté !');
+  showToast(t('Noté !'));
   return true;
 }
 
@@ -901,10 +901,10 @@ function surpriseServiceChoices(){
   const services = Array.from(watchlistServiceCounts().values())
     .sort((a, b) => (mine.has(b.key) - mine.has(a.key)) || b.n - a.n || a.name.localeCompare(b.name, kinetLocale()));
   const subscribed = services.filter(s => mine.has(s.key));
-  const choices = [{ value: '', label: 'Toutes', n: watchlist.length, front: true }];
+  const choices = [{ value: '', label: t('Toutes'), n: watchlist.length, front: true }];
   if(subscribed.length > 1){
     choices.push({
-      value: MY_SERVICES_FILTER, label: 'Mes abonnements', front: true,
+      value: MY_SERVICES_FILTER, label: t('Mes abonnements'), front: true,
       n: watchlist.filter(item => watchlistServices(item).some(s => mine.has(s.key))).length
     });
   }
@@ -926,7 +926,7 @@ function renderSurpriseServices(){
     // En attente d'un tirage sur une plateforme, la fenêtre le dit déjà en
     // grand (showSurpriseMessage()) : pas deux fois.
     const checking = !surpriseWaitingProviders && watchlist.some(item => item.tmdbId);
-    el.innerHTML = checking ? `<span class="surprise-services-wait">Vérification des plateformes…</span>` : '';
+    el.innerHTML = checking ? `<span class="surprise-services-wait">${t('Vérification des plateformes…')}</span>` : '';
     el.style.display = checking ? '' : 'none';
     return;
   }
@@ -940,10 +940,10 @@ function renderSurpriseServices(){
   // Le choix en cours reste visible même s'il vient de « + n autres ».
   const shown = surpriseServicesExpanded ? choices : choices.filter(c => c.front || c.value === current);
   const hidden = choices.length - shown.length;
-  el.innerHTML = shown.map(c => `<button type="button" class="wl-sub-chip" role="radio" aria-checked="${c.value === current}" data-surprise-service="${escapeHtml(c.value)}" title="${c.n} film${c.n > 1 ? 's' : ''}"${surpriseSpinning ? ' disabled' : ''}>${
+  el.innerHTML = shown.map(c => `<button type="button" class="wl-sub-chip" role="radio" aria-checked="${c.value === current}" data-surprise-service="${escapeHtml(c.value)}" title="${tn(c.n, '{n} film', '{n} films')}"${surpriseSpinning ? ' disabled' : ''}>${
     c.logoPath ? `<img src="${escapeHtml(WATCHLIST_LOGO_BASE + c.logoPath)}" alt="" loading="lazy">` : ''
   }${escapeHtml(c.label)}</button>`).join('') + (hidden > 0
-    ? `<button type="button" class="surprise-services-more" data-surprise-more aria-label="Voir ${hidden} autre${hidden > 1 ? 's' : ''} plateforme${hidden > 1 ? 's' : ''}">+ ${hidden} autre${hidden > 1 ? 's' : ''}</button>`
+    ? `<button type="button" class="surprise-services-more" data-surprise-more aria-label="${tn(hidden, 'Voir {n} autre plateforme', 'Voir {n} autres plateformes')}">${tn(hidden, '+ {n} autre', '+ {n} autres')}</button>`
     : '');
   el.style.display = '';
   // Au téléphone la rangée défile : le choix retenu reste en vue.
@@ -993,7 +993,7 @@ function showSurpriseMessage(text){
 // « Vérification des plateformes… 12 / 67 » : l'attente se voit avancer.
 function surpriseWaitText(){
   const { done, total } = watchlistProvidersProgress;
-  return total > 0 ? `Vérification des plateformes… ${Math.min(done, total)} / ${total}` : 'Vérification des plateformes…';
+  return total > 0 ? t('Vérification des plateformes… {done} / {total}', { done: Math.min(done, total), total }) : t('Vérification des plateformes…');
 }
 function updateSurpriseWaitMessage(){
   if(!surpriseWaitingProviders) return;
@@ -1008,10 +1008,10 @@ function startSurpriseDraw(){
   const pool = surprisePool();
   if(pool.length === 0){
     showSurpriseMessage(surpriseCriteria.duration || surpriseCriteria.genre
-      ? 'Aucun film ne correspond à ces critères. Élargis-les.'
+      ? t('Aucun film ne correspond à ces critères. Élargis-les.')
       : surpriseCriteria.source === 'top'
-        ? 'Les mieux notés ne sont pas encore prêts. Réessaie dans un instant.'
-        : 'Aucun film à voir sur cette plateforme pour l\'instant. Choisis-en une autre.');
+        ? t('Les mieux notés ne sont pas encore prêts. Réessaie dans un instant.')
+        : t("Aucun film à voir sur cette plateforme pour l'instant. Choisis-en une autre."));
     return;
   }
   spinSurpriseRoulette(pool);
@@ -1054,9 +1054,9 @@ function handleSurpriseServiceClick(e){
 // fetchFilmFactsMany() (js/tmdb.js), chargés à la première ouverture puis
 // gardés sur l'appareil. Le temps de la session, pas enregistrés.
 const SURPRISE_DURATIONS = [
-  { key: '', label: 'Toutes' },
-  { key: '105', label: 'Moins de 1 h 45' },
-  { key: '135', label: 'Moins de 2 h 15' },
+  { key: '', label: t('Toutes') },
+  { key: '105', label: t('Moins de 1 h 45') },
+  { key: '135', label: t('Moins de 2 h 15') },
 ];
 const SURPRISE_MAX_GENRES = 6;
 let surpriseCriteria = { source: 'list', duration: '', genre: '' };
@@ -1118,13 +1118,13 @@ function renderSurpriseCriteria(){
   const el = document.getElementById('surpriseCriteria');
   const ready = surpriseFactsState === 'ready';
   const hasTop = typeof streamingTopFilms !== 'undefined' && streamingTopFilms.length > 0;
-  const sources = [{ key: 'list', label: 'Dans À voir' }].concat(hasTop || surpriseCriteria.source === 'top' ? [{ key: 'top', label: 'Les mieux notés' }] : []);
-  const genres = ready ? [{ key: '', label: 'Tous' }].concat(surpriseGenreChoices().map(id => ({ key: String(id), label: GENRE_MAP[id] }))) : [];
+  const sources = [{ key: 'list', label: t('Dans À voir') }].concat(hasTop || surpriseCriteria.source === 'top' ? [{ key: 'top', label: t('Les mieux notés') }] : []);
+  const genres = ready ? [{ key: '', label: t('Tous') }].concat(surpriseGenreChoices().map(id => ({ key: String(id), label: GENRE_MAP[id] }))) : [];
   el.innerHTML = `
-    ${sources.length > 1 ? `<div class="surprise-crit-row" role="radiogroup" aria-label="Où piocher"><span class="surprise-crit-label">Piocher</span>${surpriseChipsHtml('source', sources, surpriseCriteria.source, surpriseSpinning)}</div>` : ''}
-    <div class="surprise-crit-row" role="radiogroup" aria-label="Durée"><span class="surprise-crit-label">Durée</span>${surpriseChipsHtml('duration', SURPRISE_DURATIONS, surpriseCriteria.duration, !ready || surpriseSpinning)}</div>
-    ${ready ? `<div class="surprise-crit-row" role="radiogroup" aria-label="Genre"><span class="surprise-crit-label">Genre</span>${surpriseChipsHtml('genre', genres, surpriseCriteria.genre, surpriseSpinning)}</div>` : ''}
-    ${ready ? '' : `<p class="surprise-crit-wait">Préparation des durées et des genres${surpriseFactsProgress ? ` (${surpriseFactsProgress})` : ''}…</p>`}
+    ${sources.length > 1 ? `<div class="surprise-crit-row" role="radiogroup" aria-label="${t('Où piocher')}"><span class="surprise-crit-label">${t('Piocher')}</span>${surpriseChipsHtml('source', sources, surpriseCriteria.source, surpriseSpinning)}</div>` : ''}
+    <div class="surprise-crit-row" role="radiogroup" aria-label="${t('Durée')}"><span class="surprise-crit-label">${t('Durée')}</span>${surpriseChipsHtml('duration', SURPRISE_DURATIONS, surpriseCriteria.duration, !ready || surpriseSpinning)}</div>
+    ${ready ? `<div class="surprise-crit-row" role="radiogroup" aria-label="${t('Genre')}"><span class="surprise-crit-label">${t('Genre')}</span>${surpriseChipsHtml('genre', genres, surpriseCriteria.genre, surpriseSpinning)}</div>` : ''}
+    ${ready ? '' : `<p class="surprise-crit-wait">${t('Préparation des durées et des genres')}${surpriseFactsProgress ? ` (${surpriseFactsProgress})` : ''}…</p>`}
   `;
 }
 
@@ -1234,14 +1234,14 @@ function renderSurpriseContent(item){
   document.getElementById('surpriseContent').innerHTML = `
     <div class="surprise-info">
       <div class="wl-title">${escapeHtml(item.title)}${item.releaseYear ? ` <span class="wl-year">(${item.releaseYear})</span>` : ''}</div>
-      ${shown.length ? `<div class="surprise-on">Sur ${escapeHtml(shown.map(s => s.name).join(', '))}</div>` : ''}
+      ${shown.length ? `<div class="surprise-on">${t('Sur {services}', { services: escapeHtml(shown.map(s => s.name).join(', ')) })}</div>` : ''}
       <div class="surprise-why" id="surpriseWhy"></div>
       ${item.note ? `<div class="wl-note">${escapeHtml(item.note)}</div>` : ''}
     </div>
   `;
   renderSurpriseWhy(item);
   // Un film des « mieux notés » n'est pas encore dans À voir : on l'y ajoute.
-  document.getElementById('surpriseRateBtn').textContent = item.fromTop ? 'Ajouter à À voir' : 'Noter maintenant';
+  document.getElementById('surpriseRateBtn').textContent = item.fromTop ? t('Ajouter à À voir') : t('Noter maintenant');
 }
 
 // Lance un tirage dans pool : construit la bande, l'anime jusqu'au repère
@@ -1352,7 +1352,7 @@ function spinSurpriseRoulette(pool){
 
 function openSurprise(){
   if(watchlist.length === 0){
-    showToast('Ta watchlist est vide. Ajoute un film d\'abord');
+    showToast(t("Ta watchlist est vide. Ajoute un film d'abord"));
     return;
   }
   surpriseWaitingProviders = false;
@@ -1399,7 +1399,7 @@ let wlTmdbSearchTimer = null;
 function renderWlTmdbResults(results){
   const wrap = document.getElementById('wlTmdbResults');
   if(!results.length){
-    wrap.innerHTML = `<div class="tmdb-empty">Aucun résultat.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Aucun résultat.')}</div>`;
     return;
   }
   wrap.innerHTML = '';
@@ -1457,7 +1457,7 @@ function updateWlTmdbSelectedUI(){
 
 async function handleWlTmdbSearch(query){
   const wrap = document.getElementById('wlTmdbResults');
-  wrap.innerHTML = `<div class="tmdb-empty">Recherche…</div>`;
+  wrap.innerHTML = `<div class="tmdb-empty">${t('Recherche…')}</div>`;
   try{
     const results = await searchTmdb(query);
     renderWlTmdbResults(results);

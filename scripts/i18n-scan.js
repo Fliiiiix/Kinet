@@ -116,7 +116,7 @@ const FR_WORDS = new Set(('ajouter supprimer retirer noter fermer annuler enregi
   + 'je directe revu revoir afficher masquer cacher trier filtrer achat nouveau nouvelle nouveaux premier premiere '
   + 'prochain prochaine encore maintenant ensuite alors mais donc quand pourquoi ici jamais toujours souvent '
   + 'peut faut veux fois bravo partout salut bonjour accepter refuser rejoindre quitter nom titre pays langue clair '
-  + 'sombre sons tri ordre favoris revus jeu ressenti aimer noté notée notés aime aimes ouvre ferme garde enlever vider effacer tard definir musique mille autre')
+  + 'sombre sons tri ordre favoris revus jeu ressenti aimer noté notée notés aime aimes ouvre ferme garde enlever vider effacer tard definir musique mille autre bande annonce suivre suivie suivies suivis')
   .split(' '));
 // Noms qui restent tels quels dans les deux langues.
 const NEUTRAL = new Set('tmdb kinet imdb letterboxd json csv ok top admin flix vs'.split(' '));
@@ -196,7 +196,7 @@ function findFrenchOutsideT(code, file){
     const text = s.replace(/<[^>]*>/g, '\u0000');
     text.split('\u0000').forEach(piece => {
       // Entre deux balises, des mots sont du texte visible, même sans accent.
-      const words = hasTags && /^[\p{L}\p{N}'’ ,!?:;+…«»()]+$/u.test(piece.trim())
+      const words = hasTags && /^[\p{L}\p{N}'’ ,!?:;+…«»()]+$/u.test(piece.trim().replace(/(\p{L})-(\p{L})/gu, '$1$2'))
         && (piece.match(/\p{L}{2,}/gu) || []).some(w => !NEUTRAL.has(w.toLowerCase()));
       if(words || (!looksLikeCode(piece) && looksFrench(piece))) report(node, piece);
     });

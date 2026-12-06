@@ -69,19 +69,19 @@ function upcomingPastLabel(d, today){
   return d.getFullYear() === today.getFullYear() ? dm : `${dm} ${d.getFullYear()}`;
 }
 function upcomingRelFuture(days){
-  if(days <= 0) return 'aujourd’hui';
+  if(days <= 0) return t('aujourd’hui');
   if(days === 1) return 'demain';
-  if(days < 14) return `dans ${days} jours`;
-  if(days < 60) return `dans ${Math.round(days / 7)} semaines`;
-  return `dans ${Math.round(days / 30)} mois`;
+  if(days < 14) return t('dans {days} jours', { days });
+  if(days < 60) return t('dans {n} semaines', { n: Math.round(days / 7) });
+  return t('dans {n} mois', { n: Math.round(days / 30) });
 }
 function upcomingRelPast(days){
-  if(days <= 0) return 'aujourd’hui';
+  if(days <= 0) return t('aujourd’hui');
   if(days === 1) return 'hier';
-  if(days < 14) return `il y a ${days} jours`;
-  return `il y a ${Math.round(days / 7)} semaines`;
+  if(days < 14) return t('il y a {days} jours', { days });
+  return t('il y a {n} semaines', { n: Math.round(days / 7) });
 }
-const upcomingEpisodeLabel = (season, episode) => `Saison ${season}, épisode ${episode}`;
+const upcomingEpisodeLabel = (season, episode) => t('Saison {season}, épisode {episode}', { season, episode });
 
 // Épisodes cochés, par série : showId -> Set("saison-épisode"). null si la
 // lecture échoue (hors ligne) : « Déjà là » se passe alors des séries.
@@ -143,15 +143,15 @@ function classifyShow(show, details, watched, today){
     const seasonUnseen = seasonDone && backlog.next.s === last.season_number && backlog.next.e === 1 && backlog.count === season.episode_count;
     if((onlyLast || seasonUnseen) && ago >= 0 && ago <= UPCOMING_RECENT_DAYS){
       out.now = Object.assign({ type: 'episode', key: `now-show-${show.id}`, dateObj: d,
-        sub: seasonUnseen ? `Saison ${last.season_number} en entier, ${season.episode_count} épisode${season.episode_count > 1 ? 's' : ''}` : upcomingEpisodeLabel(last.season_number, last.episode_number),
-        when: `${seasonUnseen ? 'Depuis le' : 'Sorti le'} ${upcomingPastLabel(d, today)}`,
-        rel: seasonUnseen ? 'saison terminée' : upcomingRelPast(ago) }, base);
+        sub: seasonUnseen ? tn(season.episode_count, 'Saison {season} en entier, {n} épisode', 'Saison {season} en entier, {n} épisodes', { season: last.season_number }) : upcomingEpisodeLabel(last.season_number, last.episode_number),
+        when: (seasonUnseen ? t('Depuis le {label}', { label: upcomingPastLabel(d, today) }) : t('Sorti le {label}', { label: upcomingPastLabel(d, today) })),
+        rel: seasonUnseen ? t('saison terminée') : upcomingRelPast(ago) }, base);
     }else{
       const started = watched.size > 0;
       out.late = Object.assign({ type: 'episode', key: `late-show-${show.id}`, lastDate: d.getTime(),
         sub: `${upcomingEpisodeLabel(backlog.next.s, backlog.next.e)} · ${started
-          ? `${backlog.count} épisode${backlog.count > 1 ? 's' : ''} de retard`
-          : 'pas encore commencée'}` }, base);
+          ? tn(backlog.count, '{n} épisode de retard', '{n} épisodes de retard')
+          : t('pas encore commencée')}` }, base);
     }
   }
   if(next && next.air_date){
@@ -164,7 +164,7 @@ function classifyShow(show, details, watched, today){
     }
   }
   if(!out.now && !out.late){
-    let sub = 'Pas encore de date';
+    let sub = t('Pas encore de date');
     let lastDate = 0;
     if(last && last.air_date){
       const d = upcomingParseDay(last.air_date);
@@ -172,7 +172,7 @@ function classifyShow(show, details, watched, today){
       const season = (details.seasons || []).find(s => s.season_number === last.season_number);
       const seasonDone = !!(season && season.episode_count && last.episode_number >= season.episode_count);
       sub = seasonDone
-        ? `Saison ${last.season_number} finie le ${upcomingPastLabel(d, today)}`
+        ? t('Saison {season_number} finie le {label}', { season_number: last.season_number, label: upcomingPastLabel(d, today) })
         : `${upcomingEpisodeLabel(last.season_number, last.episode_number)} le ${upcomingPastLabel(d, today)}`;
     }
     out.waiting = Object.assign({ type: 'waiting', key: `wait-${show.id}`, sub, lastDate }, base);
@@ -213,7 +213,7 @@ function seasonUpcomingEpisodes(show, season, today){
   const item = (ep, d, estimated) => Object.assign({
     key: `ep-${show.id}-${n}-${ep.episode_number}`, date: upcomingIsoDay(d), dateObj: d,
     season: n, episode: ep.episode_number, estimated,
-    sub: upcomingEpisodeLabel(n, ep.episode_number) + (estimated ? ' (date prévue)' : '')
+    sub: upcomingEpisodeLabel(n, ep.episode_number) + (estimated ? ' ' + t('(date prévue)') : '')
   }, base);
   const dated = episodes.filter(ep => ep.air_date).map(ep => Object.assign({}, ep, { d: upcomingParseDay(ep.air_date) }));
   const out = dated.filter(ep => ep.d >= today).map(ep => item(ep, ep.d, false));
@@ -254,10 +254,10 @@ async function loadUpcoming(){
     const diff = upcomingDaysBetween(today, d);
     const base = { title: item.title, posterUrl: item.posterUrl, tmdbId: item.tmdbId || null, dateObj: d };
     if(diff >= 0){
-      soon.push(Object.assign({ type: 'movie', key: `movie-${item.id}`, date: item.releaseDate, sub: 'Film à voir' }, base));
+      soon.push(Object.assign({ type: 'movie', key: `movie-${item.id}`, date: item.releaseDate, sub: t('Film à voir') }, base));
     }else if(-diff <= UPCOMING_RECENT_DAYS){
-      now.push(Object.assign({ type: 'movie', key: `now-movie-${item.id}`, sub: 'Film à voir',
-        when: `Sorti le ${upcomingPastLabel(d, today)}`, rel: upcomingRelPast(-diff) }, base));
+      now.push(Object.assign({ type: 'movie', key: `now-movie-${item.id}`, sub: t('Film à voir'),
+        when: t('Sorti le {label}', { label: upcomingPastLabel(d, today) }), rel: upcomingRelPast(-diff) }, base));
     }
   });
 
@@ -333,7 +333,7 @@ function cinemaReason(movie){
     if(upcomingFirstWord(f.title) !== word && upcomingFirstWord(f.originalTitle) !== word) return;
     if(!best || note > best.note) best = { note, title: f.title };
   });
-  return best ? `Tu as mis ${best.note.toFixed(1)} à ${best.title}` : null;
+  return best ? t('Tu as mis {note} à {title}', { note: best.note.toFixed(1), title: best.title }) : null;
 }
 
 function pickCinemaMovies(results, today){
@@ -358,7 +358,7 @@ async function loadUpcomingCinema(){
       const res = await fetch(`https://api.themoviedb.org/3/movie/upcoming?language=${tmdbLang()}&region=${region}&page=${page}`, {
         headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
       });
-      if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+      if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
       return (await res.json()).results || [];
     }));
     upcomingCinemaCache = { t: Date.now(), region, results: pages.flat() };
@@ -377,9 +377,9 @@ async function addCinemaToWatchlist(tmdbId, btn){
   // Il arrive aussi dans « Cette semaine » ou « Plus tard ».
   const d = upcomingParseDay(movie.release_date);
   upcomingSoon.push({ type: 'movie', key: `movie-${item.id}`, title: item.title, posterUrl: item.posterUrl, tmdbId,
-    date: movie.release_date, dateObj: d, sub: 'Film à voir' });
+    date: movie.release_date, dateObj: d, sub: t('Film à voir') });
   upcomingSoon.sort((a, b) => a.dateObj - b.dateObj);
-  showToast('Ajouté à À voir');
+  showToast(t('Ajouté à À voir'));
   renderUpcoming();
 }
 
@@ -415,15 +415,17 @@ function upcomingSectionHtml(label, hint, rowsHtml, extraClass){
 
 function upcomingSummaryText(weekItems){
   const parts = [];
-  if(upcomingNow.length) parts.push(`<b>${upcomingNow.length} ${upcomingNow.length > 1 ? 'choses' : 'chose'} à voir</b> dès maintenant`);
-  if(upcomingLate.length) parts.push(`${upcomingLate.length} série${upcomingLate.length > 1 ? 's' : ''} à rattraper`);
+  if(upcomingNow.length) parts.push(`<b>${tn(upcomingNow.length, '{n} chose à voir', '{n} choses à voir')}</b> ${t('dès maintenant')}`);
+  if(upcomingLate.length) parts.push(tn(upcomingLate.length, '{n} série à rattraper', '{n} séries à rattraper'));
   if(weekItems.length){
     const allEpisodes = weekItems.every(i => i.type === 'episode');
     const allMovies = weekItems.every(i => i.type === 'movie');
-    const noun = allEpisodes ? 'épisode' : allMovies ? 'film' : 'sortie';
-    parts.push(`${weekItems.length} ${noun}${weekItems.length > 1 ? 's' : ''} cette semaine`);
+    const n = weekItems.length;
+    parts.push(allEpisodes ? tn(n, '{n} épisode cette semaine', '{n} épisodes cette semaine')
+      : allMovies ? tn(n, '{n} film cette semaine', '{n} films cette semaine')
+      : tn(n, '{n} sortie cette semaine', '{n} sorties cette semaine'));
   }
-  if(!parts.length) return upcomingSoon.length ? 'Rien cette semaine. La suite plus bas.' : 'Rien de prévu pour l’instant chez toi.';
+  if(!parts.length) return upcomingSoon.length ? t('Rien cette semaine. La suite plus bas.') : t('Rien de prévu pour l’instant chez toi.');
   return `${parts.join(', ')}.`;
 }
 
@@ -458,7 +460,7 @@ const icsDate = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2,
 
 function buildUpcomingIcs(items, now = new Date()){
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kinet//Bientot//FR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Kinet · Bientôt'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kinet//Bientot//FR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + t('Kinet · Bientôt')]; // i18n-ignore : PRODID, identifiant technique
   items.forEach(item => {
     const start = item.dateObj;
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
@@ -488,7 +490,7 @@ function downloadUpcomingIcs(){
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(`${items.length} date${items.length > 1 ? 's' : ''} pour ton agenda`);
+  showToast(tn(items.length, '{n} date pour ton agenda', '{n} dates pour ton agenda'));
 }
 
 let upcomingRowActions = [];
@@ -515,20 +517,20 @@ function renderUpcoming(){
   }));
 
   document.getElementById('upcomingSummary').innerHTML = upcomingSummaryText(week)
-    + (upcomingSoon.length ? ` <button type="button" class="up-ics" id="upcomingIcsBtn">Ajouter à ton agenda</button>` : '');
+    + (upcomingSoon.length ? ` <button type="button" class="up-ics" id="upcomingIcsBtn">${t('Ajouter à ton agenda')}</button>` : '');
   const icsBtn = document.getElementById('upcomingIcsBtn');
   if(icsBtn) icsBtn.addEventListener('click', downloadUpcomingIcs);
-  let html = upcomingSectionHtml('À rattraper', '', rows(upcomingLate));
-  html += upcomingSectionHtml('Déjà là', '', rows(upcomingNow, { now: true }));
+  let html = upcomingSectionHtml(t('À rattraper'), '', rows(upcomingLate));
+  html += upcomingSectionHtml(t('Déjà là'), '', rows(upcomingNow, { now: true }));
   if(getUpcomingViewMode() === 'calendar'){
-    html += `<section class="up-section"><h3 class="up-label">À venir</h3><div class="upcoming-calendar" id="upcomingCalendar"></div></section>`;
+    html += `<section class="up-section"><h3 class="up-label">${t('À venir')}</h3><div class="upcoming-calendar" id="upcomingCalendar"></div></section>`;
   }else{
-    html += upcomingSectionHtml('Cette semaine', '', rows(future(week)));
-    html += upcomingSectionHtml('Plus tard', '', rows(future(later)));
+    html += upcomingSectionHtml(t('Cette semaine'), '', rows(future(week)));
+    html += upcomingSectionHtml(t('Plus tard'), '', rows(future(later)));
   }
-  html += upcomingSectionHtml('En attente d’une date', 'séries renouvelées ou en pause', rows(upcomingWaiting, { compact: true }), 'is-compact');
+  html += upcomingSectionHtml(t('En attente d’une date'), t('séries renouvelées ou en pause'), rows(upcomingWaiting, { compact: true }), 'is-compact');
   const cinemaRegion = getWatchRegion();
-  html += upcomingSectionHtml('Au cinéma', `les prochaines sorties en salle${cinemaRegion === 'FR' ? '' : ` · ${escapeHtml(watchRegionName(cinemaRegion))}`}`, upcomingCinema.map(movie => {
+  html += upcomingSectionHtml(t('Au cinéma'), `${t('les prochaines sorties en salle')}${cinemaRegion === 'FR' ? '' : ` · ${escapeHtml(watchRegionName(cinemaRegion))}`}`, upcomingCinema.map(movie => {
     const index = actions.length;
     actions.push(() => goToFilmDetail(movie.id));
     const added = upcomingCinemaAdded.has(movie.id);
@@ -536,14 +538,14 @@ function renderUpcoming(){
     return upcomingRowHtml({
       type: 'cinema', title: movie.title,
       posterUrl: movie.poster_path ? TMDB_IMG_BASE + movie.poster_path : null,
-      sub: movie.why || 'Sortie en salle',
+      sub: movie.why || t('Sortie en salle'),
       when: upcomingFutureLabel(d, today)
-    }, index, { add: `<button type="button" class="up-add${added ? ' is-added' : ''}" data-cinema-add="${movie.id}"${added ? ' disabled' : ''}>${added ? 'Dans À voir' : '+ À voir'}</button>` });
+    }, index, { add: `<button type="button" class="up-add${added ? ' is-added' : ''}" data-cinema-add="${movie.id}"${added ? ' disabled' : ''}>${added ? t('Dans À voir') : t('+ À voir')}</button>` });
   }).join(''));
   const empty = !upcomingLate.length && !upcomingNow.length && !upcomingSoon.length && !upcomingWaiting.length && !upcomingCinema.length;
   const feed = document.getElementById('upcomingFeed');
   feed.innerHTML = empty
-    ? `<div class="empty-state">Rien de prévu pour l’instant. Ajoute des films à À voir ou suis des séries encore en diffusion.</div>`
+    ? `<div class="empty-state">${t('Rien de prévu pour l’instant. Ajoute des films à À voir ou suis des séries encore en diffusion.')}</div>`
     : html;
   upcomingRowActions = actions;
   feed.querySelectorAll('.up-row[data-up-index]').forEach(row => {
@@ -566,7 +568,11 @@ function renderUpcoming(){
 // --- Vue calendrier (option) --- Grille CSS pure, semaines du lundi au
 // dimanche. Chaque case montre une mini-affiche par sortie ce jour-là,
 // cliquable : la série, ou la fiche du film.
-const UPCOMING_WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+// Lun… Dim, ou Mon… Sun : jours abrégés dans la langue choisie (le 1er janvier 2024 est un lundi).
+const UPCOMING_WEEKDAY_LABELS = [0, 1, 2, 3, 4, 5, 6].map(i => {
+  const s = new Date(2024, 0, 1 + i).toLocaleDateString(kinetLocale(), { weekday: 'short' }).replace('.', '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+});
 
 function upcomingCalItemHtml(item){
   const label = `${item.title}, ${item.sub}${item.date ? `, ${formatDateFr(item.date)}` : ''}`;
@@ -617,9 +623,9 @@ function renderUpcomingCalendar(){
   const monthLabel = firstOfMonth.toLocaleDateString(kinetLocale(), { month: 'long', year: 'numeric' });
   wrap.innerHTML = `
     <div class="upcoming-cal-nav">
-      <button class="upcoming-cal-arrow" type="button" data-cal-nav="prev" aria-label="Mois précédent" ${isCurrentMonth ? 'disabled' : ''}>‹</button>
+      <button class="upcoming-cal-arrow" type="button" data-cal-nav="prev" aria-label="${t('Mois précédent')}" ${isCurrentMonth ? 'disabled' : ''}>‹</button>
       <div class="upcoming-cal-label">${escapeHtml(monthLabel)}</div>
-      <button class="upcoming-cal-arrow" type="button" data-cal-nav="next" aria-label="Mois suivant">›</button>
+      <button class="upcoming-cal-arrow" type="button" data-cal-nav="next" aria-label="${t('Mois suivant')}">›</button>
     </div>
     <div class="upcoming-cal-grid">
       ${UPCOMING_WEEKDAY_LABELS.map(d => `<div class="upcoming-cal-weekday">${d}</div>`).join('')}
@@ -635,7 +641,7 @@ function renderUpcomingCalendar(){
         `;
       }).join('')}
     </div>
-    ${hasEstimated ? '<p class="upcoming-cal-legend"><i aria-hidden="true"></i>En pointillés : date prévue au rythme de la série, pas encore confirmée.</p>' : ''}
+    ${hasEstimated ? `<p class="upcoming-cal-legend"><i aria-hidden="true"></i>${t('En pointillés : date prévue au rythme de la série, pas encore confirmée.')}</p>` : ''}
   `;
   wrap.querySelectorAll('[data-cal-nav]').forEach(btn => {
     btn.addEventListener('click', () => {
