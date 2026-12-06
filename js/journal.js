@@ -11,7 +11,7 @@ async function loadViewings(){
     .select('*')
     .order('watched_at', { ascending: false });
   if(error){
-    showToast('Erreur de chargement du journal');
+    showToast(t('Erreur de chargement du journal'));
     console.error(error);
     viewings = [];
     return;
@@ -34,7 +34,7 @@ async function addViewing(filmId, watchedAt, note){
     .select()
     .single();
   if(error){
-    showToast('Erreur d\'enregistrement du visionnage');
+    showToast(t("Erreur d'enregistrement du visionnage"));
     console.error(error);
     return null;
   }
@@ -55,7 +55,7 @@ function removeViewingWithUndo(id, filmId){
   renderViewingsSection(filmId);
   render();
   showUndoToast(
-    'Visionnage retiré du journal',
+    t('Visionnage retiré du journal'),
     async () => {
       const { error } = await supabaseClient.from('viewings').delete().eq('id', id);
       if(error){
@@ -63,7 +63,7 @@ function removeViewingWithUndo(id, filmId){
         // Même logique que la watchlist (js/watchlist.js) : jamais
         // supprimé côté base en cas d'erreur, un rechargement le
         // restaurera plutôt qu'un échec silencieux.
-        showToast('Erreur de suppression, réessaie');
+        showToast(t('Erreur de suppression, réessaie'));
       }
     },
     () => {
@@ -88,15 +88,15 @@ function renderViewingsSection(filmId){
   const list = document.getElementById('viewingsList');
   const items = viewingsForFilm(filmId);
   if(items.length === 0){
-    list.innerHTML = `<div class="tmdb-empty">Aucun visionnage enregistré.</div>`;
+    list.innerHTML = `<div class="tmdb-empty">${t('Aucun visionnage enregistré.')}</div>`;
     return;
   }
   list.innerHTML = items.map((v, idx) => `
     <div class="viewing-row">
       <span class="viewing-date">${formatViewingDate(v.watchedAt)}</span>
-      ${idx === 0 ? '<span class="viewing-first">1er visionnage</span>' : `<span class="rewatch-badge" title="Revisionnage">${uiIcon('repeat')} revu</span>`}
+      ${idx === 0 ? `<span class="viewing-first">${t('1er visionnage')}</span>` : `<span class="rewatch-badge" title="${t('Revisionnage')}">${uiIcon('repeat')} ${t('revu')}</span>`}
       ${v.note ? `<span class="viewing-note">${escapeHtml(v.note)}</span>` : ''}
-      <button class="viewing-remove" data-id="${v.id}" title="Retirer ce visionnage" aria-label="Retirer ce visionnage" type="button">✕</button>
+      <button class="viewing-remove" data-id="${v.id}" title="${t('Retirer ce visionnage')}" aria-label="${t('Retirer ce visionnage')}" type="button">✕</button>
     </div>
   `).join('');
   list.querySelectorAll('.viewing-remove').forEach(btn => {
@@ -110,7 +110,7 @@ function renderViewingsSection(filmId){
 async function updateViewingDate(id, watchedAt){
   const { error } = await supabaseClient.from('viewings').update({ watched_at: watchedAt }).eq('id', id);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return false;
   }
@@ -130,7 +130,7 @@ async function handleAddViewing(){
   // dans app.js) empêche déjà ça au clavier/calendrier, ceci est juste le
   // filet de sécurité côté logique.
   if(dateVal && dateVal > new Date().toISOString().slice(0, 10)){
-    showToast('Impossible d\'enregistrer un visionnage dans le futur');
+    showToast(t("Impossible d'enregistrer un visionnage dans le futur"));
     return;
   }
   const watchedAt = dateVal ? new Date(dateVal + 'T12:00:00').getTime() : Date.now();
@@ -141,7 +141,7 @@ async function handleAddViewing(){
   document.getElementById('viewingNoteInput').value = '';
   renderViewingsSection(editingId);
   render();
-  showToast('Revisionnage ajouté');
+  showToast(t('Revisionnage ajouté'));
 }
 
 {
@@ -152,8 +152,8 @@ async function handleAddViewing(){
 // --- Journal chronologique (toutes les vues, tous films confondus) ---
 
 function journalMonthLabel(d){
-  const noms = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-  return `${noms[d.getMonth()]} ${d.getFullYear()}`;
+  const s = d.toLocaleDateString(kinetLocale(), { month: 'long', year: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function computeJournalEntries(){
@@ -176,7 +176,7 @@ function renderJournalRow(e){
         ? `<img class="film-poster" src="${escapeHtml(e.film.posterUrl)}" alt="" loading="lazy">`
         : `<div class="film-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="journal-main">
-        <div class="journal-title">${escapeHtml(e.film.title)}${e.isRewatch ? `<span class="rewatch-badge" title="Revisionnage">${uiIcon('repeat')}</span>` : ''}</div>
+        <div class="journal-title">${escapeHtml(e.film.title)}${e.isRewatch ? `<span class="rewatch-badge" title="${t('Revisionnage')}">${uiIcon('repeat')}</span>` : ''}</div>
         ${e.note ? `<div class="journal-note">${escapeHtml(e.note)}</div>` : ''}
       </div>
       <div class="journal-date">${d.toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'short' })}</div>
@@ -188,7 +188,7 @@ function renderJournal(){
   const content = document.getElementById('journalContent');
   const entries = computeJournalEntries();
   if(entries.length === 0){
-    content.innerHTML = `<div class="empty-state">Aucun visionnage enregistré pour l'instant.</div>`;
+    content.innerHTML = `<div class="empty-state">${t("Aucun visionnage enregistré pour l'instant.")}</div>`;
     return;
   }
   let html = '';
@@ -262,7 +262,7 @@ function filmsJournalRowHtml(e){
         ? `<img class="fj-poster" src="${escapeHtml(e.film.posterUrl)}" alt="" loading="lazy" decoding="async">`
         : `<span class="fj-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</span>`}
       <div class="fj-main">
-        <div class="fj-title">${escapeHtml(e.film.title)}${e.isRewatch ? '<span class="fj-again">revu</span>' : ''}</div>
+        <div class="fj-title">${escapeHtml(e.film.title)}${e.isRewatch ? `<span class="fj-again">${t('revu')}</span>` : ''}</div>
         ${e.note ? `<div class="fj-sub">${escapeHtml(e.note)}</div>` : ''}
       </div>
       <span class="fj-note ${noteColorClass(note)}">${note != null ? Number(note).toFixed(1) : ''}</span>
@@ -285,8 +285,8 @@ function renderFilmsJournal(){
     : `${all.length} visionnage${all.length > 1 ? 's' : ''}`;
   if(entries.length === 0){
     el.innerHTML = `<div class="empty-state">${all.length === 0
-      ? 'Aucun visionnage pour l’instant : chaque film que tu notes arrive ici, à sa date.'
-      : `Aucun visionnage ne correspond à « ${escapeHtml(rawQuery)} ».`}</div>`;
+      ? t('Aucun visionnage pour l’instant : chaque film que tu notes arrive ici, à sa date.')
+      : t('Aucun visionnage ne correspond à « {rawQuery} ».', { rawQuery: escapeHtml(rawQuery) })}</div>`;
     return;
   }
   let html = '';
@@ -295,7 +295,7 @@ function renderFilmsJournal(){
   let monthHtml = '';
   const flush = () => {
     if(lastMonth === null) return;
-    html += `<div class="fj-month">${lastMonth.label} <span>· ${monthCount} film${monthCount > 1 ? 's' : ''}</span></div>${monthHtml}`;
+    html += `<div class="fj-month">${lastMonth.label} <span>· ${tn(monthCount, '{n} film', '{n} films')}</span></div>${monthHtml}`;
   };
   entries.forEach(e => {
     const d = new Date(e.watchedAt);

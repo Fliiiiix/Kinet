@@ -158,9 +158,9 @@ async function maybeShowDigest(){
   const banner = document.getElementById('activityDigestBanner');
   if(events.length === 0){ banner.style.display = 'none'; banner.innerHTML = ''; return; }
   banner.innerHTML = `
-    <div class="digest-title">Depuis ta dernière visite</div>
+    <div class="digest-title">${t('Depuis ta dernière visite')}</div>
     <div class="wl-list">${events.map(renderActivityRowHtml).join('')}</div>
-    <button class="btn secondary" id="digestDismissBtn" type="button">Marquer comme vu</button>
+    <button class="btn secondary" id="digestDismissBtn" type="button">${t('Marquer comme vu')}</button>
   `;
   banner.style.display = '';
   document.getElementById('digestDismissBtn').addEventListener('click', async () => {
@@ -214,11 +214,11 @@ function maybeShowInactivityReminder(){
   // Du texte et une fine ligne, plus de boîte (audit général du 16/10, I3).
   banner.innerHTML = `
     <div class="ir-note">
-      <div class="ir-title">Ça fait ${days} jours que tu n'as rien noté</div>
-      <div class="ir-sub">Un film récemment vu à ajouter à ton catalogue ?</div>
+      <div class="ir-title">${t("Ça fait {days} jours que tu n'as rien noté", { days })}</div>
+      <div class="ir-sub">${t('Un film récemment vu à ajouter à ton catalogue ?')}</div>
       <div class="ir-actions">
-        <button class="ir-link is-accent" id="inactivityReminderAddBtn" type="button">+ Ajouter un film</button>
-        <button class="ir-link" id="inactivityReminderDismissBtn" type="button">Plus tard</button>
+        <button class="ir-link is-accent" id="inactivityReminderAddBtn" type="button">${t('+ Ajouter un film')}</button>
+        <button class="ir-link" id="inactivityReminderDismissBtn" type="button">${t('Plus tard')}</button>
       </div>
     </div>
   `;

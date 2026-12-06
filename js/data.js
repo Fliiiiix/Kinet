@@ -2,34 +2,34 @@
 // Chaque critère a : une définition (périmètre exact), des repères de notation
 // (0 / 0.5 / 1) pour rester cohérent dans le temps, et des questions concrètes.
 const CRITERIA = [
-  { key:'scenario', label:"Scénario",
-    def:"L'histoire elle-même : intrigue, dialogues, personnages, thèmes.",
-    anchors:"0 → incohérente, dialogues plats, personnages creux\n0.5 → fonctionne, sans surprise ni relief particulier\n1 → maîtrisée, personnages qui évoluent, dialogues qui sonnent juste",
-    help:"・L'intrigue tient-elle debout sans trous logiques ?\n・Les personnages évoluent-ils de façon crédible ?\n・Les dialogues sonnent-ils naturels ou forcés ?\n・Le film a-t-il quelque chose à dire, au-delà de l'histoire racontée ?" },
-  { key:'mise_en_scene', label:"Mise en scène",
-    def:"Les choix du réalisateur : rythme, ambiance, prises de risque, vision d'ensemble.",
-    anchors:"0 → plate, aucune identité, subie plus que pensée\n0.5 → compétente, fait le travail sans surprendre\n1 → une vraie vision, des choix qui marquent, un rythme maîtrisé",
-    help:"・Le rythme sert-il l'histoire (ni trop lent, ni précipité) ?\n・Des choix de mise en scène te sont-ils restés en tête ?\n・L'ambiance voulue est-elle atteinte ?\n・Le réalisateur prend-il des risques ou joue-t-il la sécurité ?" },
-  { key:'jeu', label:"Jeu d'acteur",
-    def:"La performance des acteurs, indépendamment du personnage écrit.",
-    anchors:"0 → surjoué, sous-joué, ou en décalage avec le film\n0.5 → correct, fait le travail sans marquer\n1 → habité, crédible, tu oublies que ce sont des acteurs",
-    help:"・Les émotions semblent-elles authentiques ?\n・Le casting est-il bien choisi ?\n・Y a-t-il une vraie alchimie entre les acteurs ?\n・Un acteur sort-il du lot (en bien ou en mal) ?" },
-  { key:'esthetique', label:"Esthétique visuelle",
-    def:"Cadrage, lumière, couleurs, effets spéciaux, décors.",
-    anchors:"0 → terne, mal éclairé, effets qui sortent du film\n0.5 → propre techniquement, sans identité visuelle marquée\n1 → un vrai style visuel, des plans qui pourraient être des photos",
-    help:"・Des plans te reviennent-ils de mémoire ?\n・La lumière et les couleurs servent-elles l'émotion des scènes ?\n・Les effets spéciaux sont-ils crédibles ou visibles ?\n・Le film a-t-il une identité visuelle propre ?" },
-  { key:'son', label:"Son",
-    def:"Mixage, bruitages, ambiance sonore (hors musique).",
-    anchors:"0 → dialogues mal mixés, bruitages absents ou grossiers\n0.5 → propre, fait le travail sans se faire remarquer\n1 → immersif, le son raconte autant que l'image",
-    help:"・Comprends-tu les dialogues sans effort ?\n・L'ambiance sonore renforce-t-elle l'immersion ?\n・Le silence est-il utilisé intelligemment ?\n・Le son est-il cohérent avec l'image ?" },
-  { key:'musique', label:"Musique",
-    def:"La partition/bande originale, indépendamment du mixage sonore.",
-    anchors:"0 → absente, générique, ou gênante\n0.5 → correcte, illustrative, sans identité propre\n1 → mémorable, sert le film, reconnaissable hors contexte",
-    help:"・Est-elle mémorable après coup ?\n・Sert-elle les scènes ou les écrase-t-elle ?\n・A-t-elle une identité propre ?\n・L'écouterais-tu seule, hors du film ?" },
-  { key:'ressenti', label:"Ressenti global",
-    def:"Ton impact émotionnel et ta satisfaction globale, indépendamment des 6 critères techniques.",
-    anchors:"0 → ennui, indifférence, déception\n0.5 → sympathique, tu ne regrettes pas mais ça ne marque pas\n1 → marquant, tu y repenses, ça t'a transporté",
-    help:"・As-tu ressenti quelque chose de fort ?\n・Le film a-t-il tenu ses promesses par rapport à tes attentes ?\n・Y repenses-tu depuis ?\n・Le recommanderais-tu spontanément ?" },
+  { key:'scenario', label:t('Scénario'),
+    def:t("L'histoire elle-même : intrigue, dialogues, personnages, thèmes."),
+    anchors:t('0 → incohérente, dialogues plats, personnages creux\n0.5 → fonctionne, sans surprise ni relief particulier\n1 → maîtrisée, personnages qui évoluent, dialogues qui sonnent juste'),
+    help:t("・L'intrigue tient-elle debout sans trous logiques ?\n・Les personnages évoluent-ils de façon crédible ?\n・Les dialogues sonnent-ils naturels ou forcés ?\n・Le film a-t-il quelque chose à dire, au-delà de l'histoire racontée ?") },
+  { key:'mise_en_scene', label:t('Mise en scène'),
+    def:t("Les choix du réalisateur : rythme, ambiance, prises de risque, vision d'ensemble."),
+    anchors:t('0 → plate, aucune identité, subie plus que pensée\n0.5 → compétente, fait le travail sans surprendre\n1 → une vraie vision, des choix qui marquent, un rythme maîtrisé'),
+    help:t("・Le rythme sert-il l'histoire (ni trop lent, ni précipité) ?\n・Des choix de mise en scène te sont-ils restés en tête ?\n・L'ambiance voulue est-elle atteinte ?\n・Le réalisateur prend-il des risques ou joue-t-il la sécurité ?") },
+  { key:'jeu', label:t("Jeu d'acteur"),
+    def:t('La performance des acteurs, indépendamment du personnage écrit.'),
+    anchors:t('0 → surjoué, sous-joué, ou en décalage avec le film\n0.5 → correct, fait le travail sans marquer\n1 → habité, crédible, tu oublies que ce sont des acteurs'),
+    help:t('・Les émotions semblent-elles authentiques ?\n・Le casting est-il bien choisi ?\n・Y a-t-il une vraie alchimie entre les acteurs ?\n・Un acteur sort-il du lot (en bien ou en mal) ?') },
+  { key:'esthetique', label:t('Esthétique visuelle'),
+    def:t('Cadrage, lumière, couleurs, effets spéciaux, décors.'),
+    anchors:t('0 → terne, mal éclairé, effets qui sortent du film\n0.5 → propre techniquement, sans identité visuelle marquée\n1 → un vrai style visuel, des plans qui pourraient être des photos'),
+    help:t("・Des plans te reviennent-ils de mémoire ?\n・La lumière et les couleurs servent-elles l'émotion des scènes ?\n・Les effets spéciaux sont-ils crédibles ou visibles ?\n・Le film a-t-il une identité visuelle propre ?") },
+  { key:'son', label:t('Son'),
+    def:t('Mixage, bruitages, ambiance sonore (hors musique).'),
+    anchors:t("0 → dialogues mal mixés, bruitages absents ou grossiers\n0.5 → propre, fait le travail sans se faire remarquer\n1 → immersif, le son raconte autant que l'image"),
+    help:t("・Comprends-tu les dialogues sans effort ?\n・L'ambiance sonore renforce-t-elle l'immersion ?\n・Le silence est-il utilisé intelligemment ?\n・Le son est-il cohérent avec l'image ?") },
+  { key:'musique', label:t('Musique'),
+    def:t('La partition/bande originale, indépendamment du mixage sonore.'),
+    anchors:t('0 → absente, générique, ou gênante\n0.5 → correcte, illustrative, sans identité propre\n1 → mémorable, sert le film, reconnaissable hors contexte'),
+    help:t("・Est-elle mémorable après coup ?\n・Sert-elle les scènes ou les écrase-t-elle ?\n・A-t-elle une identité propre ?\n・L'écouterais-tu seule, hors du film ?") },
+  { key:'ressenti', label:t('Ressenti global'),
+    def:t('Ton impact émotionnel et ta satisfaction globale, indépendamment des 6 critères techniques.'),
+    anchors:t("0 → ennui, indifférence, déception\n0.5 → sympathique, tu ne regrettes pas mais ça ne marque pas\n1 → marquant, tu y repenses, ça t'a transporté"),
+    help:t('・As-tu ressenti quelque chose de fort ?\n・Le film a-t-il tenu ses promesses par rapport à tes attentes ?\n・Y repenses-tu depuis ?\n・Le recommanderais-tu spontanément ?') },
 ];
 
 // Affiche manquante (v2.0.14) — SVG dessiné à la main plutôt qu'un emoji
@@ -46,9 +46,9 @@ const FILM_PLACEHOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="curre
 // retours côté admin (js/admin.js) : un seul endroit si une catégorie
 // doit un jour être ajoutée/renommée.
 const FEEDBACK_CATEGORIES = [
-  { key:'bug', label:'Bug' },
-  { key:'idee', label:'Idée' },
-  { key:'autre', label:'Autre' }
+  { key:'bug', label:t('Bug') },
+  { key:'idee', label:t('Idée') },
+  { key:'autre', label:t('Autre') }
 ];
 const TV_PLACEHOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>';
 // Pictos au trait de l'interface (audit D6 : un seul jeu d'icônes, même
@@ -92,17 +92,18 @@ const PERSON_PLACEHOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="cur
 // le libellé traduit — un seul endroit à mettre à jour si TMDB en ajoute
 // un jour un nouveau.
 const GENRE_MAP = {
-  28: 'Action', 12: 'Aventure', 16: 'Animation', 35: 'Comédie', 80: 'Crime',
-  99: 'Documentaire', 18: 'Drame', 10751: 'Familial', 14: 'Fantastique',
-  36: 'Histoire', 27: 'Horreur', 10402: 'Musique', 9648: 'Mystère',
-  10749: 'Romance', 878: 'Science-fiction', 10770: 'Téléfilm', 53: 'Thriller',
-  10752: 'Guerre', 37: 'Western'
+  28: t('Action'), 12: t('Aventure'), 16: t('Animation'), 35: t('Comédie'), 80: t('Crime'),
+  99: t('Documentaire'), 18: t('Drame'), 10751: t('Familial'), 14: t('Fantastique'),
+  36: t('Histoire'), 27: t('Horreur'), 10402: t('Musique'), 9648: t('Mystère'),
+  10749: t('Romance'), 878: t('Science-fiction'), 10770: t('Téléfilm'), 53: t('Thriller'),
+  10752: t('Guerre'), 37: t('Western')
 };
 
 // Films importés depuis l'Excel d'origine.
 // Ordre des valeurs c[] dans l'ancien référentiel :
 // [impression, scenario, realisation, jeu, image, son, musique]
 // -> remappé au chargement vers les nouvelles clés (voir OLD_ORDER_TO_NEW_KEY dans app.js)
+// i18n-ignore-start : titres de films, des données, jamais traduits.
 const SEED = [
 {t:'Paprika',c:[1,1,1,1,1,1,1],f:true},
 {t:'Miss détective',c:[1,0.6,0.4,1,0.5,0.7,0.5],f:true},
@@ -138,3 +139,4 @@ const SEED = [
 {t:'Nobody',c:[0.8,0.75,0.65,0.85,0.65,0.65,0.9],f:true},
 {t:'Superman (2025)',c:[0.7,0.65,0.7,0.65,0.8,0.6,0.7],f:false}
 ];
+// i18n-ignore-end

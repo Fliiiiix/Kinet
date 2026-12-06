@@ -328,14 +328,14 @@ function watchRegionName(code){
 // (au, aux, en : la bonne préposition dépend du pays).
 function watchRegionPhrase(){
   const code = getWatchRegion();
-  return code === 'FR' ? 'en France' : `dans ce pays (${watchRegionName(code)})`;
+  return code === 'FR' ? t('en France') : t('dans ce pays ({name})', { name: watchRegionName(code) });
 }
 
 // Le seul rappel du pays hors Paramètres, et seulement hors de France : le
 // petit lien « Données JustWatch » sous « Où regarder ».
 function watchProvidersCreditLabel(){
   const code = getWatchRegion();
-  return code === 'FR' ? 'Données JustWatch' : `Données JustWatch · ${watchRegionName(code)}`;
+  return code === 'FR' ? t('Données JustWatch') : t('Données JustWatch · {name}', { name: watchRegionName(code) });
 }
 
 function watchProvidersCacheMap(){

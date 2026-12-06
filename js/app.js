@@ -83,7 +83,7 @@ async function loadFilms(){
     .eq('user_id', currentUser.id)
     .order('added', { ascending: false });
   if(error){
-    showToast('Erreur de chargement, réessaie');
+    showToast(t('Erreur de chargement, réessaie'));
     console.error(error);
     films = [];
     return;
@@ -104,9 +104,9 @@ function showToast(msg){
 // récent, titre, par critère), afficher (tous, favoris, sans note, revus),
 // genres (plusieurs à la fois) et décennie. Les filtres actifs restent
 // visibles sous la recherche, avec une croix (renderActiveFilters()).
-const CAT_SORTS = [['note', 'Note'], ['recent', 'Ajout récent'], ['title', 'Titre'], ['crit', 'Par critère']];
-const CAT_SHOWS = [['all', 'Tous'], ['fav', 'Favoris'], ['unrated', 'Sans note'], ['rewatch', 'Revus']];
-const CRIT_SHORT = { jeu: 'Jeu', esthetique: 'Esthétique', ressenti: 'Ressenti' };
+const CAT_SORTS = [['note', t('Note', null, 'tri')], ['recent', t('Ajout récent')], ['title', t('Titre')], ['crit', t('Par critère')]];
+const CAT_SHOWS = [['all', t('Tous')], ['fav', t('Favoris')], ['unrated', t('Sans note')], ['rewatch', t('Revus')]];
+const CRIT_SHORT = { jeu: t('Jeu'), esthetique: t('Esthétique'), ressenti: t('Ressenti') };
 let catFilter = { sort: 'note', crit: 'scenario', show: 'all', genres: [], decade: null };
 
 function critShortLabel(key){
@@ -145,13 +145,13 @@ function renderFilterChips(){
   const decades = Array.from(new Set(films.map(filmDecade).filter(d => d !== null))).sort((a, b) => b - a);
   const shows = CAT_SHOWS.filter(([k]) => k === 'all' || counts[k] > 0 || catFilter.show === k);
   wrap.innerHTML = `
-    <div class="filter-label">Trier</div>
+    <div class="filter-label">${t('Trier')}</div>
     <div class="filter-row">${CAT_SORTS.map(([k, l]) => chip(catFilter.sort === k, 'sort:' + k, l)).join('')}</div>
     ${catFilter.sort === 'crit' ? `<div class="filter-row">${CRITERIA.map(c => chip(catFilter.crit === c.key, 'crit:' + c.key, critShortLabel(c.key))).join('')}</div>` : ''}
-    <div class="filter-label">Afficher</div>
+    <div class="filter-label">${t('Afficher')}</div>
     <div class="filter-row">${shows.map(([k, l]) => chip(catFilter.show === k, 'show:' + k, l, k === 'all' ? null : counts[k])).join('')}</div>
-    ${genreList.length ? `<div class="filter-label">Genre</div><div class="filter-row">${genreList.map(id => chip(catFilter.genres.includes(id), 'genre:' + id, GENRE_MAP[id])).join('')}</div>` : ''}
-    ${decades.length ? `<div class="filter-label">Décennie</div><div class="filter-row">${decades.map(d => chip(catFilter.decade === d, 'decade:' + d, decadeLabel(d))).join('')}</div>` : ''}`;
+    ${genreList.length ? `<div class="filter-label">${t('Genre')}</div><div class="filter-row">${genreList.map(id => chip(catFilter.genres.includes(id), 'genre:' + id, GENRE_MAP[id])).join('')}</div>` : ''}
+    ${decades.length ? `<div class="filter-label">${t('Décennie')}</div><div class="filter-row">${decades.map(d => chip(catFilter.decade === d, 'decade:' + d, decadeLabel(d))).join('')}</div>` : ''}`;
 }
 
 // Gardé sous ce nom : appelé après chaque changement du catalogue (ajout,
@@ -191,13 +191,13 @@ function renderActiveFilters(){
   const el = document.getElementById('activeFilters');
   if(!el) return;
   const items = [];
-  if(catFilter.sort !== 'note') items.push([catFilter.sort === 'crit' ? `Trié par ${critShortLabel(catFilter.crit)}` : CAT_SORTS.find(s => s[0] === catFilter.sort)[1], 'sort:note']);
+  if(catFilter.sort !== 'note') items.push([catFilter.sort === 'crit' ? t('Trié par {label}', { label: critShortLabel(catFilter.crit) }) : CAT_SORTS.find(s => s[0] === catFilter.sort)[1], 'sort:note']);
   if(catFilter.show !== 'all') items.push([CAT_SHOWS.find(s => s[0] === catFilter.show)[1], 'show:all']);
   catFilter.genres.forEach(id => items.push([GENRE_MAP[id] || '', 'genre:' + id]));
   if(catFilter.decade !== null) items.push([decadeLabel(catFilter.decade), 'decade:' + catFilter.decade]);
   el.hidden = items.length === 0;
-  el.innerHTML = items.map(([l, a]) => `<button type="button" class="filter-chip is-on" data-filter="${a}" aria-label="Retirer le filtre ${escapeHtml(l)}">${escapeHtml(l)} <span aria-hidden="true">×</span></button>`).join('')
-    + (items.length ? `<button type="button" class="filter-clear" data-filter="clear">Tout effacer</button>` : '');
+  el.innerHTML = items.map(([l, a]) => `<button type="button" class="filter-chip is-on" data-filter="${a}" aria-label="${t('Retirer le filtre {name}', { name: escapeHtml(l) })}">${escapeHtml(l)} <span aria-hidden="true">×</span></button>`).join('')
+    + (items.length ? `<button type="button" class="filter-clear" data-filter="clear">${t('Tout effacer')}</button>` : '');
 }
 
 // Sous les filtres : ce que montre le coin des affiches quand on trie par
@@ -209,11 +209,11 @@ function renderCatalogNotice(){
   if(catFilter.sort === 'crit'){
     const name = critShortLabel(catFilter.crit).toLowerCase();
     const without = films.filter(f => getDisplayNote(f) !== null && !hasCritValue(f, catFilter.crit)).length;
-    html += `<p class="catalog-hint">Trié par ${escapeHtml(name)} : le chiffre dans le coin est ta note de ${escapeHtml(name)}, sur 5.${without ? ` Les ${without} films notés sans critères sont à la fin.` : ''}</p>`;
+    html += `<p class="catalog-hint">${t('Trié par {name} : le chiffre dans le coin est ta note de {name}, sur 5.', { name: escapeHtml(name) })}${without ? ' ' + tn(without, 'Le film noté sans critères est à la fin.', 'Les {n} films notés sans critères sont à la fin.') : ''}</p>`;
   }
   if(catFilter.show === 'unrated'){
     const n = films.filter(f => getDisplayNote(f) === null).length;
-    if(n > 0) html += `<div class="catalog-strip"><span><b>${n} film${n > 1 ? 's' : ''}</b> vu${n > 1 ? 's' : ''} mais pas encore noté${n > 1 ? 's' : ''}.</span><button type="button" class="catalog-strip-btn" id="rateFirstUnratedBtn">Noter le premier ›</button></div>`;
+    if(n > 0) html += `<div class="catalog-strip"><span><b>${tn(n, '{n} film', '{n} films')}</b> ${tn(n, 'vu mais pas encore noté.', 'vus mais pas encore notés.')}</span><button type="button" class="catalog-strip-btn" id="rateFirstUnratedBtn">${t('Noter le premier ›')}</button></div>`;
   }
   el.innerHTML = html;
   el.hidden = !html;
@@ -243,7 +243,7 @@ async function toggleFilmFavorite(f){
   const newFav = !f.fav;
   const { error } = await supabaseClient.from('films').update({ fav: newFav }).eq('id', f.id).eq('user_id', currentUser.id);
   if(error){
-    showToast('Erreur de sauvegarde, réessaie');
+    showToast(t('Erreur de sauvegarde, réessaie'));
     console.error(error);
     return false;
   }
@@ -325,13 +325,13 @@ function render(){
     ? `${filtered.length} sur ${films.length}`
     : `${filtered.length} film${filtered.length>1?'s':''}`;
   const applyBtn = document.getElementById('applyFiltersBtn');
-  if(applyBtn) applyBtn.textContent = isFiltered ? `Voir ${filtered.length} film${filtered.length > 1 ? 's' : ''}` : 'Voir les films';
+  if(applyBtn) applyBtn.textContent = isFiltered ? tn(filtered.length, 'Voir {n} film', 'Voir {n} films') : t('Voir les films');
 
   if(filtered.length === 0){
     list.innerHTML = `<div class="empty-state">${films.length === 0
-      ? 'Aucun film pour l\'instant. Tape un titre dans la recherche pour ajouter ton premier film.'
-      : search ? `Aucun de tes films ne correspond à « ${escapeHtml(search)} ». Choisis-le dans la liste sous la recherche pour l'ajouter.`
-      : 'Aucun film ne correspond à ces filtres.'}</div>`;
+      ? t("Aucun film pour l'instant. Tape un titre dans la recherche pour ajouter ton premier film.")
+      : search ? t("Aucun de tes films ne correspond à « {search} ». Choisis-le dans la liste sous la recherche pour l'ajouter.", { search: escapeHtml(search) })
+      : t('Aucun film ne correspond à ces filtres.')}</div>`;
     renderLoadMore(false);
     return;
   }
@@ -359,7 +359,7 @@ function render(){
       dividerDone = true;
       const sep = document.createElement('div');
       sep.className = 'film-divider';
-      sep.textContent = 'Notés sans critères, puis sans note';
+      sep.textContent = t('Notés sans critères, puis sans note');
       list.appendChild(sep);
     }
     const note = getDisplayNote(f);
@@ -374,23 +374,23 @@ function render(){
     const genres = (f.genreIds || []).map(id => GENRE_MAP[id]).filter(Boolean).slice(0, 2).join(', ');
     // Sous l'affiche : l'année (et « sans note »). En liste : l'année, les
     // genres et les revisionnages (audit des six écrans, C6 et C7).
-    const subGrid = [f.releaseYear, note === null ? 'sans note' : ''].filter(Boolean).join(' · ');
+    const subGrid = [f.releaseYear, note === null ? t('sans note') : ''].filter(Boolean).join(' · ');
     const subList = [f.releaseYear, genres, rewatches > 1 ? `revu ${rewatches} fois` : ''].filter(Boolean).join(' · ');
     row.innerHTML = `
-      ${bulkSelectMode ? `<input type="checkbox" class="bulk-select-checkbox" data-id="${f.id}" aria-label="Sélectionner ${escapeHtml(f.title)}" ${selectedFilmIds.has(f.id) ? 'checked' : ''}>` : ''}
+      ${bulkSelectMode ? `<input type="checkbox" class="bulk-select-checkbox" data-id="${f.id}" aria-label="${t('Sélectionner {title}', { title: escapeHtml(f.title) })}" ${selectedFilmIds.has(f.id) ? 'checked' : ''}>` : ''}
       <div class="film-poster-box">
         ${f.posterUrl
           ? `<img class="film-poster" src="${escapeHtml(f.posterUrl)}" alt="" loading="lazy">`
           : `<div class="film-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
-        ${happening ? `<button class="happening-badge" type="button" title="Un petit quelque chose à découvrir..." aria-label="Un petit quelque chose à découvrir...">${happening.icon}</button>` : ''}
+        ${happening ? `<button class="happening-badge" type="button" title="${t('Un petit quelque chose à découvrir...')}" aria-label="${t('Un petit quelque chose à découvrir...')}">${happening.icon}</button>` : ''}
       </div>
       <div class="film-main">
         <div class="film-title">${escapeHtml(f.title)}</div>
         <div class="film-sub film-sub-grid">${escapeHtml(subGrid)}</div>
         <div class="film-sub film-sub-list">${escapeHtml(subList)}</div>
       </div>
-      <button class="star-btn ${f.fav ? 'active' : ''}" data-id="${f.id}" type="button" title="Favori" aria-label="${f.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}" aria-pressed="${f.fav}">${uiIcon('star', f.fav)}</button>
-      ${note === null ? `<button class="row-rate-link" type="button">Noter</button>` : ''}
+      <button class="star-btn ${f.fav ? 'active' : ''}" data-id="${f.id}" type="button" title="${t('Favori')}" aria-label="${f.fav ? t('Retirer des favoris') : t('Ajouter aux favoris')}" aria-pressed="${f.fav}">${uiIcon('star', f.fav)}</button>
+      ${note === null ? `<button class="row-rate-link" type="button">${t('Noter')}</button>` : ''}
       <div class="counter ${noteColorClass(cornerValue)}">${cornerText}</div>
     `;
     makeRowClickable(row, (e) => {
@@ -463,7 +463,7 @@ function renderLoadMore(hasMore){
     el.innerHTML = '';
     return;
   }
-  el.innerHTML = `<button class="load-more-btn" id="loadMoreBtn" type="button">Afficher plus</button>`;
+  el.innerHTML = `<button class="load-more-btn" id="loadMoreBtn" type="button">${t('Afficher plus')}</button>`;
   const btn = document.getElementById('loadMoreBtn');
   btn.addEventListener('click', loadNextFilmChunk);
   if(typeof IntersectionObserver === 'function'){
@@ -510,7 +510,7 @@ function renderBulkActionsBar(){
   }
   bar.hidden = false;
   const n = selectedFilmIds.size;
-  document.getElementById('bulkActionsCount').textContent = `${n} film${n > 1 ? 's' : ''} sélectionné${n > 1 ? 's' : ''}`;
+  document.getElementById('bulkActionsCount').textContent = tn(n, '{n} film sélectionné', '{n} films sélectionnés');
 }
 
 async function handleBulkFavorite(fav){
@@ -518,12 +518,12 @@ async function handleBulkFavorite(fav){
   const ids = Array.from(selectedFilmIds);
   const { error } = await supabaseClient.from('films').update({ fav }).in('id', ids).eq('user_id', currentUser.id);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   films.forEach(f => { if(selectedFilmIds.has(f.id)) f.fav = fav; });
-  showToast(fav ? 'Ajoutés aux favoris' : 'Retirés des favoris');
+  showToast(fav ? t('Ajoutés aux favoris') : t('Retirés des favoris'));
   render();
 }
 
@@ -535,11 +535,11 @@ async function handleBulkFavorite(fav){
 async function handleBulkDelete(){
   if(selectedFilmIds.size === 0) return;
   const n = selectedFilmIds.size;
-  if(!confirm(`Supprimer définitivement ${n} film${n > 1 ? 's' : ''} et leur historique de visionnages ?`)) return;
+  if(!confirm(tn(n, 'Supprimer définitivement {n} film et son historique de visionnages ?', 'Supprimer définitivement {n} films et leur historique de visionnages ?'))) return;
   const ids = Array.from(selectedFilmIds);
   const { error } = await supabaseClient.from('films').delete().in('id', ids).eq('user_id', currentUser.id);
   if(error){
-    showToast('Erreur de suppression, réessaie');
+    showToast(t('Erreur de suppression, réessaie'));
     console.error(error);
     return;
   }
@@ -549,7 +549,7 @@ async function handleBulkDelete(){
   buildGenreFilterOptions(); // les genres supprimés peuvent ne plus être représentés au catalogue
   render();
   playDeleteTone();
-  showToast('Films supprimés');
+  showToast(t('Films supprimés'));
 }
 
 // Déclenche le téléchargement d'un export JSON (même format que
@@ -578,7 +578,7 @@ function downloadFilmsJson(filmsToExport, filenameSuffix){
 function handleBulkExport(){
   if(selectedFilmIds.size === 0) return;
   downloadFilmsJson(films.filter(f => selectedFilmIds.has(f.id)), '-selection');
-  showToast('Sélection exportée');
+  showToast(t('Sélection exportée'));
 }
 
 document.getElementById('bulkSelectBtn').addEventListener('click', toggleBulkSelectMode);
@@ -646,13 +646,13 @@ function buildCriteriaInputs(critObj){
              précision) — voir js/ui.js pour le réglage à la molette,
              complémentaire, et la note en tête de fichier sur .crit-val
              (css/style.css) pour la spécificité CSS. -->
-        <input type="number" class="crit-val" id="val-${c.key}" data-key="${c.key}" min="0" max="${CRIT_DISPLAY_SCALE}" step="0.25" lang="en" value="${critToDisplay(val)}" inputmode="decimal" aria-label="${escapeHtml(c.label)}, sur 5">
+        <input type="number" class="crit-val" id="val-${c.key}" data-key="${c.key}" min="0" max="${CRIT_DISPLAY_SCALE}" step="0.25" lang="en" value="${critToDisplay(val)}" inputmode="decimal" aria-label="${t('{label}, sur 5', { label: escapeHtml(c.label) })}">
       </div>
       <div class="crit-def">${escapeHtml(c.def)}</div>
       <div class="crit-slider-row">
         <input type="range" min="0" max="1" step="0.05" value="${val}" id="slider-${c.key}" data-key="${c.key}">
       </div>
-      <button class="crit-help-toggle" data-key="${c.key}">Repères de notation & questions</button>
+      <button class="crit-help-toggle" data-key="${c.key}">${t('Repères de notation & questions')}</button>
       <div class="crit-help" id="help-${c.key}"><div class="crit-anchors">${escapeHtml(c.anchors)}</div><div class="crit-questions">${escapeHtml(c.help)}</div></div>
     `;
     wrap.appendChild(block);
@@ -720,7 +720,7 @@ function updateLiveScore(){
   }else{
     note = computeNote(readCriteriaFromForm());
   }
-  const label = isManualMode() ? 'Note manuelle' : 'Note calculée';
+  const label = isManualMode() ? t('Note manuelle') : t('Note calculée');
   const display = (note !== null && !isNaN(note)) ? note.toFixed(1) : '—';
   document.getElementById('liveScoreLabel').textContent = label;
   document.getElementById('liveScore').textContent = display;
@@ -732,8 +732,8 @@ function updateLiveScore(){
   hero.className = 'counter crit-dial-hero-counter ' + (critPristine && !isManualMode() ? '' : noteColorClass(note));
   document.getElementById('critDialHeroLabel').textContent = label;
   document.getElementById('critDialHeroHint').textContent = isManualMode()
-    ? 'Glisse le curseur ci-dessous, elle bouge en direct.'
-    : 'Ajuste les critères ci-dessous, elle bouge en direct.';
+    ? t('Glisse le curseur ci-dessous, elle bouge en direct.')
+    : t('Ajuste les critères ci-dessous, elle bouge en direct.');
 }
 
 // prefillTmdb (v2.1) : lancer une nouvelle fiche déjà pré-remplie depuis un
@@ -837,7 +837,7 @@ async function handleSave(){
   const continueQueue = unratedQueueActive;
   const title = document.getElementById('titleInput').value.trim();
   if(!title){
-    showToast('Ajoute un titre avant d\'enregistrer');
+    showToast(t("Ajoute un titre avant d'enregistrer"));
     return;
   }
   // Même film TMDB déjà dans le catalogue (audit général du 16/10, B4) :
@@ -846,7 +846,7 @@ async function handleSave(){
     const dup = films.find(f => f.tmdbId === tmdbSelected.tmdb_id);
     if(dup){
       const n = getDisplayNote(dup);
-      if(!confirm(`« ${dup.title} » est déjà dans ton catalogue${n !== null ? ` (ta note : ${n.toFixed(1)})` : ''}. Remplacer sa note par celle-ci ?`)) return;
+      if(!confirm(n !== null ? t('« {title} » est déjà dans ton catalogue (ta note : {n}). Remplacer sa note par celle-ci ?', { title: dup.title, n: n.toFixed(1) }) : t('« {title} » est déjà dans ton catalogue. Remplacer sa note par celle-ci ?', { title: dup.title }))) return;
       editingId = dup.id;
     }
   }
@@ -873,7 +873,7 @@ async function handleSave(){
       .eq('id', editingId)
       .eq('user_id', currentUser.id);
     if(error){
-      showToast('Erreur de sauvegarde, réessaie');
+      showToast(t('Erreur de sauvegarde, réessaie'));
       console.error(error);
       return;
     }
@@ -899,7 +899,7 @@ async function handleSave(){
       .select()
       .single();
     if(error){
-      showToast('Erreur de sauvegarde, réessaie');
+      showToast(t('Erreur de sauvegarde, réessaie'));
       console.error(error);
       return;
     }
@@ -939,13 +939,13 @@ async function handleSave(){
   playRatingTone(filmEnregistre ? getDisplayNote(filmEnregistre) : 0);
   // 5/5 tout juste (arrondi d'affichage compris) : petite célébration.
   if(filmEnregistre && getDisplayNote(filmEnregistre) >= 4.995) celebrateConfetti();
-  showToast(leftWatchlist ? 'Film enregistré et retiré d\'À voir' : 'Film enregistré');
+  showToast(leftWatchlist ? t("Film enregistré et retiré d'À voir") : t('Film enregistré'));
   // « Noter le premier » (filtre Sans note) : on enchaîne sur le suivant.
   if(continueQueue){
     const nextFilm = nextUnratedFilm(pulseId);
     if(nextFilm){
       setTimeout(() => { openModal(nextFilm.id); unratedQueueActive = true; }, 380);
-      showToast(`Film enregistré. Au suivant : ${nextFilm.title}`);
+      showToast(t('Film enregistré. Au suivant : {title}', { title: nextFilm.title }));
     }
   }
 }
@@ -955,10 +955,10 @@ async function handleDelete(){
   // Audit confirmations : c'était la seule action destructrice de tout le
   // site sans aucune confirmation, alors qu'elle supprime un film noté ET
   // tout son historique de visionnages en un clic sur un bouton "danger".
-  if(!confirm('Supprimer définitivement ce film et tout son historique de visionnages ?')) return;
+  if(!confirm(t('Supprimer définitivement ce film et tout son historique de visionnages ?'))) return;
   const { error } = await supabaseClient.from('films').delete().eq('id', editingId).eq('user_id', currentUser.id);
   if(error){
-    showToast('Erreur de suppression, réessaie');
+    showToast(t('Erreur de suppression, réessaie'));
     console.error(error);
     return;
   }
@@ -968,7 +968,7 @@ async function handleDelete(){
   buildGenreFilterOptions(); // le genre supprimé peut ne plus être représenté au catalogue
   render();
   playDeleteTone();
-  showToast('Film supprimé');
+  showToast(t('Film supprimé'));
 }
 
 // --- Export / Import JSON ---
@@ -977,7 +977,7 @@ function exportFilms(){
   // Corps factorisé dans downloadFilmsJson() (plus haut) — partagé avec
   // l'export d'une sélection (actions groupées, retour utilisateur).
   downloadFilmsJson(films, '');
-  showToast('Export téléchargé');
+  showToast(t('Export téléchargé'));
 }
 
 function isValidImportedFilm(f){
@@ -997,28 +997,28 @@ function importFilms(file){
 
     const importedFilms = Array.isArray(data) ? data : data.films;
     if(!Array.isArray(importedFilms) || !importedFilms.every(isValidImportedFilm)){
-      showToast('Format inattendu, import annulé');
+      showToast(t('Format inattendu, import annulé'));
       return;
     }
 
     // Sauvegarde proposée (jamais automatique) : avant un import qui peut
     // remplacer le catalogue, on propose de télécharger l'état actuel d'abord.
-    if(films.length > 0 && confirm(`Télécharger d'abord une sauvegarde de ton catalogue actuel (${films.length} film(s)) ?`)){
+    if(films.length > 0 && confirm(tn(films.length, "Télécharger d'abord une sauvegarde de ton catalogue actuel ({n} film) ?", "Télécharger d'abord une sauvegarde de ton catalogue actuel ({n} films) ?"))){
       exportFilms();
     }
 
     const replace = confirm(
-      `${importedFilms.length} film(s) trouvé(s) dans le fichier.\n\n` +
-      `OK → remplace le catalogue actuel\n` +
-      `Annuler → ajoute ces films aux films existants`
+      tn(importedFilms.length, '{n} film trouvé dans le fichier.', '{n} films trouvés dans le fichier.') + '\n\n' +
+      t('OK → remplace le catalogue actuel') + '\n' +
+      t('Annuler → ajoute ces films aux films existants')
     );
 
-    showToast('Import en cours…');
+    showToast(t('Import en cours…'));
 
     if(replace){
       const { error: delError } = await supabaseClient.from('films').delete().eq('user_id', currentUser.id);
       if(delError){
-        showToast('Erreur pendant le remplacement, réessaie');
+        showToast(t('Erreur pendant le remplacement, réessaie'));
         console.error(delError);
         return;
       }
@@ -1043,7 +1043,7 @@ function importFilms(file){
 
     const { data: inserted, error: insError } = await supabaseClient.from('films').insert(rows).select();
     if(insError){
-      showToast('Erreur pendant l\'import, réessaie');
+      showToast(t("Erreur pendant l'import, réessaie"));
       console.error(insError);
       return;
     }
@@ -1053,9 +1053,9 @@ function importFilms(file){
     await Promise.all(inserted.map(row => addViewing(row.id, row.added)));
     buildGenreFilterOptions();
     render();
-    showToast(replace ? 'Catalogue remplacé' : 'Films ajoutés');
+    showToast(replace ? t('Catalogue remplacé') : t('Films ajoutés'));
   };
-  reader.onerror = () => showToast('Impossible de lire le fichier');
+  reader.onerror = () => showToast(t('Impossible de lire le fichier'));
   reader.readAsText(file);
 }
 
@@ -1100,7 +1100,7 @@ function latestWatchedDateFor(filmId, fallbackAddedMs){
 
 function exportFilmsToLetterboxd(){
   if(films.length === 0){
-    showToast('Aucun film à exporter');
+    showToast(t('Aucun film à exporter'));
     return;
   }
   const header = ['Title', 'Year', 'tmdbID', 'WatchedDate', 'Rating', 'Review'];
@@ -1127,7 +1127,7 @@ function exportFilmsToLetterboxd(){
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  showToast('CSV téléchargé, à importer sur letterboxd.com/import');
+  showToast(t('CSV téléchargé, à importer sur letterboxd.com/import'));
 }
 
 document.getElementById('exportLetterboxdBtn').addEventListener('click', exportFilmsToLetterboxd);

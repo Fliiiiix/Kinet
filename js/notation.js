@@ -101,7 +101,7 @@ function ntGo(screen, step){
 
 function ntHeaderHtml(){
   const film = editingId ? films.find(f => f.id === editingId) : null;
-  const title = film ? film.title : (tmdbSelected ? tmdbSelected.title : 'Noter un film');
+  const title = film ? film.title : (tmdbSelected ? tmdbSelected.title : t('Noter un film'));
   const year = film ? film.releaseYear : (tmdbSelected ? tmdbSelected.release_year : null);
   document.getElementById('ntTitle').textContent = title;
   const genres = ((film && film.genreIds) || (tmdbSelected && tmdbSelected.genre_ids) || []).map(id => GENRE_MAP[id]).filter(Boolean).slice(0, 2).join(', ');
@@ -117,13 +117,13 @@ function ntStepHtml(){
     <div class="nt-steps" aria-hidden="true">${CRITERIA.map((x, i) => `<i class="${i <= ntStep ? 'on' : ''}"></i>`).join('')}</div>
     <div class="nt-step">
       <div class="nt-step-top">
-        <span class="nt-step-count">Critère ${ntStep + 1} sur ${CRITERIA.length}</span>
-        <button type="button" class="ff-link" data-nt-direct>Note directe</button>
+        <span class="nt-step-count">${t('Critère {n} sur {total}', { n: ntStep + 1, total: CRITERIA.length })}</span>
+        <button type="button" class="ff-link" data-nt-direct>${t('Note directe')}</button>
       </div>
       <h3 class="nt-step-label">${escapeHtml(c.label)}</h3>
       <p class="nt-step-def">${escapeHtml(c.def)}</p>
       <div class="nt-step-val num ${neutral ? '' : noteColorClass(v * CRIT_DISPLAY_SCALE)}" id="ntStepVal">${critLabel(v)}</div>
-      <input type="range" class="nt-range nt-range-big${neutral ? ' is-unset' : ''}" min="0" max="1" step="0.1" value="${v}" data-nt-crit="${c.key}" aria-label="${escapeHtml(c.label)}, sur 5">
+      <input type="range" class="nt-range nt-range-big${neutral ? ' is-unset' : ''}" min="0" max="1" step="0.1" value="${v}" data-nt-crit="${c.key}" aria-label="${t('{label}, sur 5', { label: escapeHtml(c.label) })}">
       <div class="nt-anchors">
         <div><b>0</b>${escapeHtml(anchors[0] || '')}</div>
         <div><b>2.5</b>${escapeHtml(anchors[1] || '')}</div>
@@ -137,13 +137,13 @@ function ntSummaryHtml(){
   return `
     <div class="nt-score">
       <span class="counter nt-ring ${note === null ? '' : noteColorClass(note)}" id="ntRing">${note === null ? '—' : note.toFixed(1)}</span>
-      <div><b>Ta note</b><small>${note === null ? 'Règle au moins un critère' : 'calculée sur tes 7 critères'}</small></div>
+      <div><b>${t('Ta note')}</b><small>${note === null ? t('Règle au moins un critère') : t('calculée sur tes 7 critères')}</small></div>
     </div>
     <div class="nt-sum">${CRITERIA.map((c, i) => {
       const v = ntCritValue(c.key);
       return `<button type="button" class="nt-sumrow" data-nt-goto="${i}"><span>${escapeHtml(critShortLabel(c.key))}</span><i><b style="width:${critPristine ? 0 : Math.round(v * 100)}%"></b></i><span class="num">${critPristine ? '—' : critLabel(v)}</span></button>`;
     }).join('')}</div>
-    <p class="nt-hint">Touche un critère pour y revenir. <button type="button" class="ff-link" data-nt-direct>Note directe</button></p>`;
+    <p class="nt-hint">${t('Touche un critère pour y revenir.')} <button type="button" class="ff-link" data-nt-direct>${t('Note directe')}</button></p>`;
 }
 
 function ntDirectHtml(){
@@ -152,14 +152,14 @@ function ntDirectHtml(){
   const unset = !ntDirectTouched && !(film && film.manualNote != null);
   const hasCrit = ntFilmHasCrit(film) || !critPristine;
   return `
-    <h3 class="nt-direct-title">Note directe</h3>
+    <h3 class="nt-direct-title">${t('Note directe')}</h3>
     <div class="nt-direct">
       <div class="nt-direct-val num ${unset ? '' : noteColorClass(v)}" id="ntDirectVal">${unset ? '—' : v.toFixed(1)}</div>
-      <input type="range" class="nt-range nt-range-big${unset ? ' is-unset' : ''}" min="0.5" max="5" step="0.5" value="${v}" data-nt-direct-range aria-label="Note directe">
+      <input type="range" class="nt-range nt-range-big${unset ? ' is-unset' : ''}" min="0.5" max="5" step="0.5" value="${v}" data-nt-direct-range aria-label="${t('Note directe')}">
       <div class="nt-scale"><span>0.5</span><span>2.5</span><span>5</span></div>
-      <p class="nt-hint">${hasCrit ? 'Sans passer par les critères. Ta grille reste enregistrée, mais c’est cette note qui compte.' : 'Sans passer par les critères.'}</p>
+      <p class="nt-hint">${hasCrit ? t('Sans passer par les critères. Ta grille reste enregistrée, mais c’est cette note qui compte.') : t('Sans passer par les critères.')}</p>
     </div>
-    <button type="button" class="ff-link" data-nt-crit-mode>Noter par critères</button>`;
+    <button type="button" class="ff-link" data-nt-crit-mode>${t('Noter par critères')}</button>`;
 }
 
 // Ligne des visionnages : « Vu une fois, le 21 août 2026 · Changer la date ·
@@ -167,15 +167,15 @@ function ntDirectHtml(){
 function ntSeenLineHtml(){
   if(!editingId){
     const d = ntFirstViewDate && ntFirstViewDate !== ntTodayIso()
-      ? `Vu le ${new Date(ntFirstViewDate + 'T12:00:00').toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}`
-      : 'Vu aujourd’hui';
-    return `<span>${d}</span><button type="button" class="ff-link nt-link-quiet" data-nt-date>Changer la date</button>`;
+      ? t('Vu le {date}', { date: new Date(ntFirstViewDate + 'T12:00:00').toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) })
+      : t('Vu aujourd’hui');
+    return `<span>${d}</span><button type="button" class="ff-link nt-link-quiet" data-nt-date>${t('Changer la date')}</button>`;
   }
   const items = typeof viewingsForFilm === 'function' ? viewingsForFilm(editingId) : [];
   const last = items[items.length - 1];
   const fmt = (ts) => new Date(ts).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
-  const text = !items.length ? 'Pas encore de visionnage' : items.length === 1 ? `Vu une fois, le ${fmt(last.watchedAt)}` : `Vu ${items.length} fois, la dernière le ${fmt(last.watchedAt)}`;
-  return `<span>${text}</span>${last ? '<button type="button" class="ff-link nt-link-quiet" data-nt-date>Changer la date</button>' : ''}<button type="button" class="ff-link" data-nt-rewatch>+ Je l'ai revu</button>${items.length > 1 ? `<button type="button" class="ff-link nt-link-quiet" data-nt-all>Les ${items.length} visionnages</button>` : ''}`;
+  const text = !items.length ? t('Pas encore de visionnage') : items.length === 1 ? t('Vu une fois, le {date}', { date: fmt(last.watchedAt) }) : t('Vu {n} fois, la dernière le {date}', { n: items.length, date: fmt(last.watchedAt) });
+  return `<span>${text}</span>${last ? `<button type="button" class="ff-link nt-link-quiet" data-nt-date>${t('Changer la date')}</button>` : ''}<button type="button" class="ff-link" data-nt-rewatch>${t("+ Je l'ai revu")}</button>${items.length > 1 ? `<button type="button" class="ff-link nt-link-quiet" data-nt-all>${t('Les {n} visionnages', { n: items.length })}</button>` : ''}`;
 }
 
 function ntRender(){
@@ -195,15 +195,15 @@ function ntRender(){
   show('saveBtn', ntScreen === 'summary' || ntScreen === 'direct');
   show('cancelBtn', !inStep);
   const next = document.getElementById('ntNextBtn');
-  if(next) next.textContent = ntStep === CRITERIA.length - 1 ? 'Voir le résumé' : 'Suivant';
+  if(next) next.textContent = ntStep === CRITERIA.length - 1 ? t('Voir le résumé') : t('Suivant');
   show('ntChangeFilmBtn', isNew && ntScreen !== 'pick');
 }
 
 // Peut-on enregistrer ? (appelée en tête de handleSave())
 function ntCanSave(){
-  if(ntScreen === 'pick'){ showToast('Choisis d’abord un film'); return false; }
-  if(ntScreen === 'summary' && critPristine){ showToast('Règle au moins un critère, ou passe en note directe'); return false; }
-  if(ntScreen === 'direct' && !ntDirectTouched && !editingId){ showToast('Choisis une note'); return false; }
+  if(ntScreen === 'pick'){ showToast(t('Choisis d’abord un film')); return false; }
+  if(ntScreen === 'summary' && critPristine){ showToast(t('Règle au moins un critère, ou passe en note directe')); return false; }
+  if(ntScreen === 'direct' && !ntDirectTouched && !editingId){ showToast(t('Choisis une note')); return false; }
   return true;
 }
 // Date du premier visionnage d'un nouveau film (« Vu le »), en millisecondes.
@@ -268,7 +268,7 @@ function ntCloseMenu(){
     }
     if(e.target.closest('[data-nt-rewatch]')){
       const v = await addViewing(editingId, Date.now());
-      if(v){ showToast('Visionnage ajouté, daté d’aujourd’hui'); renderViewingsSection(editingId); ntRender(); if(typeof render === 'function') render(); }
+      if(v){ showToast(t('Visionnage ajouté, daté d’aujourd’hui')); renderViewingsSection(editingId); ntRender(); if(typeof render === 'function') render(); }
       return;
     }
     if(e.target.closest('[data-nt-all]')){

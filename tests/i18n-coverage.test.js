@@ -16,7 +16,9 @@ const { test, run } = createSuite();
 // Zones d'index.html déjà traduites : toute la page depuis le lot 2.
 const HTML_SCOPE = '*';
 // Fichiers de js/ terminés : plus aucun français hors t().
-const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.js', 'js/share.js'];
+const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.js', 'js/share.js',
+  'js/app.js', 'js/filmDetail.js', 'js/notation.js', 'js/ui.js', 'js/globalSearch.js', 'js/data.js',
+  'js/prediction.js', 'js/activityState.js', 'js/journal.js'];
 
 const { en, conflicts } = scan.loadDictionary();
 const js = scan.allJsKeys();

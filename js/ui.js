@@ -746,7 +746,7 @@ function renderCollapsible(container, items, renderFn, opts = {}){
     btn.type = 'button';
     btn.id = btnId;
     btn.className = 'btn secondary list-toggle-btn';
-    btn.textContent = expanded ? 'Voir moins' : `Voir plus (${items.length - previewCount})`;
+    btn.textContent = expanded ? t('Voir moins') : t('Voir plus ({n})', { n: items.length - previewCount });
     btn.addEventListener('click', () => renderCollapsible(container, items, renderFn, { ...opts, expanded: !expanded }));
     container.insertAdjacentElement('afterend', btn);
   }

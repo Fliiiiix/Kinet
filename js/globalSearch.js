@@ -47,13 +47,13 @@ const SUGGEST_RECENTS_KEPT = 12; // gardés, films et séries mêlés, pour en a
 const SUGGEST_PAGES = {
   films: {
     input: 'search', panel: 'searchSuggest', own: 'film',
-    sections: [['film', 'Tes films'], ['avoir', 'À voir'], ['ami', 'Amis'], ['groupe', 'Groupes']],
-    tmdbLabel: 'À ajouter, depuis TMDB'
+    sections: [['film', t('Tes films')], ['avoir', t('À voir')], ['ami', t('Amis')], ['groupe', t('Groupes')]],
+    tmdbLabel: t('À ajouter, depuis TMDB')
   },
   series: {
     input: 'seriesTitleInput', panel: 'seriesSuggest', own: 'serie',
-    sections: [['serie', 'Tes séries'], ['ami', 'Amis'], ['groupe', 'Groupes']],
-    tmdbLabel: 'À suivre, depuis TMDB'
+    sections: [['serie', t('Tes séries')], ['ami', t('Amis')], ['groupe', t('Groupes')]],
+    tmdbLabel: t('À suivre, depuis TMDB')
   }
 };
 
@@ -108,7 +108,7 @@ function matchedSub(title, originalTitle, year, nq){
 function showProgressLabel(show){
   if(!show.numberOfEpisodes) return showStatusLabel(show.status);
   const watched = (typeof watchedEpisodeCounts !== 'undefined' && watchedEpisodeCounts[show.id]) || 0;
-  return `${watched}/${show.numberOfEpisodes} épisode${show.numberOfEpisodes > 1 ? 's' : ''} vus`;
+  return tn(show.numberOfEpisodes, '{watched}/{n} épisode vu', '{watched}/{n} épisodes vus', { watched });
 }
 
 // Tout ce qui correspond chez toi, avec sa pertinence. Un film à la fois
@@ -121,7 +121,7 @@ function collectOwnSuggestions(nq){
     const viaOriginal = f.originalTitle && suggestScore(f.originalTitle, nq) > suggestScore(f.title, nq);
     const note = getDisplayNote(f);
     items.push({ type: 'film', s, title: f.title, posterUrl: f.posterUrl,
-      sub: viaOriginal ? `${f.originalTitle}${f.releaseYear ? ` · ${f.releaseYear}` : ''}` : [f.releaseYear, note === null ? 'Pas encore noté' : ''].filter(Boolean).join(' · '),
+      sub: viaOriginal ? `${f.originalTitle}${f.releaseYear ? ` · ${f.releaseYear}` : ''}` : [f.releaseYear, note === null ? t('Pas encore noté') : ''].filter(Boolean).join(' · '),
       note, ref: { id: f.id, tmdbId: f.tmdbId || null } });
   });
   const ratedTmdb = new Set(films.map(f => f.tmdbId).filter(Boolean));
@@ -181,7 +181,7 @@ function buildSuggestions(kind, rawQuery, tmdbResults){
     if(!best || it.s > best.s || (it.s === best.s && it.type === cfg.own && best.type !== cfg.own)) best = it;
   });
   const sections = [];
-  if(best) sections.push({ label: 'Meilleur résultat', top: true, items: [best] });
+  if(best) sections.push({ label: t('Meilleur résultat'), top: true, items: [best] });
   cfg.sections.forEach(([type, label]) => {
     const items = own.filter(it => it !== best && it.type === type)
       .sort((a, b) => b.s - a.s)
@@ -278,10 +278,10 @@ function renderSuggestPanel(kind){
   if(nq.length === 0){
     const recents = getRecentResults(kind);
     if(recents.length === 0){ closeSuggestPanel(); return; }
-    html += `<div class="sg-label">Récents</div>`;
+    html += `<div class="sg-label">${t('Récents')}</div>`;
     recents.forEach(item => { html += suggestRowHtml(item, '', rows.length); rows.push({ item }); });
   }else if(nq.length < 2){
-    html += `<div class="sg-empty">Continue à taper…</div>`;
+    html += `<div class="sg-empty">${t('Continue à taper…')}</div>`;
   }else{
     const cacheKey = `${kind}:${nq}`;
     const tmdbPending = nq.length >= SUGGEST_TMDB_MIN && !suggestTmdbCache.has(cacheKey);
@@ -291,25 +291,25 @@ function renderSuggestPanel(kind){
       section.items.forEach(item => { html += suggestRowHtml(item, nq, rows.length); rows.push({ item }); });
       html += `</div>`;
     });
-    if(tmdbPending) html += `<div class="sg-empty">Recherche sur TMDB…</div>`;
+    if(tmdbPending) html += `<div class="sg-empty">${t('Recherche sur TMDB…')}</div>`;
     // Côté films, TMDB n'est pas une autocomplétion (« god » ne donne pas
     // Godzilla) : la recherche complète de la notation reste à un clic.
     if(kind === 'films' && nq.length >= SUGGEST_TMDB_MIN && !tmdbPending){
-      html += `<div class="sg-more" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">Plus de films « ${escapeHtml(raw)} » sur TMDB</div>`;
+      html += `<div class="sg-more" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">${t('Plus de films « {raw} » sur TMDB', { raw: escapeHtml(raw) })}</div>`;
       rows.push({ action: () => openAddFromSearch(raw) });
     }
     if(sections.length === 0 && !tmdbPending && !(kind === 'films' && nq.length >= SUGGEST_TMDB_MIN)){
-      html += `<div class="sg-empty">Rien chez toi pour « ${escapeHtml(raw)} ».${nq.length < SUGGEST_TMDB_MIN ? ' Une lettre de plus pour chercher sur TMDB.' : ''}</div>`;
+      html += `<div class="sg-empty">${t('Rien chez toi pour « {raw} ».', { raw: escapeHtml(raw) })}${nq.length < SUGGEST_TMDB_MIN ? ' ' + t('Une lettre de plus pour chercher sur TMDB.') : ''}</div>`;
     }
     if(ownCount > 0){
       const what = kind === 'films'
-        ? (ownCount > 1 ? `tes ${ownCount} films dans la grille` : 'ton film dans la grille')
-        : (ownCount > 1 ? `tes ${ownCount} séries dans la liste` : 'ta série dans la liste');
-      html += `<div class="sg-more sg-grid" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">Voir ${what}</div>`;
+        ? (ownCount > 1 ? t('tes {ownCount} films dans la grille', { ownCount }) : t('ton film dans la grille'))
+        : (ownCount > 1 ? t('tes {ownCount} séries dans la liste', { ownCount }) : t('ta série dans la liste'));
+      html += `<div class="sg-more sg-grid" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">${t('Voir {what}', { what })}</div>`;
       rows.push({ action: () => closeSuggestPanel() });
     }
   }
-  html += `<div class="sg-hint" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Échap</kbd> fermer</span></div>`;
+  html += `<div class="sg-hint" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> ${t('choisir')}</span><span><kbd>${t('Entrée')}</kbd> ${t('ouvrir')}</span><span><kbd>${t('Échap')}</kbd> ${t('fermer')}</span></div>`;
 
   suggestState.kind = kind;
   suggestState.open = true;

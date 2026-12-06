@@ -88,7 +88,7 @@ function renderFilmDetailHeader(){
   const genres = (d.genre_ids || []).map(id => GENRE_MAP[id]).filter(Boolean).join(', ');
   document.getElementById('filmDetailMeta').textContent = [d.release_year, genres, formatRuntime(d.runtime)].filter(Boolean).join(' · ');
 
-  document.getElementById('filmDetailOverview').textContent = d.overview || 'Aucun résumé disponible.';
+  document.getElementById('filmDetailOverview').textContent = d.overview || t('Aucun résumé disponible.');
   renderFilmDetailRatingRing();
 }
 
@@ -101,7 +101,7 @@ function renderFilmDetailRatingRing(){
   const myNote = myFilm ? getDisplayNote(myFilm) : null;
   ring.textContent = myNote !== null ? myNote.toFixed(1) : '—';
   ring.className = `counter ff-ring ${noteColorClass(myNote)}`;
-  const label = myNote !== null ? `Ta note : ${myNote.toFixed(1)}. Modifier ma note` : 'Noter ce film';
+  const label = myNote !== null ? t('Ta note : {note}. Modifier ma note', { note: myNote.toFixed(1) }) : t('Noter ce film');
   ring.title = label;
   ring.setAttribute('aria-label', label);
 }
@@ -133,8 +133,8 @@ function noteHistoryLine(rows){
     if(after === null || before === after) continue;
     const date = new Date(r.changed_at).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' });
     return before === null
-      ? `Notée ${after.toFixed(1)} le ${date}.`
-      : `Ta note est passée de ${before.toFixed(1)} à ${after.toFixed(1)} le ${date}.`;
+      ? t('Notée {after} le {date}.', { after: after.toFixed(1), date })
+      : t('Ta note est passée de {before} à {after} le {date}.', { before: before.toFixed(1), after: after.toFixed(1), date });
   }
   return '';
 }
@@ -158,7 +158,7 @@ async function renderFilmDetailNotes(){
 
   document.getElementById('filmDetailAvg').textContent = avgNote !== null
     ? `${avgNote.toFixed(1)} · ${ratingCount} note${ratingCount > 1 ? 's' : ''}`
-    : 'Personne ne l\'a encore noté';
+    : t("Personne ne l'a encore noté");
   // La répartition ne dit quelque chose qu'à partir de 5 notes (audit des
   // six écrans, F6 : 11 barres pour 2 notes). En dessous, la section disparaît.
   const showDist = !distResult.error && ratingCount >= FILM_DISTRIBUTION_MIN_NOTES;
@@ -187,7 +187,7 @@ function updateLikeButtonUI(){
   const btn = document.getElementById('filmDetailLikeBtn');
   const liked = filmDetailLikes.some(l => l.userId === currentUser.id);
   btn.classList.toggle('active', liked);
-  btn.innerHTML = `${uiIcon('heart', liked)}<span>${liked ? 'Ne plus aimer' : 'Aimer'}</span><small>tes amis le voient</small>`;
+  btn.innerHTML = `${uiIcon('heart', liked)}<span>${liked ? t('Ne plus aimer') : t('Aimer')}</span><small>${t('tes amis le voient')}</small>`;
 }
 
 // Notes des amis sur CE film précis (retour utilisateur, étude comparative
@@ -233,7 +233,7 @@ function renderFilmDetailLikesSummary(){
   const summaryEl = document.getElementById('filmDetailLikesSummary');
   summaryEl.textContent = others.length === 0
     ? ''
-    : `Aimé par ${others.map(l => friendDisplayName(l.userId)).join(', ')}.`;
+    : t('Aimé par {names}.', { names: others.map(l => friendDisplayName(l.userId)).join(', ') });
   updateLikeButtonUI();
   updateFilmFriendsSection();
 }
@@ -258,7 +258,7 @@ async function toggleFilmLike(){
   const mine = filmDetailLikes.find(l => l.userId === currentUser.id);
   if(mine){
     const { error } = await supabaseClient.from('film_likes').delete().eq('id', mine.id);
-    if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+    if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
     filmDetailLikes = filmDetailLikes.filter(l => l.id !== mine.id);
   }else{
     // user_id explicite : contrairement à films/watchlist/tv_shows,
@@ -271,7 +271,7 @@ async function toggleFilmLike(){
       .insert({ tmdb_id: currentFilmTmdbId, user_id: currentUser.id })
       .select()
       .single();
-    if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+    if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
     filmDetailLikes.push({ id: data.id, userId: currentUser.id });
   }
   renderFilmDetailLikesSummary();
@@ -289,7 +289,7 @@ function commentReactionsHtml(commentId){
       ${COMMENT_REACTION_EMOJIS.map(emoji => {
         const forThis = reactions.filter(r => r.emoji === emoji);
         const mine = forThis.some(r => r.userId === currentUser.id);
-        return `<button type="button" class="reaction-btn ${mine ? 'active' : ''}" data-emoji="${emoji}" title="Réagir avec ${emoji}" aria-label="Réagir avec ${emoji}" aria-pressed="${mine}">${emoji}${forThis.length > 0 ? `<span class="reaction-count">${forThis.length}</span>` : ''}</button>`;
+        return `<button type="button" class="reaction-btn ${mine ? 'active' : ''}" data-emoji="${emoji}" title="${t('Réagir avec {emoji}', { emoji })}" aria-label="${t('Réagir avec {emoji}', { emoji })}" aria-pressed="${mine}">${emoji}${forThis.length > 0 ? `<span class="reaction-count">${forThis.length}</span>` : ''}</button>`;
       }).join('')}
     </div>
   `;
@@ -298,7 +298,7 @@ function commentReactionsHtml(commentId){
 function renderFilmDetailComments(){
   const list = document.getElementById('filmDetailCommentsList');
   if(filmDetailComments.length === 0){
-    list.innerHTML = `<div class="tmdb-empty">Pas encore de commentaire. Lance la discussion.</div>`;
+    list.innerHTML = `<div class="tmdb-empty">${t('Pas encore de commentaire. Lance la discussion.')}</div>`;
     return;
   }
   // Datés, et les réactions sans compteur n'apparaissent qu'au survol ou
@@ -310,9 +310,9 @@ function renderFilmDetailComments(){
         <div class="comment-author">${escapeHtml(friendDisplayName(c.userId))}${c.createdAt && typeof friendFeedWhen === 'function' ? `<span class="comment-when">${escapeHtml(friendFeedWhen(c.createdAt))}</span>` : ''}</div>
         <div class="comment-body">${escapeHtml(c.body)}</div>
         ${commentReactionsHtml(c.id)}
-        <button type="button" class="comment-react-toggle">Réagir</button>
+        <button type="button" class="comment-react-toggle">${t('Réagir')}</button>
       </div>
-      ${c.userId === currentUser.id ? `<button class="comment-delete" data-id="${c.id}" type="button" title="Supprimer" aria-label="Supprimer ce commentaire">✕</button>` : ''}
+      ${c.userId === currentUser.id ? `<button class="comment-delete" data-id="${c.id}" type="button" title="${t('Supprimer')}" aria-label="${t('Supprimer ce commentaire')}">✕</button>` : ''}
     </div>
   `).join('');
   list.querySelectorAll('button[data-id]').forEach(btn => {
@@ -370,7 +370,7 @@ async function toggleCommentReaction(commentId, emoji){
   const mine = reactions.find(r => r.userId === currentUser.id && r.emoji === emoji);
   if(mine){
     const { error } = await supabaseClient.from('comment_reactions').delete().eq('id', mine.id);
-    if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+    if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
     commentReactions[commentId] = reactions.filter(r => r.id !== mine.id);
   }else{
     const { data, error } = await supabaseClient
@@ -378,7 +378,7 @@ async function toggleCommentReaction(commentId, emoji){
       .insert({ comment_id: commentId, user_id: currentUser.id, emoji })
       .select()
       .single();
-    if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+    if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
     reactions.push({ id: data.id, userId: currentUser.id, emoji });
   }
   renderFilmDetailComments();
@@ -395,7 +395,7 @@ async function addFilmComment(){
     .insert({ tmdb_id: currentFilmTmdbId, body, user_id: currentUser.id })
     .select()
     .single();
-  if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+  if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
   filmDetailComments.push({ id: data.id, userId: currentUser.id, body, createdAt: data.created_at });
   input.value = '';
   renderFilmDetailComments();
@@ -403,9 +403,9 @@ async function addFilmComment(){
 
 async function deleteFilmComment(id){
   if(blockIfOffline()) return;
-  if(!confirm('Supprimer ce commentaire ?')) return;
+  if(!confirm(t('Supprimer ce commentaire ?'))) return;
   const { error } = await supabaseClient.from('film_comments').delete().eq('id', id);
-  if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+  if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
   filmDetailComments = filmDetailComments.filter(c => c.id !== id);
   delete commentReactions[id]; // supprimées en cascade côté base avec le commentaire (on delete cascade)
   renderFilmDetailComments();
@@ -416,7 +416,7 @@ async function deleteFilmComment(id){
 function updateFilmDetailActionButtons(){
   const myFilm = films.find(f => f.tmdbId === currentFilmTmdbId);
   const rateBtn = document.getElementById('filmDetailRateBtn');
-  rateBtn.textContent = myFilm ? 'Modifier ma note' : 'Noter ce film';
+  rateBtn.textContent = myFilm ? t('Modifier ma note') : t('Noter ce film');
 
   // À voir (F1) : « + À voir » pour un film pas encore noté, « Dans À voir »
   // une fois ajouté (un tap le retire). Un film noté n'y a plus sa place.
@@ -424,7 +424,7 @@ function updateFilmDetailActionButtons(){
   const watchlistBtn = document.getElementById('filmDetailWatchlistBtn');
   watchlistBtn.style.display = myFilm ? 'none' : '';
   watchlistBtn.classList.toggle('is-on', inWatchlist);
-  watchlistBtn.innerHTML = inWatchlist ? `${uiIcon('check')}<span>Dans À voir</span>` : `${uiIcon('plus')}<span>À voir</span>`;
+  watchlistBtn.innerHTML = inWatchlist ? `${uiIcon('check')}<span>${t('Dans À voir')}</span>` : `${uiIcon('plus')}<span>${t('À voir')}</span>`;
   watchlistBtn.setAttribute('aria-pressed', String(inWatchlist));
   const removeWl = document.getElementById('filmDetailRemoveWlBtn');
   if(removeWl) removeWl.hidden = !inWatchlist || !!myFilm;
@@ -434,9 +434,9 @@ function updateFilmDetailActionButtons(){
   if(favBtn){
     favBtn.style.display = myFilm ? '' : 'none';
     const isFav = !!(myFilm && myFilm.fav);
-    favBtn.innerHTML = `${uiIcon('star', isFav)}<span class="ff-label">Favori</span>`;
+    favBtn.innerHTML = `${uiIcon('star', isFav)}<span class="ff-label">${t('Favori')}</span>`;
     favBtn.setAttribute('aria-pressed', String(isFav));
-    favBtn.setAttribute('aria-label', isFav ? 'Retirer des favoris' : 'Ajouter aux favoris');
+    favBtn.setAttribute('aria-label', isFav ? t('Retirer des favoris') : t('Ajouter aux favoris'));
     favBtn.classList.toggle('active', isFav);
   }
   renderFilmDetailRatingRing();
@@ -451,10 +451,10 @@ function renderFilmDetailAvis(){
   const myFilm = films.find(f => f.tmdbId === currentFilmTmdbId);
   if(!myFilm || getDisplayNote(myFilm) === null){
     el.innerHTML = `
-      <div class="stats-section-title">Ton avis</div>
-      <p class="tmdb-empty">${myFilm ? 'Tu as vu ce film mais tu ne l\'as pas encore noté.' : 'Tu n\'as pas encore noté ce film.'}</p>
+      <div class="stats-section-title">${t('Ton avis')}</div>
+      <p class="tmdb-empty">${myFilm ? t("Tu as vu ce film mais tu ne l'as pas encore noté.") : t("Tu n'as pas encore noté ce film.")}</p>
       <p class="ff-predict" id="filmPredict" hidden></p>
-      <button type="button" class="ff-btn-main" data-avis-rate>Noter ce film</button>`;
+      <button type="button" class="ff-btn-main" data-avis-rate>${t('Noter ce film')}</button>`;
     el.querySelector('[data-avis-rate]').addEventListener('click', handleFilmDetailRate);
     // Ta note prévue (js/prediction.js, idée 6 du 28/10).
     if(typeof fillFilmPrediction === 'function') fillFilmPrediction(currentFilmTmdbId, null);
@@ -464,15 +464,15 @@ function renderFilmDetailAvis(){
   const hasCrit = !!(myFilm.crit && CRITERIA.some(c => typeof myFilm.crit[c.key] === 'number'));
   // Note directe égale à la grille (les 52 films de l'audit N1) : c'est la grille.
   const direct = myFilm.manualNote != null && !(hasCrit && myFilm.manualNote === computeNote(myFilm.crit));
-  const how = direct ? (hasCrit ? 'note directe, ta grille est gardée' : 'note directe') : 'calculée sur tes 7 critères';
+  const how = direct ? (hasCrit ? t('note directe, ta grille est gardée') : t('note directe')) : t('calculée sur tes 7 critères');
   const seen = typeof viewingsForFilm === 'function' ? viewingsForFilm(myFilm.id) : [];
   const last = seen.length ? seen[seen.length - 1] : null;
   const lastDate = last ? new Date(last.watchedAt).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const seenText = !seen.length ? '' : seen.length === 1 ? `Vu une fois, le ${lastDate}` : `Vu ${seen.length} fois, la dernière le ${lastDate}`;
+  const seenText = !seen.length ? '' : seen.length === 1 ? t('Vu une fois, le {date}', { date: lastDate }) : t('Vu {n} fois, la dernière le {date}', { n: seen.length, date: lastDate });
   el.innerHTML = `
-    <div class="ff-sec-head"><span class="stats-section-title">Ton avis</span><button type="button" class="ff-link" data-avis-rate>Modifier</button></div>
+    <div class="ff-sec-head"><span class="stats-section-title">${t('Ton avis')}</span><button type="button" class="ff-link" data-avis-rate>${t('Modifier')}</button></div>
     <div class="ff-avis-grid${hasCrit ? '' : ' no-crit'}">
-      <div class="ff-avis-note"><span class="counter ${noteColorClass(note)}">${note.toFixed(1)}</span><div><b>Ta note</b><small>${how}</small></div></div>
+      <div class="ff-avis-note"><span class="counter ${noteColorClass(note)}">${note.toFixed(1)}</span><div><b>${t('Ta note')}</b><small>${how}</small></div></div>
       ${hasCrit ? `<div class="ff-crits">${CRITERIA.map(c => {
         const v = typeof myFilm.crit[c.key] === 'number' ? myFilm.crit[c.key] : 0;
         return `<div class="ff-crit"><span>${escapeHtml(critShortLabel(c.key))}</span><i><b style="width:${Math.round(v * 100)}%"></b></i><span class="num">${critLabel(v)}</span></div>`;
@@ -480,7 +480,7 @@ function renderFilmDetailAvis(){
     </div>
     <p class="ff-predict" id="filmPredict" hidden></p>
     ${myFilm.review ? `<p class="ff-quote">${escapeHtml(myFilm.review)}</p>` : ''}
-    <div class="ff-seen">${seenText ? `<span>${escapeHtml(seenText)}</span>` : ''}<button type="button" class="ff-link" data-avis-rewatch>+ Je l'ai revu</button></div>`;
+    <div class="ff-seen">${seenText ? `<span>${escapeHtml(seenText)}</span>` : ''}<button type="button" class="ff-link" data-avis-rewatch>${t("+ Je l'ai revu")}</button></div>`;
   el.querySelectorAll('[data-avis-rate]').forEach(b => b.addEventListener('click', handleFilmDetailRate));
   // Ce que Kinet aurait prévu sans ce film, et l'écart (js/prediction.js).
   if(typeof fillFilmPrediction === 'function') fillFilmPrediction(currentFilmTmdbId, note);
@@ -488,7 +488,7 @@ function renderFilmDetailAvis(){
     e.currentTarget.disabled = true;
     const v = await addViewing(myFilm.id, Date.now());
     if(v){
-      showToast('Visionnage ajouté, daté d\'aujourd\'hui');
+      showToast(t("Visionnage ajouté, daté d'aujourd'hui"));
       renderFilmDetailAvis();
       if(typeof render === 'function') render();
     }
@@ -534,7 +534,7 @@ async function handleFilmDetailAddWatchlist(){
     original_title: d.original_title
   };
   const { data, error } = await supabaseClient.from('watchlist').insert(payload).select().single();
-  if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+  if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
   watchlist.unshift({
     id: data.id, title: payload.title, note: null,
     tmdbId: payload.tmdb_id, posterUrl: payload.poster_url, overview: payload.overview,
@@ -542,7 +542,7 @@ async function handleFilmDetailAddWatchlist(){
     originalTitle: payload.original_title, added: data.added
   });
   updateFilmDetailActionButtons();
-  showToast('Ajouté à À voir');
+  showToast(t('Ajouté à À voir'));
 }
 
 // Où regarder (retour utilisateur), voir renderWatchProvidersHtml()
@@ -566,7 +566,7 @@ async function renderFilmDetailWatchProviders(){
     }
   }catch(e){
     console.error(e);
-    wrap.innerHTML = `<div class="tmdb-empty">Disponibilité indisponible pour l'instant.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t("Disponibilité indisponible pour l'instant.")}</div>`;
   }
 }
 
@@ -577,21 +577,21 @@ function filmProvidersHtml(providers){
   const rentBuy = [...((providers && providers.rent) || []), ...((providers && providers.buy) || [])];
   const rentNames = Array.from(new Set(rentBuy.map(p => (typeof streamingServiceName === 'function' ? streamingServiceName(p.provider_name) : p.provider_name))));
   if(!flat.length && !rentNames.length){
-    return `<div class="tmdb-empty">Pas d'info de disponibilité ${escapeHtml(watchRegionPhrase())} pour l'instant.</div>`;
+    return `<div class="tmdb-empty">${t("Pas d'info de disponibilité {where} pour l'instant.", { where: escapeHtml(watchRegionPhrase()) })}</div>`;
   }
   const mine = typeof getMyStreamingServices === 'function' ? getMyStreamingServices() : new Set();
   const mineNames = flat.filter(s => mine.has(s.key));
   const others = flat.filter(s => !mine.has(s.key));
   const logo = (s) => s.logoPath ? `<img src="${escapeHtml(WATCHLIST_LOGO_BASE + s.logoPath)}" alt="" loading="lazy">` : '';
   const rows = [];
-  mineNames.forEach(s => rows.push(`<div class="ff-prov">${logo(s)}<span><b>${escapeHtml(s.name)}</b> · dans tes abonnements</span></div>`));
+  mineNames.forEach(s => rows.push(`<div class="ff-prov">${logo(s)}<span><b>${escapeHtml(s.name)}</b> ${t('· dans tes abonnements')}</span></div>`));
   if(others.length){
-    const note = mine.size && !mineNames.length ? ` · pas dans tes abonnements` : '';
+    const note = mine.size && !mineNames.length ? ' ' + t('· pas dans tes abonnements') : '';
     rows.push(`<div class="ff-prov">${others.map(logo).join('')}<span>${others.map(s => `<b>${escapeHtml(s.name)}</b>`).join(', ')}${note}</span></div>`);
   }
-  if(!flat.length) rows.push(`<div class="ff-prov"><span>Pas en abonnement ${escapeHtml(watchRegionPhrase())}.</span></div>`);
+  if(!flat.length) rows.push(`<div class="ff-prov"><span>${t('Pas en abonnement {where}.', { where: escapeHtml(watchRegionPhrase()) })}</span></div>`);
   if(rentNames.length){
-    rows.push(`<button type="button" class="ff-rent-toggle" aria-expanded="false">${rentNames.length} plateforme${rentNames.length > 1 ? 's' : ''} en location ou achat ›</button>
+    rows.push(`<button type="button" class="ff-rent-toggle" aria-expanded="false">${tn(rentNames.length, '{n} plateforme en location ou achat ›', '{n} plateformes en location ou achat ›')}</button>
       <p class="ff-rent-list" hidden>${rentNames.map(escapeHtml).join(', ')}.</p>`);
   }
   if(providers && providers.link) rows.push(`<a href="${escapeHtml(providers.link)}" target="_blank" rel="noopener" class="watch-provider-justwatch">${escapeHtml(watchProvidersCreditLabel())}</a>`);
@@ -617,7 +617,7 @@ async function renderFilmDetailCast(tmdbId){
     }
     const cast = (credits.cast || []).slice(0, 15);
     if(cast.length === 0){
-      wrap.innerHTML = `<div class="tmdb-empty">Casting non référencé pour ce film.</div>`;
+      wrap.innerHTML = `<div class="tmdb-empty">${t('Casting non référencé pour ce film.')}</div>`;
       return;
     }
     wrap.innerHTML = cast.map(p => `
@@ -630,7 +630,7 @@ async function renderFilmDetailCast(tmdbId){
       </div>
     `).join('');
   }catch(e){
-    wrap.innerHTML = `<div class="tmdb-empty">Casting indisponible pour l'instant.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t("Casting indisponible pour l'instant.")}</div>`;
     console.error(e);
   }
 }
@@ -706,10 +706,10 @@ function renderFilmNavArrows(){
   const hasNext = filmNavIndex >= 0 && filmNavIndex < filmNavList.length - 1;
   prevBtn.style.display = hasPrev ? '' : 'none';
   nextBtn.style.display = hasNext ? '' : 'none';
-  prevBtn.title = hasPrev ? `Film précédent : ${filmNavList[filmNavIndex - 1].title}` : '';
-  prevBtn.setAttribute('aria-label', prevBtn.title || 'Film précédent');
-  nextBtn.title = hasNext ? `Film suivant : ${filmNavList[filmNavIndex + 1].title}` : '';
-  nextBtn.setAttribute('aria-label', nextBtn.title || 'Film suivant');
+  prevBtn.title = hasPrev ? t('Film précédent : {title}', { title: filmNavList[filmNavIndex - 1].title }) : '';
+  prevBtn.setAttribute('aria-label', prevBtn.title || t('Film précédent'));
+  nextBtn.title = hasNext ? t('Film suivant : {title}', { title: filmNavList[filmNavIndex + 1].title }) : '';
+  nextBtn.setAttribute('aria-label', nextBtn.title || t('Film suivant'));
 }
 
 function goFilmNav(delta){
@@ -724,7 +724,7 @@ function goFilmNav(delta){
 async function openFilmDetail(tmdbId){
   currentFilmTmdbId = tmdbId;
   setFilmNavFromPending(tmdbId);
-  document.getElementById('filmDetailTitle').textContent = 'Chargement…';
+  document.getElementById('filmDetailTitle').textContent = t('Chargement…');
   // Bandeau neutre pendant le chargement plutôt que masqué : la page ne
   // saute pas quand l'image arrive.
   const backdrop = document.getElementById('filmDetailBackdrop');
@@ -742,8 +742,8 @@ async function openFilmDetail(tmdbId){
   document.getElementById('filmDetailHistory').textContent = '';
   document.getElementById('filmDetailPoster').hidden = true;
   closeFilmDetailMenu();
-  document.getElementById('filmDetailWatchProviders').innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
-  document.getElementById('filmDetailCast').innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+  document.getElementById('filmDetailWatchProviders').innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
+  document.getElementById('filmDetailCast').innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
   document.getElementById('filmDetailSimilarSection').style.display = 'none';
   document.getElementById('filmDetailFriendRatings').innerHTML = '';
   document.getElementById('filmDetailLikesSummary').textContent = '';
@@ -756,7 +756,7 @@ async function openFilmDetail(tmdbId){
     // Sans réseau : ce que l'appareil sait du film (js/offlinePrep.js).
     currentFilmData = isOfflineMode ? await offlineFilmData(tmdbId) : null;
     if(!currentFilmData){
-      showToast('Film introuvable sur TMDB');
+      showToast(t('Film introuvable sur TMDB'));
       console.error(e);
       goHome();
       return;

@@ -105,15 +105,21 @@ function collectJsKeys(code, file){
 const ACCENT = /[àâäçéèêëîïôöûùüÿœæ]/i;
 // Mots qui ne comptent que dans une phrase (deux mots ou plus).
 const FR_GLUE = new Set(('le la les un une des du de au aux ton ta tes ce cet cette ces pas et ou en pour avec sur dans plus '
-  + 'aucun aucune tu te toi mon ma mes son sa ses nous vous leur leurs qui que quoi est sont sans par chez ne il elle on y').split(' '));
+  + 'aucun aucune tu te toi mon ma mes sa ses nous vous leur leurs qui que quoi est sont sans par chez ne il elle y').split(' '));
 // Mots d'interface qui suffisent seuls.
 const FR_WORDS = new Set(('ajouter supprimer retirer noter fermer annuler enregistrer envoyer partager modifier choisir suivre '
   + 'retour suivant valider renvoyer changer voir tout tous toutes rien merci oui non bientot vu vus vue chercher recherche '
   + 'erreur chargement connexion compte lien amis ami groupe groupes liste listes saison saisons jour jours mois semaine '
   + 'semaines heure heures aujourd hier demain ouvrir copier coller importer exporter restaurer sauvegarder plateformes '
   + 'abonnements critiques critique acteur acteurs realisateur moyenne parametres profil statistiques cartes journal '
-  + 'avis aide compris continuer commencer terminer reessaie reessayer patiente')
+  + 'avis aide compris continuer commencer terminer reessaie reessayer patiente '
+  + 'je directe revu revoir afficher masquer cacher trier filtrer achat nouveau nouvelle nouveaux premier premiere '
+  + 'prochain prochaine encore maintenant ensuite alors mais donc quand pourquoi ici jamais toujours souvent '
+  + 'peut faut veux fois bravo partout salut bonjour accepter refuser rejoindre quitter nom titre pays langue clair '
+  + 'sombre sons tri ordre favoris revus jeu ressenti aimer noté notée notés aime aimes ouvre ferme garde enlever vider effacer tard definir musique mille autre')
   .split(' '));
+// Noms qui restent tels quels dans les deux langues.
+const NEUTRAL = new Set('tmdb kinet imdb letterboxd json csv ok top admin flix vs'.split(' '));
 
 function looksFrench(text){
   const s = String(text);
@@ -182,11 +188,17 @@ function findFrenchOutsideT(code, file){
     // Attributs de texte dans les balises.
     for(const m of s.matchAll(ATTR_TEXT)){
       const val = m[2].replace(/\u0000/g, ' ');
-      if(looksFrench(val)) report(node, `${m[1]}="${val}"`);
+      // Un title ou aria-label est lu tel quel : un seul mot écrit en dur suffit.
+      const words = (val.match(/\p{L}{2,}/gu) || []).some(w => !NEUTRAL.has(w.toLowerCase()));
+      if(words || looksFrench(val)) report(node, `${m[1]}="${val}"`);
     }
+    const hasTags = /<[a-z!/][^>]*>/i.test(s);
     const text = s.replace(/<[^>]*>/g, '\u0000');
     text.split('\u0000').forEach(piece => {
-      if(!looksLikeCode(piece) && looksFrench(piece)) report(node, piece);
+      // Entre deux balises, des mots sont du texte visible, même sans accent.
+      const words = hasTags && /^[\p{L}\p{N}'’ ,!?:;+…«»()]+$/u.test(piece.trim())
+        && (piece.match(/\p{L}{2,}/gu) || []).some(w => !NEUTRAL.has(w.toLowerCase()));
+      if(words || (!looksLikeCode(piece) && looksFrench(piece))) report(node, piece);
     });
   }
   return out;

@@ -18,7 +18,7 @@ const PREDICTION_DIRECTOR_SHRINK = 2;
 const PREDICTION_GENRE_WEIGHT = 0.7;
 
 const predMean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
-const predFr = (x) => x.toFixed(1).replace('.', ',');
+const predFr = (x) => getLang() === 'en' ? x.toFixed(1) : x.toFixed(1).replace('.', ',');
 const predReliableVote = (f) => !!(f && typeof f.vote === 'number' && f.votes >= PREDICTION_MIN_VOTES);
 
 // rated : [{ note, genres: [ids], facts? }] ; target : { genres, facts? }.
@@ -44,7 +44,7 @@ function predictNote(target, rated){
 
   const base = baseOf(target.facts);
   if(b && predReliableVote(target.facts) && meanVote !== null){
-    parts.push({ kind: 'tmdb', label: `la note TMDB (${predFr(target.facts.vote)})`, value: b * (target.facts.vote - meanVote) });
+    parts.push({ kind: 'tmdb', label: t('la note TMDB ({vote})', { vote: predFr(target.facts.vote) }), value: b * (target.facts.vote - meanVote) });
   }
 
   const genreEffects = (target.genres || []).map(g => {
@@ -75,9 +75,9 @@ function predictNote(target, rated){
 // raisons qui pèsent le plus, sinon ta moyenne.
 function predictionReason(pred){
   const strong = pred.parts.filter(p => Math.abs(p.value) >= 0.1).slice(0, 2);
-  if(!strong.length) return 'd’après ta moyenne';
-  const bits = strong.map(p => p.kind === 'genre' ? `tes notes en ${p.label}` : p.kind === 'director' ? `ton avis sur ${p.label}` : p.label);
-  return `d’après ${bits.join(' et ')}`;
+  if(!strong.length) return t('d’après ta moyenne');
+  const bits = strong.map(p => p.kind === 'genre' ? t('tes notes en {label}', { label: p.label }) : p.kind === 'director' ? t('ton avis sur {label}', { label: p.label }) : p.label);
+  return t('d’après {reasons}', { reasons: bits.join(' ' + t('et') + ' ') });
 }
 
 // Tes films notés (sauf celui de la fiche), avec ce qu'on sait déjà d'eux.
@@ -96,9 +96,11 @@ async function fillFilmPrediction(tmdbId, myNote){
     if(!pred){ el.hidden = true; return; }
     if(myNote != null){
       const gap = Math.round((myNote - pred.note) * 10) / 10;
-      el.textContent = `Kinet prévoyait ${predFr(pred.note)}${Math.abs(gap) >= 0.1 ? `, écart de ${gap > 0 ? '+' : '−'}${predFr(Math.abs(gap))}` : ', dans le mille'}.`;
+      el.textContent = Math.abs(gap) >= 0.1
+        ? t('Kinet prévoyait {pred}, écart de {gap}.', { pred: predFr(pred.note), gap: (gap > 0 ? '+' : '−') + predFr(Math.abs(gap)) })
+        : t('Kinet prévoyait {pred}, dans le mille.', { pred: predFr(pred.note) });
     }else{
-      el.textContent = `Ta note prévue : environ ${predFr(pred.note)}, ${predictionReason(pred)}.`;
+      el.textContent = t('Ta note prévue : environ {note}, {pred}.', { note: predFr(pred.note), pred: predictionReason(pred) });
     }
     el.hidden = false;
   };
