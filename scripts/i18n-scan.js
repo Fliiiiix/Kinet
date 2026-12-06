@@ -116,7 +116,7 @@ const FR_WORDS = new Set(('ajouter supprimer retirer noter fermer annuler enregi
   + 'je directe revu revoir afficher masquer cacher trier filtrer achat nouveau nouvelle nouveaux premier premiere '
   + 'prochain prochaine encore maintenant ensuite alors mais donc quand pourquoi ici jamais toujours souvent '
   + 'peut faut veux fois bravo partout salut bonjour accepter refuser rejoindre quitter nom titre pays langue clair '
-  + 'sombre sons tri ordre favoris revus jeu ressenti aimer noté notée notés aime aimes ouvre ferme garde enlever vider effacer tard definir musique mille autre bande annonce suivre suivie suivies suivis toi moi')
+  + 'sombre sons tri ordre favoris revus jeu ressenti aimer noté notée notés aime aimes ouvre ferme garde enlever vider effacer tard definir musique mille autre bande annonce suivre suivie suivies suivis toi moi inconnu inconnue objectif paliers fabriquer')
   .split(' '));
 // Noms qui restent tels quels dans les deux langues.
 const NEUTRAL = new Set('tmdb kinet imdb letterboxd json csv ok top admin flix vs'.split(' '));
@@ -135,6 +135,8 @@ function looksLikeCode(s){
   const v = s.trim();
   if(!v) return true;
   if(/^(https?:|data:|mailto:|\/|\.\/|#\/)/.test(v)) return true;
+  // Police de canvas : « 700 26px 'Instrument Sans', sans-serif ».
+  if(/^(\d{3} )?\d*px '[^']+'(, (sans-)?serif)?$/.test(v)) return true;
   if(/^[\w$.#\-\[\]=:>~*+,()"'@%/ ]+$/.test(v) && !/[A-Z][a-z]/.test(v) && !/\s\w+\s\w+\s/.test(v) && (/[-_.#\[\]=:]/.test(v) || !/\s/.test(v))) return true;
   return false;
 }
@@ -305,7 +307,45 @@ function allHtmlKeys(){
   return collectHtmlKeys(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
 }
 
-module.exports = { loadDictionary, collectJsKeys, collectHtmlKeys, findFrenchOutsideT, looksFrench, allJsKeys, allHtmlKeys, jsFiles, i18nKey, ROOT };
+// t() appelé là où une variable locale s'appelle t (paramètre `t => …`,
+// `const t`, `catch(t)`, `for(const t of …)`) : l'appel vise cette variable,
+// pas la traduction, et plante. Liste ces appels.
+function findShadowedT(code, file){
+  const { program } = parseJs(code, file);
+  const out = [];
+  const hasT = (p) => {
+    if(!p || typeof p !== 'object') return false;
+    switch(p.type){
+      case 'Identifier': return p.name === 't';
+      case 'AssignmentPattern': return hasT(p.left);
+      case 'RestElement': return hasT(p.argument);
+      case 'ArrayPattern': return (p.elements || []).some(hasT);
+      case 'ObjectPattern': return (p.properties || []).some(pr => hasT(pr.value || pr.argument));
+      case 'FormalParameter': return hasT(p.pattern);
+      case 'VariableDeclaration': return p.declarations.some(d => hasT(d.id));
+      default: return false;
+    }
+  };
+  const visit = (node, shadow) => {
+    if(!node || typeof node !== 'object' || typeof node.type !== 'string') return;
+    if(Array.isArray(node.params) && node.params.some(hasT)) shadow = true;
+    if(node.type === 'CatchClause' && hasT(node.param)) shadow = true;
+    if(/^For(Of|In)?Statement$/.test(node.type) && (hasT(node.left) || hasT(node.init))) shadow = true;
+    if((node.type === 'BlockStatement' || node.type === 'Program') && node.body.some(hasT)) shadow = true;
+    if(shadow && node.type === 'CallExpression' && node.callee && node.callee.type === 'Identifier' && node.callee.name === 't'){
+      out.push({ file, line: lineOf(code, node.start) });
+    }
+    for(const k of Object.keys(node)){
+      const v = node[k];
+      if(Array.isArray(v)) v.forEach(c => visit(c, shadow));
+      else if(v && typeof v === 'object') visit(v, shadow);
+    }
+  };
+  visit(program, false);
+  return out;
+}
+
+module.exports = { loadDictionary, collectJsKeys, collectHtmlKeys, findFrenchOutsideT, findShadowedT, looksFrench, allJsKeys, allHtmlKeys, jsFiles, i18nKey, ROOT };
 
 if(require.main === module){
   const [cmd, arg] = process.argv.slice(2);

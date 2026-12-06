@@ -13,7 +13,7 @@
 // anciennes tables (collection, poussière, échanges) restent en base,
 // intactes, simplement plus utilisées.
 
-const ALBUM_RANKS = ['', 'Figurant', 'Second rôle', 'Tête d’affiche', 'Légende'];
+const ALBUM_RANKS = ['', t('Figurant'), t('Second rôle'), t('Tête d’affiche'), t('Légende')];
 const ALBUM_PERSON_STEPS = [1, 2, 4, 7]; // films vus pour Figurant, Second rôle, Tête d'affiche, Légende
 const ALBUM_PAGE = 60;
 const ALBUM_CHUNK = 150;
@@ -136,28 +136,27 @@ function albumTotal(a){
 }
 
 function albumSummaryText(a){
-  const parts = [];
-  const n = (count, one, many) => parts.push(`${count} ${count > 1 ? many : one}`);
-  n(a.films.length, 'film', 'films');
-  n(a.directors.length, 'réalisateur', 'réalisateurs');
-  n(a.actors.length, 'acteur', 'acteurs');
-  return parts.join(' · ');
+  return [
+    tn(a.films.length, '{n} film', '{n} films'),
+    tn(a.directors.length, '{n} réalisateur', '{n} réalisateurs'),
+    tn(a.actors.length, '{n} acteur', '{n} acteurs')
+  ].join(' · ');
 }
 
 function albumNextSub(x){
   const need = x.step.need;
   const wl = x.card.wl[0];
-  if(wl && need === 1) return `${wl} est dans ton À voir`;
-  if(wl) return `Encore ${need} de ses films, dont ${wl} dans ton À voir`;
-  return need === 1 ? 'Encore 1 de ses films' : `Encore ${need} de ses films`;
+  if(wl && need === 1) return t('{wl} est dans ton À voir', { wl });
+  if(wl) return t('Encore {need} de ses films, dont {wl} dans ton À voir', { need, wl });
+  return need === 1 ? t('Encore 1 de ses films') : t('Encore {need} de ses films', { need });
 }
 
 function albumCardHtml(c, index){
   const img = c.kind === 'film' ? c.film.posterUrl : c.person.image_url;
   const name = c.kind === 'film' ? c.film.title : c.person.name;
   const extra = c.kind === 'film'
-    ? (c.note != null ? `ta note ${Number(c.note).toFixed(1)}` : 'pas encore noté')
-    : `${c.count} film${c.count > 1 ? 's' : ''}`;
+    ? (c.note != null ? t('ta note {note}', { note: Number(c.note).toFixed(1) }) : t('pas encore noté'))
+    : tn(c.count, '{n} film', '{n} films');
   return `
     <button type="button" class="al-card al-r${c.rank}" data-album-index="${index}">
       <span class="al-face">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async">` : (c.kind === 'film' ? FILM_PLACEHOLDER_SVG : uiIcon('user'))}</span>
@@ -183,10 +182,10 @@ function renderAlbum(){
   const shown = list.slice(0, albumShown);
   const total = albumTotal(a);
   el.innerHTML = `
-    <div class="al-sum"><b>${total} carte${total > 1 ? 's' : ''}</b><span>${albumSummaryText(a)}</span></div>
+    <div class="al-sum"><b>${tn(total, '{n} carte', '{n} cartes')}</b><span>${albumSummaryText(a)}</span></div>
     <p class="al-status" id="albumStatus" aria-live="polite"></p>
     ${a.next.length ? `
-      <div class="pp-label">Bientôt dans ta collection</div>
+      <div class="pp-label">${t('Bientôt dans ta collection')}</div>
       <div class="al-next">
         ${a.next.map(x => `
           <div class="al-next-row">
@@ -200,10 +199,10 @@ function renderAlbum(){
       </div>` : ''}
     ${list.length
       ? `<div class="al-grid">${shown.map((c, i) => albumCardHtml(c, i)).join('')}</div>
-         ${list.length > shown.length ? `<button type="button" class="al-more" id="albumMore">Voir les ${list.length - shown.length} autres</button>` : ''}`
+         ${list.length > shown.length ? `<button type="button" class="al-more" id="albumMore">${t('Voir les {n} autres', { n: list.length - shown.length })}</button>` : ''}`
       : `<div class="empty-state">${albumTab === 'films'
-          ? 'Note un film pour avoir ta première carte.'
-          : 'Ces cartes arrivent avec tes films notés (et leur fiche TMDB).'}</div>`}
+          ? t('Note un film pour avoir ta première carte.')
+          : t('Ces cartes arrivent avec tes films notés (et leur fiche TMDB).')}</div>`}
   `;
   const more = document.getElementById('albumMore');
   if(more) more.addEventListener('click', () => { albumShown += ALBUM_PAGE; renderAlbum(); });
@@ -230,8 +229,8 @@ function openAlbumCard(index){
     <div class="al-detail al-r${c.rank}">
       <span class="al-face">${c.person.image_url ? `<img src="${escapeHtml(c.person.image_url)}" alt="">` : uiIcon('user')}</span>
       <div class="al-detail-name">${escapeHtml(c.person.name)}</div>
-      <div class="al-rank"><b>${ALBUM_RANKS[c.rank]}</b> · ${c.kind === 'director' ? 'Réalisateur' : 'Acteur'}</div>
-      <p class="al-detail-films">Ses films que tu as vus : ${c.seen.map(escapeHtml).join(', ')}.</p>
+      <div class="al-rank"><b>${ALBUM_RANKS[c.rank]}</b> · ${c.kind === 'director' ? t('Réalisateur') : t('Acteur')}</div>
+      <p class="al-detail-films">${t('Ses films que tu as vus : {films}.', { films: c.seen.map(escapeHtml).join(', ') })}</p>
     </div>`;
   document.getElementById('tcgCardCopyLink').hidden = true;
   openOverlay('tcgCardOverlay');
@@ -246,7 +245,7 @@ async function updateAlbumMissing(){
   const missing = albumData.missing.slice(0, 40);
   try{
     for(let i = 0; i < missing.length; i++){
-      renderAlbumStatus(`Mise à jour de l’album : ${i + 1} film sur ${missing.length}…`);
+      renderAlbumStatus(t('Mise à jour de l’album : film {current} sur {total}…', { current: i + 1, total: missing.length }));
       await generateTcgCardsForFilm(missing[i]);
     }
     await loadAlbum();
@@ -268,7 +267,7 @@ async function openTcgAlbum(){
     await loadAlbum();
   }catch(e){
     console.error(e);
-    document.getElementById('tcgAlbum').innerHTML = '<div class="empty-state">L’album n’a pas pu se charger. Réessaie dans un instant.</div>';
+    document.getElementById('tcgAlbum').innerHTML = `<div class="empty-state">${t('L’album n’a pas pu se charger. Réessaie dans un instant.')}</div>`;
     return;
   }
   renderAlbum();
@@ -281,7 +280,7 @@ async function refreshAlbumCount(){
   if(!el) return;
   try{
     const a = albumData || await loadAlbum();
-    el.textContent = `${albumTotal(a)} cartes`;
+    el.textContent = tn(albumTotal(a), '{n} carte', '{n} cartes');
   }catch(e){
     el.textContent = '';
   }

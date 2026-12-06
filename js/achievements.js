@@ -11,24 +11,24 @@ const CUMULATIVE_GROUPS = [
   {
     // Compte tous les films du catalogue, notés ou non : « films vus »
     // (audit général du 16/10, B2).
-    key: 'cinephile', icon: '🎬', label: 'Cinéphile', unit: 'films vus',
+    key: 'cinephile', icon: '🎬', label: t('Cinéphile'), unit: t('films vus'),
     metric: s => s.total,
-    tiers: [{ name: 'Bronze', threshold: 10 }, { name: 'Argent', threshold: 50 }, { name: 'Or', threshold: 150 }]
+    tiers: [{ name: t('Bronze'), threshold: 10 }, { name: t('Argent'), threshold: 50 }, { name: t('Or', null, 'palier'), threshold: 150 }]
   },
   {
-    key: 'favori', icon: '⭐', label: 'Grand favori', unit: 'favoris',
+    key: 'favori', icon: '⭐', label: t('Grand favori'), unit: t('favoris'),
     metric: s => s.favCount,
-    tiers: [{ name: 'Bronze', threshold: 5 }, { name: 'Argent', threshold: 15 }, { name: 'Or', threshold: 30 }]
+    tiers: [{ name: t('Bronze'), threshold: 5 }, { name: t('Argent'), threshold: 15 }, { name: t('Or', null, 'palier'), threshold: 30 }]
   },
   {
-    key: 'critique', icon: '💬', label: 'Critique en chef', unit: 'commentaires',
+    key: 'critique', icon: '💬', label: t('Critique en chef'), unit: t('commentaires'),
     metric: s => s.reviewCount,
-    tiers: [{ name: 'Bronze', threshold: 5 }, { name: 'Argent', threshold: 20 }, { name: 'Or', threshold: 50 }]
+    tiers: [{ name: t('Bronze'), threshold: 5 }, { name: t('Argent'), threshold: 20 }, { name: t('Or', null, 'palier'), threshold: 50 }]
   },
   {
-    key: 'archiviste', icon: '🖼️', label: 'Archiviste', unit: 'fiches TMDB liées',
+    key: 'archiviste', icon: '🖼️', label: t('Archiviste'), unit: t('fiches TMDB liées'),
     metric: s => s.tmdbCount,
-    tiers: [{ name: 'Bronze', threshold: 10 }, { name: 'Argent', threshold: 30 }, { name: 'Or', threshold: 75 }]
+    tiers: [{ name: t('Bronze'), threshold: 10 }, { name: t('Argent'), threshold: 30 }, { name: t('Or', null, 'palier'), threshold: 75 }]
   },
   // Séries (v2.0.5) et Amis n'avaient encore aucun succès associé — ajoutés
   // ici plutôt qu'un système à part, même traitement que le reste (retour
@@ -41,19 +41,19 @@ const CUMULATIVE_GROUPS = [
   // corrigé dans Top films : ne jamais confondre "pas encore chargé" et
   // "vraiment zéro").
   {
-    key: 'serievore', icon: '📺', label: 'Sérievore', unit: 'épisodes vus',
+    key: 'serievore', icon: '📺', label: t('Sérievore'), unit: t('épisodes vus'),
     metric: s => s.episodesWatched,
-    tiers: [{ name: 'Bronze', threshold: 25 }, { name: 'Argent', threshold: 100 }, { name: 'Or', threshold: 300 }]
+    tiers: [{ name: t('Bronze'), threshold: 25 }, { name: t('Argent'), threshold: 100 }, { name: t('Or', null, 'palier'), threshold: 300 }]
   },
   {
-    key: 'sociable', icon: '🤝', label: 'Sociable', unit: 'amis',
+    key: 'sociable', icon: '🤝', label: t('Sociable'), unit: t('amis'),
     metric: s => s.friendCount,
-    tiers: [{ name: 'Bronze', threshold: 3 }, { name: 'Argent', threshold: 10 }, { name: 'Or', threshold: 25 }]
+    tiers: [{ name: t('Bronze'), threshold: 3 }, { name: t('Argent'), threshold: 10 }, { name: t('Or', null, 'palier'), threshold: 25 }]
   },
   {
-    key: 'assidu', icon: '🔥', label: 'Série en cours', unit: 'jours d\'affilée',
+    key: 'assidu', icon: '🔥', label: t('Série en cours'), unit: t("jours d'affilée"),
     metric: s => s.currentStreak,
-    tiers: [{ name: 'Bronze', threshold: 3 }, { name: 'Argent', threshold: 7 }, { name: 'Or', threshold: 30 }]
+    tiers: [{ name: t('Bronze'), threshold: 3 }, { name: t('Argent'), threshold: 7 }, { name: t('Or', null, 'palier'), threshold: 30 }]
   }
 ];
 
@@ -95,29 +95,29 @@ function computeCurrentStreak(){
 // débloqués, pour garder la surprise.
 const HIDDEN_ACHIEVEMENTS = [
   {
-    key: 'premier-pas', icon: '🌱', title: 'Premier pas',
-    desc: 'Noter ton tout premier film.',
+    key: 'premier-pas', icon: '🌱', title: t('Premier pas'),
+    desc: t('Noter ton tout premier film.'),
     check: films => films.length >= 1
   },
   {
-    key: 'sans-pitie', icon: '🖤', title: 'Sans pitié',
-    desc: 'Avoir donné 0.5/5 ou moins à un film.',
+    key: 'sans-pitie', icon: '🖤', title: t('Sans pitié'),
+    desc: t('Avoir donné 0.5/5 ou moins à un film.'),
     check: films => films.some(f => { const n = getDisplayNote(f); return n !== null && n <= 0.5; })
   },
   {
-    key: 'coup-de-foudre', icon: '💘', title: 'Coup de foudre',
-    desc: 'Avoir donné la note parfaite, 5/5, à un film.',
+    key: 'coup-de-foudre', icon: '💘', title: t('Coup de foudre'),
+    desc: t('Avoir donné la note parfaite, 5/5, à un film.'),
     check: films => films.some(f => getDisplayNote(f) === 5)
   },
   {
-    key: 'grand-ecart', icon: '🎭', title: 'Grand écart',
-    desc: 'Avoir à la fois un coup de cœur (5/5) et un four total (0.5 ou moins) au catalogue.',
+    key: 'grand-ecart', icon: '🎭', title: t('Grand écart'),
+    desc: t('Avoir à la fois un coup de cœur (5/5) et un four total (0.5 ou moins) au catalogue.'),
     check: films => films.some(f => getDisplayNote(f) === 5)
       && films.some(f => { const n = getDisplayNote(f); return n !== null && n <= 0.5; })
   },
   {
-    key: 'le-jure', icon: '⚖️', title: 'Le juré',
-    desc: 'Avoir noté au moins un film dans chacune des 5 tranches de note (0–1, 1–2, 2–3, 3–4, 4–5).',
+    key: 'le-jure', icon: '⚖️', title: t('Le juré'),
+    desc: t('Avoir noté au moins un film dans chacune des 5 tranches de note (0–1, 1–2, 2–3, 3–4, 4–5).'),
     check: films => {
       const ranges = [0, 0, 0, 0, 0];
       films.forEach(f => {
@@ -129,13 +129,13 @@ const HIDDEN_ACHIEVEMENTS = [
     }
   },
   {
-    key: 'oiseau-de-nuit', icon: '🦉', title: 'Oiseau de nuit',
-    desc: 'Avoir ajouté un film entre minuit et 5h du matin.',
+    key: 'oiseau-de-nuit', icon: '🦉', title: t('Oiseau de nuit'),
+    desc: t('Avoir ajouté un film entre minuit et 5h du matin.'),
     check: films => films.some(f => { const h = new Date(f.added).getHours(); return h >= 0 && h < 5; })
   },
   {
-    key: 'marathon', icon: '🏃', title: 'Marathon',
-    desc: 'Avoir noté 5 films ou plus le même jour.',
+    key: 'marathon', icon: '🏃', title: t('Marathon'),
+    desc: t('Avoir noté 5 films ou plus le même jour.'),
     check: films => {
       const counts = {};
       films.forEach(f => {
@@ -146,23 +146,23 @@ const HIDDEN_ACHIEVEMENTS = [
     }
   },
   {
-    key: 'le-rebelle', icon: '🃏', title: 'Le rebelle',
-    desc: 'Avoir noté 5 films ou plus en note manuelle, sans passer par la grille.',
+    key: 'le-rebelle', icon: '🃏', title: t('Le rebelle'),
+    desc: t('Avoir noté 5 films ou plus en note manuelle, sans passer par la grille.'),
     check: films => films.filter(f => f.manualNote != null).length >= 5
   },
   {
-    key: 'roman-fleuve', icon: '📝', title: 'Roman-fleuve',
-    desc: 'Avoir écrit un commentaire de plus de 500 caractères sur un film.',
+    key: 'roman-fleuve', icon: '📝', title: t('Roman-fleuve'),
+    desc: t('Avoir écrit un commentaire de plus de 500 caractères sur un film.'),
     check: films => films.some(f => f.review && f.review.length > 500)
   },
   {
-    key: 'sans-affiche', icon: '🎞️', title: 'Sans affiche',
-    desc: "Avoir 10 films ou plus sans fiche TMDB liée (l'ancien monde, avant les affiches).",
+    key: 'sans-affiche', icon: '🎞️', title: t('Sans affiche'),
+    desc: t("Avoir 10 films ou plus sans fiche TMDB liée (l'ancien monde, avant les affiches)."),
     check: films => films.filter(f => !f.tmdbId).length >= 10
   },
   {
-    key: 'revisionnage', icon: '🔁', title: 'Ça méritait un revisionnage',
-    desc: 'Avoir revu un même film au moins 3 fois (voir le Journal).',
+    key: 'revisionnage', icon: '🔁', title: t('Ça méritait un revisionnage'),
+    desc: t('Avoir revu un même film au moins 3 fois (voir le Journal).'),
     check: () => {
       if(typeof viewings === 'undefined') return false;
       const counts = {};
@@ -171,20 +171,20 @@ const HIDDEN_ACHIEVEMENTS = [
     }
   },
   {
-    key: 'showrunner', icon: '🍿', title: 'Showrunner',
-    desc: 'Suivre au moins 10 séries différentes.',
+    key: 'showrunner', icon: '🍿', title: t('Showrunner'),
+    desc: t('Suivre au moins 10 séries différentes.'),
     check: () => typeof trackedShows !== 'undefined' && trackedShows.length >= 10
   },
   {
-    key: 'serie-terminee', icon: '🏆', title: 'Jusqu\'au bout',
-    desc: 'Avoir vu 100% des épisodes d\'une série suivie.',
+    key: 'serie-terminee', icon: '🏆', title: t("Jusqu'au bout"),
+    desc: t("Avoir vu 100% des épisodes d'une série suivie."),
     check: () => typeof trackedShows !== 'undefined' && trackedShows.some(s =>
       s.numberOfEpisodes && (watchedEpisodeCounts[s.id] || 0) >= s.numberOfEpisodes
     )
   },
   {
-    key: 'table-ronde', icon: '🎟️', title: 'Table ronde',
-    desc: 'Faire partie d\'au moins un groupe.',
+    key: 'table-ronde', icon: '🎟️', title: t('Table ronde'),
+    desc: t("Faire partie d'au moins un groupe."),
     check: () => typeof groups !== 'undefined' && groups.length >= 1
   },
   // Note par épisode + nombre de fois vu (v2.39) n'avait encore aucun
@@ -194,13 +194,13 @@ const HIDDEN_ACHIEVEMENTS = [
   // dans loadTrackedShows(), déjà préchargée ci-dessous comme
   // Sérievore/Showrunner.
   {
-    key: 'objet-de-culte', icon: '📼', title: 'Objet de culte',
-    desc: 'Avoir revu un même épisode de série au moins 3 fois.',
+    key: 'objet-de-culte', icon: '📼', title: t('Objet de culte'),
+    desc: t('Avoir revu un même épisode de série au moins 3 fois.'),
     check: () => typeof maxEpisodeTimesWatched !== 'undefined' && maxEpisodeTimesWatched >= 3
   },
   {
-    key: 'le-noteur', icon: '🗒️', title: 'Le noteur',
-    desc: 'Avoir noté au moins 10 épisodes individuellement.',
+    key: 'le-noteur', icon: '🗒️', title: t('Le noteur'),
+    desc: t('Avoir noté au moins 10 épisodes individuellement.'),
     check: () => typeof notedEpisodeCount !== 'undefined' && notedEpisodeCount >= 10
   }
 ];
@@ -263,8 +263,8 @@ const TIER_MEDALS = ['🥉', '🥈', '🥇'];
 function renderTierCard(g){
   const prevThreshold = g.tierIndex >= 0 ? g.tiers[g.tierIndex].threshold : 0;
   const progressText = g.next
-    ? `${g.value} / ${g.next.threshold} ${g.unit} (encore ${g.next.threshold - g.value} avant ${g.next.name})`
-    : `Palier maximum atteint (${g.value} ${g.unit})`;
+    ? t('{value} / {threshold} {unit} (encore {n} avant {name})', { value: g.value, threshold: g.next.threshold, unit: g.unit, n: g.next.threshold - g.value, name: g.next.name })
+    : t('Palier maximum atteint ({value} {unit})', { value: g.value, unit: g.unit });
   const span = g.next ? g.next.threshold - prevThreshold : 1;
   const progressPct = g.next ? Math.min(100, Math.max(0, ((g.value - prevThreshold) / span) * 100)) : 100;
 
@@ -278,7 +278,7 @@ function renderTierCard(g){
         <span class="ach-tier-label">${escapeHtml(g.label)}</span>
       </div>
       <div class="ach-tier-medals">
-        ${g.tiers.map((t, i) => `<span class="ach-medal ${i <= g.tierIndex ? 'earned' : ''}" title="${escapeHtml(t.name)} : ${t.threshold} ${escapeHtml(g.unit)}">${TIER_MEDALS[i]}</span>`).join('')}
+        ${g.tiers.map((tier, i) => `<span class="ach-medal ${i <= g.tierIndex ? 'earned' : ''}" title="${t('{name} : {threshold} {unit}', { name: escapeHtml(tier.name), threshold: tier.threshold, unit: escapeHtml(g.unit) })}">${TIER_MEDALS[i]}</span>`).join('')}
       </div>
       <div class="ach-tier-bar"><div class="ach-tier-fill" style="width:${progressPct.toFixed(1)}%"></div></div>
       <div class="ach-tier-progress">${escapeHtml(progressText)}</div>
@@ -289,7 +289,7 @@ function renderTierCard(g){
 function renderHiddenCard(h){
   if (!h.unlocked){
     return `
-      <div class="ach-hidden-card locked" title="Succès secret, pas encore débloqué">
+      <div class="ach-hidden-card locked" title="${t('Succès secret, pas encore débloqué')}">
         <span class="ach-hidden-icon">❔</span>
         <span class="ach-hidden-title">???</span>
       </div>
@@ -317,17 +317,17 @@ function renderAchievements(){
   content.innerHTML = `
     <div class="ach-summary reveal">
       <div class="ach-summary-count">${totalUnlocked} / ${totalPossible}</div>
-      <div class="ach-summary-label">succès débloqués</div>
+      <div class="ach-summary-label">${t('succès débloqués')}</div>
       <div class="ach-summary-bar"><div class="ach-summary-fill" style="width:${(totalUnlocked / totalPossible * 100).toFixed(1)}%"></div></div>
     </div>
 
     <div class="stats-section reveal">
-      <div class="stats-section-title">Paliers</div>
+      <div class="stats-section-title">${t('Paliers')}</div>
       <div class="ach-tier-grid">${a.cumulative.map(renderTierCard).join('')}</div>
     </div>
 
     <div class="stats-section reveal">
-      <div class="stats-section-title">Secrets (${a.hiddenUnlocked} / ${a.hiddenTotal} trouvés)</div>
+      <div class="stats-section-title">${t('Secrets ({hiddenUnlocked} / {hiddenTotal} trouvés)', { hiddenUnlocked: a.hiddenUnlocked, hiddenTotal: a.hiddenTotal })}</div>
       <div class="ach-hidden-grid">${a.hidden.map(renderHiddenCard).join('')}</div>
     </div>
   `;

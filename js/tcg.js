@@ -73,7 +73,7 @@ async function fetchMovieCredits(tmdbId){
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
   });
-  if(!res.ok) throw new Error(`Erreur TMDB (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
   return res.json();
 }
 
@@ -185,7 +185,7 @@ async function refreshPityHint(){
   const { data, error } = await supabaseClient.from('tcg_pity').select('boosters_sans_legendaire').maybeSingle();
   if(error || !data){ hint.textContent = ''; return; }
   const restants = Math.max(1, TCG_PITY_SEUIL - data.boosters_sans_legendaire);
-  hint.textContent = `Prochaine Légendaire garantie dans ${restants} booster${restants > 1 ? 's' : ''}.`;
+  hint.textContent = tn(restants, 'Prochaine Légendaire garantie dans {n} booster.', 'Prochaine Légendaire garantie dans {n} boosters.');
 }
 
 function renderBoosterBar(){
@@ -193,8 +193,8 @@ function renderBoosterBar(){
   const btn = document.getElementById('tcgOpenBoosterBtn');
   if(!countEl) return;
   countEl.textContent = tcgAvailableBoosters > 0
-    ? `${tcgAvailableBoosters} booster${tcgAvailableBoosters > 1 ? 's' : ''} disponible${tcgAvailableBoosters > 1 ? 's' : ''}`
-    : 'Regarde 2 films pour débloquer un booster';
+    ? tn(tcgAvailableBoosters, '{n} booster disponible', '{n} boosters disponibles')
+    : t('Regarde 2 films pour débloquer un booster');
   btn.disabled = tcgAvailableBoosters <= 0;
 }
 
@@ -204,7 +204,7 @@ async function handleOpenBooster(){
   btn.disabled = true;
   const { data, error } = await supabaseClient.rpc('open_booster');
   if(error){
-    showToast(error.message === 'no_booster_available' ? 'Aucun booster disponible pour l\'instant' : 'Erreur à l\'ouverture, réessaie');
+    showToast(error.message === 'no_booster_available' ? t("Aucun booster disponible pour l'instant") : t("Erreur à l'ouverture, réessaie"));
     console.error(error);
     btn.disabled = false;
     // Ouvert depuis l'overlay (« Ouvrir un autre booster ») : sans ça,
@@ -227,7 +227,7 @@ async function handleOpenBooster(){
 }
 
 function rarityLabel(rarity){
-  return { commun: 'Figurant', rare: 'Second rôle', epique: 'Tête d\'affiche', legendaire: 'Légende du 7e art' }[rarity] || rarity;
+  return { commun: t('Figurant'), rare: t('Second rôle'), epique: t("Tête d'affiche"), legendaire: t('Légende du 7e art') }[rarity] || rarity;
 }
 
 function tcgCardFaceHtml(card){
@@ -347,7 +347,7 @@ async function refreshCatalogTotal(){
 
 // Export de la collection (CSV ou JSON), téléchargé tel quel : nom, type,
 // rareté, quantité. Ne contient que ce que le compte possède déjà.
-const TCG_TYPE_LABEL = { film: 'Film', actor: 'Acteur', director: 'Réalisateur' };
+const TCG_TYPE_LABEL = { film: 'Film', actor: t('Acteur'), director: t('Réalisateur') };
 function exportTcgCollection(format){
   const lignes = tcgCollection.map(c => ({
     nom: c.name, type: TCG_TYPE_LABEL[c.cardType] || c.cardType, rarete: c.rarity, quantite: c.quantity
@@ -367,7 +367,7 @@ function exportTcgCollection(format){
   a.href = url; a.download = `kinet-cartes-${new Date().toISOString().slice(0, 10)}.${extension}`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(tcgCollection.length ? 'Collection exportée' : 'Collection vide : export vide');
+  showToast(tcgCollection.length ? t('Collection exportée') : 'Collection vide : export vide');
 }
 document.getElementById('tcgExportCsvBtn').addEventListener('click', () => exportTcgCollection('csv'));
 document.getElementById('tcgExportJsonBtn').addEventListener('click', () => exportTcgCollection('json'));
@@ -378,7 +378,7 @@ function renderCompletion(){
   if(tcgCatalogTotal === null){ el.textContent = ''; return; }
   const possedees = tcgCollection.length;
   const pct = tcgCatalogTotal ? Math.round((possedees / tcgCatalogTotal) * 100) : 0;
-  el.textContent = `Collection : ${possedees} carte${possedees > 1 ? 's' : ''} sur ${tcgCatalogTotal} (${pct} %).`;
+  el.textContent = tn(possedees, 'Collection : {n} carte sur {total} ({pct} %).', 'Collection : {n} cartes sur {total} ({pct} %).', { total: tcgCatalogTotal, pct });
 }
 
 // Décennie d'une carte : « 1990 », « Sans décennie » pour une personne ou
@@ -392,9 +392,9 @@ function renderDecadeFilter(){
   const decennies = [...new Set(tcgCollection.filter(c => c.releaseYear).map(decenneCarte))].sort();
   if(decennies.length === 0){ sel.hidden = true; return; }
   const courant = sel.value;
-  sel.innerHTML = '<option value="">Toutes décennies</option>' +
+  sel.innerHTML = `<option value="">${t('Toutes décennies')}</option>` +
     decennies.map(d => `<option value="${d}">${d}s</option>`).join('') +
-    (tcgCollection.some(c => !c.releaseYear) ? '<option value="sans">Sans décennie</option>' : '');
+    (tcgCollection.some(c => !c.releaseYear) ? `<option value="sans">${t('Sans décennie')}</option>` : '');
   sel.value = [...sel.options].some(o => o.value === courant) ? courant : '';
   sel.hidden = false;
 }
@@ -413,11 +413,11 @@ function renderTcgCollection(){
     (!decadeFilter || decenneCarte(c) === decadeFilter)
   );
   if(tcgCollection.length === 0){
-    grid.innerHTML = `<div class="empty-state">Pas encore de carte. Ouvre ton premier booster pour commencer.</div>`;
+    grid.innerHTML = `<div class="empty-state">${t('Pas encore de carte. Ouvre ton premier booster pour commencer.')}</div>`;
     return;
   }
   if(filtered.length === 0){
-    grid.innerHTML = `<div class="empty-state">Rien avec ces filtres pour l'instant.</div>`;
+    grid.innerHTML = `<div class="empty-state">${t("Rien avec ces filtres pour l'instant.")}</div>`;
     return;
   }
   grid.innerHTML = filtered.map(c => `
@@ -440,7 +440,7 @@ function updateTcgScanStatus(done, total){
   const el = document.getElementById('tcgScanStatus');
   if(!el) return;
   if(!tcgBackfillRunning){ el.textContent = ''; return; }
-  el.textContent = total ? `Scan de ton catalogue… ${done}/${total}` : 'Scan de ton catalogue…';
+  el.textContent = total ? t('Scan de ton catalogue… {done}/{total}', { done, total }) : t('Scan de ton catalogue…');
 }
 
 // Rattrapage auto UNE SEULE FOIS par appareil (voir backfillTcgCards()) —
@@ -485,7 +485,7 @@ async function refreshDustBalance(){
   const { data, error } = await supabaseClient.from('tcg_dust').select('amount').eq('user_id', currentUser.id).maybeSingle();
   tcgDustAmount = (!error && data) ? data.amount : 0;
   const el = document.getElementById('tcgDustCount');
-  if(el) el.textContent = `✨ ${tcgDustAmount} poussière`;
+  if(el) el.textContent = t('✨ {n} poussière', { n: tcgDustAmount });
 }
 
 async function loadCraftTab(){
@@ -503,7 +503,7 @@ function renderDuplicatesList(){
   const wrap = document.getElementById('tcgDuplicatesList');
   const dups = tcgCollection.filter(c => c.quantity > 1);
   if(dups.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">Pas de doublon pour l'instant.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t("Pas de doublon pour l'instant.")}</div>`;
     return;
   }
   wrap.innerHTML = dups.map(c => `
@@ -513,10 +513,10 @@ function renderDuplicatesList(){
         : `<div class="film-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="wl-main">
         <div class="wl-title">${escapeHtml(c.name)}</div>
-        <div class="wl-note"><span class="tcg-rarity-tag rarity-${c.rarity}">${rarityLabel(c.rarity)}</span> · ×${c.quantity} (${c.quantity - 1} en trop) · +${TCG_DUST_VALUE[c.rarity]} poussière</div>
+        <div class="wl-note"><span class="tcg-rarity-tag rarity-${c.rarity}">${rarityLabel(c.rarity)}</span> ${t('· ×{quantity} ({n} en trop) · +{x} poussière', { quantity: c.quantity, n: c.quantity - 1, x: TCG_DUST_VALUE[c.rarity] })}</div>
       </div>
       <div class="wl-actions">
-        <button class="btn secondary" type="button" data-disenchant="${c.cardId}">✨ Désenchanter 1</button>
+        <button class="btn secondary" type="button" data-disenchant="${c.cardId}">${t('✨ Désenchanter 1')}</button>
       </div>
     </div>
   `).join('');
@@ -529,17 +529,17 @@ async function handleDisenchant(cardId, btn){
   btn.disabled = true;
   const { data, error } = await supabaseClient.rpc('disenchant_card', { p_card_id: cardId, p_quantity: 1 });
   if(error){
-    showToast(error.message === 'not_enough_duplicates' ? 'Plus de doublon à désenchanter' : 'Erreur, réessaie');
+    showToast(error.message === 'not_enough_duplicates' ? t('Plus de doublon à désenchanter') : t('Erreur, réessaie'));
     console.error(error);
     btn.disabled = false;
     return;
   }
   tcgDustAmount = data;
-  document.getElementById('tcgDustCount').textContent = `✨ ${tcgDustAmount} poussière`;
+  document.getElementById('tcgDustCount').textContent = t('✨ {n} poussière', { n: tcgDustAmount });
   await loadTcgCollection();
   renderDuplicatesList();
   playDustChime();
-  showToast('Désenchantée, poussière ajoutée');
+  showToast(t('Désenchantée, poussière ajoutée'));
 }
 
 let tcgCraftSearchTimer = null;
@@ -556,19 +556,19 @@ document.getElementById('tcgCraftSearch').addEventListener('input', () => {
 // aucun sens.
 async function runCraftSearch(query){
   const wrap = document.getElementById('tcgCraftResults');
-  wrap.innerHTML = `<div class="tmdb-empty">Recherche…</div>`;
+  wrap.innerHTML = `<div class="tmdb-empty">${t('Recherche…')}</div>`;
   const { data, error } = await supabaseClient
     .from('tcg_cards')
     .select('id, card_type, name, image_url, rarity')
     .ilike('name', `%${query}%`)
     .limit(20);
   if(error){
-    wrap.innerHTML = `<div class="tmdb-empty">Erreur de recherche.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Erreur de recherche.')}</div>`;
     console.error(error);
     return;
   }
   if(!data || data.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">Aucune carte connue avec ce nom. Elle n'a peut-être encore été générée par personne (voir "Scanner mon catalogue").</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t(`Aucune carte connue avec ce nom. Elle n'a peut-être encore été générée par personne (voir "Scanner mon catalogue").`)}</div>`;
     return;
   }
   wrap.innerHTML = data.map(c => {
@@ -581,10 +581,10 @@ async function runCraftSearch(query){
           : `<div class="film-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
         <div class="wl-main">
           <div class="wl-title">${escapeHtml(c.name)}</div>
-          <div class="wl-note"><span class="tcg-rarity-tag rarity-${c.rarity}">${rarityLabel(c.rarity)}</span> · coût : ${cost} poussière</div>
+          <div class="wl-note"><span class="tcg-rarity-tag rarity-${c.rarity}">${rarityLabel(c.rarity)}</span> ${t('· coût : {cost} poussière', { cost })}</div>
         </div>
         <div class="wl-actions">
-          <button class="btn secondary" type="button" data-craft="${c.id}" ${affordable ? '' : 'disabled title="Pas assez de poussière"'}>Fabriquer</button>
+          <button class="btn secondary" type="button" data-craft="${c.id}" ${affordable ? '' : `disabled title="${t('Pas assez de poussière')}"`}>${t('Fabriquer')}</button>
         </div>
       </div>
     `;
@@ -598,15 +598,15 @@ async function handleCraft(cardId, btn){
   btn.disabled = true;
   const { data, error } = await supabaseClient.rpc('craft_card', { p_card_id: cardId });
   if(error){
-    showToast(error.message === 'not_enough_dust' ? 'Pas assez de poussière' : 'Erreur, réessaie');
+    showToast(error.message === 'not_enough_dust' ? t('Pas assez de poussière') : t('Erreur, réessaie'));
     console.error(error);
     btn.disabled = false;
     return;
   }
   tcgDustAmount = data;
-  document.getElementById('tcgDustCount').textContent = `✨ ${tcgDustAmount} poussière`;
+  document.getElementById('tcgDustCount').textContent = t('✨ {n} poussière', { n: tcgDustAmount });
   playSuccessChime();
-  showToast('Carte fabriquée !');
+  showToast(t('Carte fabriquée !'));
   // Les coûts affichés dans les résultats déjà à l'écran dépendent du
   // solde (affordable, voir runCraftSearch()) — relance la même recherche
   // pour qu'un autre résultat devenu inabordable se grise immédiatement.
@@ -632,7 +632,7 @@ function populateTradePartnerSelect(){
     .sort((a, b) => a.name.localeCompare(b.name, kinetLocale()))
     .map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`)
     .join('');
-  sel.innerHTML = `<option value="">Choisis un ami</option>${options}`;
+  sel.innerHTML = `<option value="">${t('Choisis un ami')}</option>${options}`;
   if(current && accepted.some(f => otherUserId(f) === current)) sel.value = current;
 }
 
@@ -661,7 +661,7 @@ async function loadPendingTrades(){
   if(error){ console.error(error); tcgPendingTrades = []; return; }
   tcgPendingTrades = data || [];
 
-  const missingProfiles = [...new Set(tcgPendingTrades.map(t => t.from_user === currentUser.id ? t.to_user : t.from_user))]
+  const missingProfiles = [...new Set(tcgPendingTrades.map(tr => tr.from_user === currentUser.id ? tr.to_user : tr.from_user))]
     .filter(id => !friendProfiles[id]);
   if(missingProfiles.length > 0){
     const { data: profs, error: profErr } = await supabaseClient
@@ -673,9 +673,9 @@ async function loadPendingTrades(){
   // Noms/raretés des cartes citées dans ces échanges — un seul aller-
   // retour groupé plutôt qu'un par ligne offered/requested.
   const cardIds = new Set();
-  tcgPendingTrades.forEach(t => {
-    (t.offered || []).forEach(i => cardIds.add(i.card_id));
-    (t.requested || []).forEach(i => cardIds.add(i.card_id));
+  tcgPendingTrades.forEach(tr => {
+    (tr.offered || []).forEach(i => cardIds.add(i.card_id));
+    (tr.requested || []).forEach(i => cardIds.add(i.card_id));
   });
   if(cardIds.size > 0){
     const { data: cards, error: cardErr } = await supabaseClient
@@ -694,25 +694,25 @@ function renderPendingTrades(){
   const wrap = document.getElementById('tcgTradesList');
   if(tcgPendingTrades.length === 0){ section.style.display = 'none'; return; }
   section.style.display = '';
-  wrap.innerHTML = tcgPendingTrades.map(t => {
-    const incoming = t.to_user === currentUser.id;
-    const partnerId = incoming ? t.from_user : t.to_user;
+  wrap.innerHTML = tcgPendingTrades.map(tr => {
+    const incoming = tr.to_user === currentUser.id;
+    const partnerId = incoming ? tr.from_user : tr.to_user;
     // "offered"/"requested" sont toujours du point de vue de from_user —
     // pour qui REÇOIT la proposition (incoming), ce qu'il DONNERAIT s'il
     // accepte est donc "requested", pas "offered".
-    const give = tcgCardNamesFromItems(incoming ? t.requested : t.offered);
-    const receive = tcgCardNamesFromItems(incoming ? t.offered : t.requested);
+    const give = tcgCardNamesFromItems(incoming ? tr.requested : tr.offered);
+    const receive = tcgCardNamesFromItems(incoming ? tr.offered : tr.requested);
     return `
       <div class="wl-row">
         <span class="friend-avatar-placeholder friend-avatar">🔄</span>
         <div class="wl-main">
-          <div class="wl-title">${incoming ? 'Proposé par' : 'Proposé à'} ${escapeHtml(friendDisplayName(partnerId))}</div>
-          <div class="wl-note">Tu donnes : ${escapeHtml(give) || '—'}<br>Tu reçois : ${escapeHtml(receive) || '—'}</div>
+          <div class="wl-title">${incoming ? t('Proposé par') : t('Proposé à')} ${escapeHtml(friendDisplayName(partnerId))}</div>
+          <div class="wl-note">${t('Tu donnes : {cards}', { cards: escapeHtml(give) || '—' })}<br>${t('Tu reçois : {cards}', { cards: escapeHtml(receive) || '—' })}</div>
         </div>
         <div class="wl-actions">
           ${incoming
-            ? `<button class="btn" type="button" data-accept-trade="${t.id}">Accepter</button><button class="btn danger" type="button" data-resolve-trade="${t.id}" data-resolve-status="declined">Refuser</button>`
-            : `<button class="btn danger" type="button" data-resolve-trade="${t.id}" data-resolve-status="cancelled">Annuler</button>`}
+            ? `<button class="btn" type="button" data-accept-trade="${tr.id}">${t('Accepter')}</button><button class="btn danger" type="button" data-resolve-trade="${tr.id}" data-resolve-status="declined">${t('Refuser')}</button>`
+            : `<button class="btn danger" type="button" data-resolve-trade="${tr.id}" data-resolve-status="cancelled">${t('Annuler')}</button>`}
         </div>
       </div>
     `;
@@ -729,13 +729,13 @@ async function handleAcceptTrade(tradeId, btn){
   btn.disabled = true;
   const { error } = await supabaseClient.rpc('accept_trade', { p_trade_id: tradeId });
   if(error){
-    showToast('Cet échange n\'est plus disponible (cartes déjà reparties ailleurs ?)');
+    showToast(t("Cet échange n'est plus disponible (cartes déjà reparties ailleurs ?)"));
     console.error(error);
     btn.disabled = false;
     return;
   }
   playSuccessChime();
-  showToast('Échange conclu !');
+  showToast(t('Échange conclu !'));
   await loadPendingTrades();
   renderPendingTrades();
   await loadTcgCollection();
@@ -748,7 +748,7 @@ async function handleResolveTrade(tradeId, status, btn){
     .from('tcg_trades')
     .update({ status, responded_at: new Date().toISOString() })
     .eq('id', tradeId);
-  if(error){ showToast('Erreur, réessaie'); console.error(error); btn.disabled = false; return; }
+  if(error){ showToast(t('Erreur, réessaie')); console.error(error); btn.disabled = false; return; }
   await loadPendingTrades();
   renderPendingTrades();
 }
@@ -802,10 +802,10 @@ function renderTradeBuilder(){
   const theirs = document.getElementById('tcgTradeTheirCards');
   mine.innerHTML = tcgCollection.length
     ? tcgCollection.map(c => tcgTradeCardHtml(c, tcgTradeOffered.has(c.cardId))).join('')
-    : `<div class="tmdb-empty">Rien à proposer pour l'instant.</div>`;
+    : `<div class="tmdb-empty">${t("Rien à proposer pour l'instant.")}</div>`;
   theirs.innerHTML = tcgTradePartnerCollection.length
     ? tcgTradePartnerCollection.map(c => tcgTradeCardHtml(c, tcgTradeRequested.has(c.cardId))).join('')
-    : `<div class="tmdb-empty">Rien dans sa collection pour l'instant.</div>`;
+    : `<div class="tmdb-empty">${t("Rien dans sa collection pour l'instant.")}</div>`;
   mine.querySelectorAll('[data-trade-card]').forEach(el => {
     el.addEventListener('click', () => {
       const id = Number(el.dataset.tradeCard);
@@ -824,8 +824,8 @@ function renderTradeBuilder(){
   const submitBtn = document.getElementById('tcgTradeSubmitBtn');
   const ok = tcgTradeOffered.size > 0 && tcgTradeRequested.size > 0;
   summary.textContent = ok
-    ? `Tu proposes ${tcgTradeOffered.size} carte${tcgTradeOffered.size > 1 ? 's' : ''} contre ${tcgTradeRequested.size} carte${tcgTradeRequested.size > 1 ? 's' : ''}.`
-    : 'Choisis au moins une carte de chaque côté.';
+    ? `${tn(tcgTradeOffered.size, 'Tu proposes {n} carte', 'Tu proposes {n} cartes')} ${tn(tcgTradeRequested.size, 'contre {n} carte.', 'contre {n} cartes.')}`
+    : t('Choisis au moins une carte de chaque côté.');
   submitBtn.disabled = !ok;
 }
 
@@ -838,12 +838,12 @@ document.getElementById('tcgTradeSubmitBtn').addEventListener('click', async () 
     from_user: currentUser.id, to_user: tcgTradePartnerId, offered, requested
   });
   if(error){
-    showToast('Erreur lors de la proposition, réessaie');
+    showToast(t('Erreur lors de la proposition, réessaie'));
     console.error(error);
     btn.disabled = false;
     return;
   }
-  showToast('Échange proposé !');
+  showToast(t('Échange proposé !'));
   tcgTradeOffered = new Set();
   tcgTradeRequested = new Set();
   document.getElementById('tcgTradePartnerSelect').value = '';
@@ -953,7 +953,7 @@ async function copyCardLink(){
   const lien = lienDeCarte(id);
   try{
     await navigator.clipboard.writeText(lien);
-    showToast('Lien copié');
+    showToast(t('Lien copié'));
   }catch(e){
     showToast(lien);
   }
@@ -970,7 +970,7 @@ async function openCardFromLinkIfAny(){
     .select('id, card_type, name, image_url, rarity')
     .eq('id', id)
     .maybeSingle();
-  if(error || !data){ showToast('Cette carte est introuvable'); return; }
+  if(error || !data){ showToast(t('Cette carte est introuvable')); return; }
   showCardDetail({ cardId: data.id, cardType: data.card_type, name: data.name, imageUrl: data.image_url, rarity: data.rarity });
 }
 

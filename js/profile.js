@@ -223,7 +223,7 @@ async function handleAvatarFileUpload(e){
     .upload(path, file, { upsert: true, contentType: file.type });
 
   if(upErr){
-    status.textContent = 'Erreur d\'envoi, réessaie.';
+    status.textContent = t("Erreur d'envoi, réessaie.");
     status.classList.add('error');
     console.error(upErr);
     return;
@@ -236,7 +236,7 @@ async function handleAvatarFileUpload(e){
   const publicUrl = `${data.publicUrl}?t=${Date.now()}`;
   document.getElementById('avatarUrlInput').value = publicUrl;
   updateAvatarPreview(publicUrl);
-  status.textContent = 'Image envoyée ✓';
+  status.textContent = t('Image envoyée ✓');
   e.target.value = '';
 }
 document.getElementById('avatarFileInput').addEventListener('change', handleAvatarFileUpload);
@@ -259,8 +259,8 @@ function publicProfileUrl(){
 function updateTopFilmsVisibilityNote(){
   const on = document.getElementById('publicProfileToggle').checked;
   document.getElementById('topFilmsVisibilityNote').textContent = on
-    ? 'Visibles par tout le monde (profil public activé).'
-    : 'Visibles par tes amis. Active « Profil public » dans les réglages de ta page Profil pour les montrer à tout le monde.';
+    ? t('Visibles par tout le monde (profil public activé).')
+    : t('Visibles par tes amis. Active « Profil public » dans les réglages de ta page Profil pour les montrer à tout le monde.');
 }
 
 function updatePublicProfileLinkVisibility(){
@@ -275,9 +275,9 @@ document.getElementById('publicProfileToggle').addEventListener('change', () => 
 document.getElementById('copyPublicProfileLink').addEventListener('click', async () => {
   try{
     await navigator.clipboard.writeText(publicProfileUrl());
-    showToast('Lien copié');
+    showToast(t('Lien copié'));
   }catch(e){
-    showToast('Impossible de copier, sélectionne le lien à la main');
+    showToast(t('Impossible de copier, sélectionne le lien à la main'));
     console.error(e);
   }
 });
@@ -292,7 +292,7 @@ function renderAvatarFilmResults(query){
   const candidates = films.filter(f => f.posterUrl && (!q || getSearchTerms(f).some(t => t.includes(q))));
 
   if(candidates.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">${q ? 'Aucun film avec affiche ne correspond.' : 'Aucun film avec affiche dans ton catalogue.'}</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${q ? t('Aucun film avec affiche ne correspond.') : t('Aucun film avec affiche dans ton catalogue.')}</div>`;
     return;
   }
 
@@ -336,7 +336,7 @@ document.getElementById('avatarFilmSearch').addEventListener('input', (e) => {
 function renderTopFilmsPicker(){
   const wrap = document.getElementById('topFilmsPicker');
   if(topFilmsSelection.length === 0){
-    wrap.innerHTML = `<div class="tmdb-empty">Aucun film choisi pour l'instant.</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t("Aucun film choisi pour l'instant.")}</div>`;
   }else{
     // Un tmdb_id choisi avant que le film correspondant soit retiré du
     // catalogue (suppression depuis) n'a plus de match ici — ignoré à
@@ -355,14 +355,14 @@ function renderTopFilmsPicker(){
             <div class="tmdb-result-title">${escapeHtml(f.title)}</div>
             ${f.releaseYear ? `<div class="tmdb-result-year">${f.releaseYear}</div>` : ''}
           </div>
-          <button type="button" class="top-film-chip-remove" data-action="remove" title="Retirer" aria-label="Retirer">✕</button>
+          <button type="button" class="top-film-chip-remove" data-action="remove" title="${t('Retirer')}" aria-label="${t('Retirer')}">✕</button>
         </div>
       `;
     }).join('');
   }
   document.getElementById('topFilmsSearch').placeholder = topFilmsSelection.length >= 4
-    ? '4 films au maximum'
-    : 'Chercher un film déjà noté…';
+    ? t('4 films au maximum')
+    : t('Chercher un film déjà noté…');
   wrap.querySelectorAll('.top-film-chip').forEach(chip => {
     const tmdbId = parseInt(chip.dataset.tmdbId, 10);
     chip.querySelector('button[data-action="remove"]').addEventListener('click', () => {
@@ -466,7 +466,7 @@ function renderTopFilmsResults(query){
   const candidates = films.filter(f => f.tmdbId && !topFilmsSelection.includes(f.tmdbId) && (!q || getSearchTerms(f).some(t => t.includes(q))));
 
   if(candidates.length === 0){
-    wrap.innerHTML = q ? `<div class="tmdb-empty">Aucun film ne correspond.</div>` : '';
+    wrap.innerHTML = q ? `<div class="tmdb-empty">${t('Aucun film ne correspond.')}</div>` : '';
     return;
   }
 
@@ -517,7 +517,7 @@ async function handleSaveProfile(){
     .single();
 
   if(error){
-    showToast('Erreur de sauvegarde du profil');
+    showToast(t('Erreur de sauvegarde du profil'));
     console.error(error);
     return;
   }
@@ -527,7 +527,7 @@ async function handleSaveProfile(){
   // La page Profil (js/profilePage.js) reflète tout de suite le nouveau
   // pseudo, la photo et les films préférés.
   if(typeof renderProfilePage === 'function' && parseRoute().name === 'profil') renderProfilePage();
-  showToast('Profil mis à jour');
+  showToast(t('Profil mis à jour'));
 }
 
 document.getElementById('userAvatarBtn').addEventListener('click', () => goToProfile());

@@ -1522,8 +1522,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeSeriesMenu(); });
 // Saisons (piste D) : un seul écouteur pour la grille, la liste et les menus ⋯.
 document.getElementById('seriesSeasonsList').addEventListener('click', async (e) => {
-  const t = e.target;
-  const menuBtn = t.closest('[data-season-menu]');
+  const tgt = e.target;
+  const menuBtn = tgt.closest('[data-season-menu]');
   if(menuBtn){
     e.stopPropagation();
     const n = parseInt(menuBtn.dataset.seasonMenu, 10);
@@ -1531,7 +1531,7 @@ document.getElementById('seriesSeasonsList').addEventListener('click', async (e)
     renderSeasonsList();
     return;
   }
-  const all = t.closest('[data-season-all]');
+  const all = tgt.closest('[data-season-all]');
   if(all){
     seriesSeasonMenu = null;
     const n = parseInt(all.dataset.seasonAll, 10);
@@ -1539,13 +1539,13 @@ document.getElementById('seriesSeasonsList').addEventListener('click', async (e)
     await markSeasonWatched(n, season ? season.episode_count : 0);
     return;
   }
-  const none = t.closest('[data-season-none]');
+  const none = tgt.closest('[data-season-none]');
   if(none){
     seriesSeasonMenu = null;
     await unmarkSeasonWatched(parseInt(none.dataset.seasonNone, 10));
     return;
   }
-  const sq = t.closest('[data-sq]');
+  const sq = tgt.closest('[data-sq]');
   if(sq){
     const [n, ep] = sq.dataset.sq.split('-').map(Number);
     // Un épisode vu s'ouvre d'abord (note, commentaire) ; le toucher une
@@ -1569,13 +1569,13 @@ document.getElementById('seriesSeasonsList').addEventListener('click', async (e)
     if(!loadedSeasonEpisodes[n]){ await ensureSeasonEpisodes(n); renderSeasonsList(); }
     return;
   }
-  const sel = t.closest('[data-ep-sel]');
+  const sel = tgt.closest('[data-ep-sel]');
   if(sel){
     seriesSelectedEp = seriesSelectedEp === sel.dataset.epSel ? null : sel.dataset.epSel;
     renderSeasonEpisodes(parseInt(sel.dataset.epSel.split('-')[0], 10));
     return;
   }
-  const noteBtn = t.closest('[data-ep-note]');
+  const noteBtn = tgt.closest('[data-ep-note]');
   if(noteBtn){
     const key = noteBtn.dataset.epNote;
     const [n, ep] = key.split('-').map(Number);
@@ -1586,7 +1586,7 @@ document.getElementById('seriesSeasonsList').addEventListener('click', async (e)
     renderSeasonEpisodes(n);
     return;
   }
-  const commentEdit = t.closest('[data-ep-comment-edit]');
+  const commentEdit = tgt.closest('[data-ep-comment-edit]');
   if(commentEdit){
     seriesEditingComment = commentEdit.dataset.epCommentEdit;
     renderSeasonEpisodes(parseInt(seriesEditingComment.split('-')[0], 10));
@@ -1594,13 +1594,13 @@ document.getElementById('seriesSeasonsList').addEventListener('click', async (e)
     if(input) input.focus();
     return;
   }
-  const commentCancel = t.closest('[data-ep-comment-cancel]');
+  const commentCancel = tgt.closest('[data-ep-comment-cancel]');
   if(commentCancel){
     seriesEditingComment = null;
     renderSeasonEpisodes(parseInt(commentCancel.dataset.epCommentCancel.split('-')[0], 10));
     return;
   }
-  const commentSave = t.closest('[data-ep-comment-save]');
+  const commentSave = tgt.closest('[data-ep-comment-save]');
   if(commentSave){
     const key = commentSave.dataset.epCommentSave;
     const [n, ep] = key.split('-').map(Number);
@@ -1611,14 +1611,14 @@ document.getElementById('seriesSeasonsList').addEventListener('click', async (e)
     if(ok){ seriesEditingComment = null; syncCurrentShowEpisodeNotes(); renderSeasonEpisodes(n); }
     return;
   }
-  const timesBtn = t.closest('[data-ep-times]');
+  const timesBtn = tgt.closest('[data-ep-times]');
   if(timesBtn){
     const [n, ep] = timesBtn.dataset.epTimes.split('-').map(Number);
     await changeEpisodeTimesWatched(n, ep, timesBtn.dataset.dir === '+' ? 1 : -1);
     return;
   }
   // Le nom de la saison et la flèche à droite déplient tous les deux.
-  const toggle = t.closest('[data-season-toggle]');
+  const toggle = tgt.closest('[data-season-toggle]');
   if(toggle){
     const n = parseInt(toggle.dataset.seasonToggle, 10);
     const block = toggle.closest('.season-block');

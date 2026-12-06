@@ -81,7 +81,8 @@ function computeStats(list = films){
 
 function monthLabel(key){
   const [y, m] = key.split('-');
-  const noms = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+  if(getLang() === 'en') return `${new Date(+y, +m - 1, 1).toLocaleDateString(kinetLocale(), { month: 'short' })} ${y.slice(2)}`;
+  const noms = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']; // i18n-ignore : mois abrégés en français, l'anglais passe par Intl
   return `${noms[parseInt(m, 10) - 1]} ${y.slice(2)}`;
 }
 
@@ -238,7 +239,7 @@ function renderLineChart(items){
     .join('');
   return `
     <div class="line-chart">
-      <svg viewBox="0 0 ${LINE_CHART_W} ${LINE_CHART_H}" class="line-chart-svg" role="img" aria-label="Évolution de la note moyenne, ${escapeHtml(items[0].label)} à ${escapeHtml(items[lastIdx].label)}, de ${items[0].value.toFixed(1)} à ${items[lastIdx].value.toFixed(1)}">
+      <svg viewBox="0 0 ${LINE_CHART_W} ${LINE_CHART_H}" class="line-chart-svg" role="img" aria-label="${t('Évolution de la note moyenne, {from} à {to}, de {start} à {end}', { from: escapeHtml(items[0].label), to: escapeHtml(items[lastIdx].label), start: items[0].value.toFixed(1), end: items[lastIdx].value.toFixed(1) })}">
         <defs>
           <linearGradient id="lineChartFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" style="stop-color:var(--gold); stop-opacity:0.28"/>
@@ -324,8 +325,8 @@ function genreMonthRowHtml(g){
   return `
     <div class="genre-month-row">
       <span class="genre-month-label">${monthLabel(g.month)}</span>
-      <span class="genre-month-genre">${escapeHtml(GENRE_MAP[g.genreId] || 'Genre inconnu')}</span>
-      <span class="genre-month-count">${g.count} film${g.count > 1 ? 's' : ''}</span>
+      <span class="genre-month-genre">${escapeHtml(GENRE_MAP[g.genreId] || t('Genre inconnu'))}</span>
+      <span class="genre-month-count">${tn(g.count, '{n} film', '{n} films')}</span>
     </div>
   `;
 }
@@ -375,7 +376,7 @@ function wireStatsDistribution(content, list, distribution){
       col.classList.add('bar-col-active');
       const matches = list.filter(f => getDisplayNote(f) === value);
       drilldown.innerHTML = `
-        <div class="stats-drilldown-title">Notés ${value.toFixed(1)} (${matches.length})</div>
+        <div class="stats-drilldown-title">${t('Notés {value} ({n})', { value: value.toFixed(1), n: matches.length })}</div>
         ${matches.map(statsFilmRowHtml).join('')}
       `;
       drilldown.hidden = false;
@@ -426,7 +427,7 @@ function critRadarPoint(index, total, radius, cx, cy){
 // bien plus loin que les 5 autres labels). Le libellé complet reste
 // affiché juste en dessous dans la liste à barres (critReviewRowHtml()) —
 // rien n'est perdu, seul le radar (contraint en largeur) simplifie.
-const CRIT_RADAR_SHORT_LABEL = { esthetique: 'Esthétique', ressenti: 'Ressenti' };
+const CRIT_RADAR_SHORT_LABEL = { esthetique: t('Esthétique'), ressenti: t('Ressenti') };
 
 function renderCritRadar(critObj){
   const cx = 100, cy = 96, maxRadius = 72;
@@ -508,7 +509,7 @@ function openFilmReviewDetail(film){
   // montre la grille dès qu'elle existe.
   const hasCrit = !!(film.crit && Object.keys(film.crit).length > 0);
   const critHtml = !hasCrit
-    ? `<div class="wl-note">Note manuelle : pas de détail par critère.</div>`
+    ? `<div class="wl-note">${t('Note manuelle : pas de détail par critère.')}</div>`
     : `<div class="crit-review-list">${CRITERIA.map(c => critReviewRowHtml(c.label, (film.crit && typeof film.crit[c.key] === 'number') ? film.crit[c.key] : 0)).join('')}</div>`;
 
   content.innerHTML = `
@@ -523,14 +524,14 @@ function openFilmReviewDetail(film){
         <div class="crit-dial-hero">
           <div class="counter crit-dial-hero-counter ${noteColorClass(note)}">${note !== null ? note.toFixed(1) : '—'}</div>
           <div class="crit-dial-hero-text">
-            <div class="crit-dial-hero-label">Note globale</div>
-            <div class="crit-dial-hero-hint">${note !== null ? `${note.toFixed(1)} / 5` : 'Pas encore notée'}</div>
+            <div class="crit-dial-hero-label">${t('Note globale')}</div>
+            <div class="crit-dial-hero-hint">${note !== null ? `${note.toFixed(1)} / 5` : t('Pas encore notée')}</div>
           </div>
         </div>
         ${critHtml}
-        <div class="stats-section-title">Commentaire</div>
-        ${film.review ? `<div class="crit-review-comment">${escapeHtml(film.review)}</div>` : `<div class="tmdb-empty">Pas de commentaire.</div>`}
-        ${film.tmdbId ? `<button class="btn secondary film-review-open-detail" type="button" data-tmdb-id="${film.tmdbId}">Voir la fiche du film</button>` : ''}
+        <div class="stats-section-title">${t('Commentaire')}</div>
+        ${film.review ? `<div class="crit-review-comment">${escapeHtml(film.review)}</div>` : `<div class="tmdb-empty">${t('Pas de commentaire.')}</div>`}
+        ${film.tmdbId ? `<button class="btn secondary film-review-open-detail" type="button" data-tmdb-id="${film.tmdbId}">${t('Voir la fiche du film')}</button>` : ''}
       </div>
     </div>
   `;
@@ -583,14 +584,14 @@ function renderYearComparison(){
     <div class="year-compare-col">
       <div class="year-compare-year">${year}</div>
       <div class="year-compare-total">${recap.total}</div>
-      <div class="year-compare-sub">${recap.total > 1 ? 'films vus' : 'film vu'}</div>
+      <div class="year-compare-sub">${tn(recap.total, 'film vu', 'films vus')}</div>
       <div class="year-compare-avg">${recap.avgNote != null ? recap.avgNote.toFixed(1) : '—'}<span class="year-compare-avg-unit"> / 5</span></div>
       ${recap.topGenreLabel ? `<div class="year-compare-genre">${escapeHtml(recap.topGenreLabel)}</div>` : ''}
     </div>
   ` : `
     <div class="year-compare-col year-compare-col-empty">
       <div class="year-compare-year">${year}</div>
-      <div class="tmdb-empty">Rien de vu cette année-là.</div>
+      <div class="tmdb-empty">${t('Rien de vu cette année-là.')}</div>
     </div>
   `;
 
@@ -598,12 +599,12 @@ function renderYearComparison(){
   // comparaison contre zéro n'a pas de sens à afficher comme "progrès".
   const delta = (curr && prev) ? curr.total - prev.total : null;
   const deltaHtml = delta !== null && delta !== 0 ? `
-    <div class="year-compare-delta ${delta > 0 ? 'is-up' : 'is-down'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} film${Math.abs(delta) > 1 ? 's' : ''} ${delta > 0 ? 'de plus' : 'de moins'} qu'en ${lastYear}</div>
+    <div class="year-compare-delta ${delta > 0 ? 'is-up' : 'is-down'}">${delta > 0 ? '▲' : '▼'} ${delta > 0 ? tn(Math.abs(delta), "{n} film de plus qu'en {year}", "{n} films de plus qu'en {year}", { year: lastYear }) : tn(Math.abs(delta), "{n} film de moins qu'en {year}", "{n} films de moins qu'en {year}", { year: lastYear })}</div>
   ` : '';
 
   return `
     <div class="stats-section reveal">
-      <div class="stats-section-title">Cette année vs l'année dernière</div>
+      <div class="stats-section-title">${t("Cette année vs l'année dernière")}</div>
       <div class="year-compare-grid">
         ${yearColHtml(curr, thisYear)}
         ${yearColHtml(prev, lastYear)}
@@ -641,18 +642,18 @@ function openYearRecap(){
   const genreFavori = Object.entries(genres).sort((a, b) => b[1] - a[1])[0];
 
   const ecrans = [
-    `<div class="recap-big">${annee}</div><div class="recap-line">Tu as noté <b class="recap-count">${cetteAnnee.length}</b> film${cetteAnnee.length > 1 ? 's' : ''} cette année.</div>`,
+    `<div class="recap-big">${annee}</div><div class="recap-line">${tn(cetteAnnee.length, 'Tu as noté {count} film cette année.', 'Tu as noté {count} films cette année.', { count: `<b class="recap-count">${cetteAnnee.length}</b>` })}</div>`,
     moyenne !== null
-      ? `<div class="recap-line">Ta note moyenne</div><div class="recap-big">${moyenne.toFixed(2)}<span class="recap-unit"> / 5</span></div>`
-      : `<div class="recap-line">Pas encore de note cette année.</div>`,
+      ? `<div class="recap-line">${t('Ta note moyenne')}</div><div class="recap-big">${moyenne.toFixed(2)}<span class="recap-unit"> / 5</span></div>`
+      : `<div class="recap-line">${t('Pas encore de note cette année.')}</div>`,
     meilleur
-      ? `<div class="recap-line">Ton film le mieux noté</div><div class="recap-big recap-title">${escapeHtml(meilleur.title)}</div><div class="recap-line">${getDisplayNote(meilleur).toFixed(2)} / 5</div>`
-      : `<div class="recap-line">Aucun film à mettre en avant pour l'instant.</div>`,
+      ? `<div class="recap-line">${t('Ton film le mieux noté')}</div><div class="recap-big recap-title">${escapeHtml(meilleur.title)}</div><div class="recap-line">${getDisplayNote(meilleur).toFixed(2)} / 5</div>`
+      : `<div class="recap-line">${t("Aucun film à mettre en avant pour l'instant.")}</div>`,
     genreFavori
-      ? `<div class="recap-line">Ton genre le plus présent</div><div class="recap-big recap-title">${escapeHtml(genreFavori[0])}</div><div class="recap-line">${genreFavori[1]} film${genreFavori[1] > 1 ? 's' : ''}</div>`
-      : `<div class="recap-line">Merci d'avoir noté tes films cette année.</div>`,
+      ? `<div class="recap-line">${t('Ton genre le plus présent')}</div><div class="recap-big recap-title">${escapeHtml(genreFavori[0])}</div><div class="recap-line">${tn(genreFavori[1], '{n} film', '{n} films')}</div>`
+      : `<div class="recap-line">${t("Merci d'avoir noté tes films cette année.")}</div>`,
     // Dernier écran : l'image à partager (#recapOverlay, js/recap.js).
-    `<div class="recap-big recap-title">Ton année ${annee}</div><div class="recap-line">${cetteAnnee.length} film${cetteAnnee.length > 1 ? 's' : ''} noté${cetteAnnee.length > 1 ? 's' : ''}${moyenne !== null ? `, ${moyenne.toFixed(1)} de moyenne` : ''}</div><button class="btn recap-share" id="recapShareImageBtn" type="button">Partager en image</button>`,
+    `<div class="recap-big recap-title">${t('Ton année {year}', { year: annee })}</div><div class="recap-line">${tn(cetteAnnee.length, '{n} film noté', '{n} films notés')}${moyenne !== null ? t(', {moyenne} de moyenne', { moyenne: moyenne.toFixed(1) }) : ''}</div><button class="btn recap-share" id="recapShareImageBtn" type="button">${t('Partager en image')}</button>`,
   ];
   const slides = document.getElementById('recapAnneeSlides');
   const dots = document.getElementById('recapAnneeDots');
@@ -689,11 +690,11 @@ function renderCatalogueControle(content, list){
   const doublons = [...parTmdb.values()].filter(n => n > 1).length;
   if(sansAffiche.length === 0 && doublons === 0) return;
   const lignes = [];
-  if(sansAffiche.length) lignes.push(`${sansAffiche.length} film${sansAffiche.length > 1 ? 's' : ''} sans affiche, par exemple : ${sansAffiche.slice(0, 3).map(f => `« ${escapeHtml(f.title)} »`).join(', ')}.`);
-  if(doublons) lignes.push(`${doublons} film${doublons > 1 ? 's' : ''} présent${doublons > 1 ? 's' : ''} deux fois dans ton catalogue (même film TMDB).`);
+  if(sansAffiche.length) lignes.push(tn(sansAffiche.length, '{n} film sans affiche, par exemple : {examples}.', '{n} films sans affiche, par exemple : {examples}.', { examples: sansAffiche.slice(0, 3).map(f => t('« {title} »', { title: escapeHtml(f.title) })).join(', ') }));
+  if(doublons) lignes.push(tn(doublons, '{n} film présent deux fois dans ton catalogue (même film TMDB).', '{n} films présents deux fois dans ton catalogue (même film TMDB).'));
   const bloc = document.createElement('div');
   bloc.className = 'stats-section reveal';
-  bloc.innerHTML = `<div class="stats-section-title">Contrôle du catalogue</div><div class="wl-note">${lignes.map(l => `<div>${l}</div>`).join('')}</div>`;
+  bloc.innerHTML = `<div class="stats-section-title">${t('Contrôle du catalogue')}</div><div class="wl-note">${lignes.map(l => `<div>${l}</div>`).join('')}</div>`;
   content.appendChild(bloc);
 }
 
@@ -701,7 +702,7 @@ function renderStatsInto(content, list = films){
   const s = computeStats(list);
 
   if(s.total === 0){
-    content.innerHTML = `<div class="empty-state">Aucun film noté pour l'instant.</div>`;
+    content.innerHTML = `<div class="empty-state">${t("Aucun film noté pour l'instant.")}</div>`;
     return;
   }
 
@@ -720,10 +721,10 @@ function renderStatsInto(content, list = films){
          critères » et « Note manuelle » retirés (retour du 14/10 : le mode
          de notation n'intéresse pas). -->
     <div class="stat-tiles stat-tiles-4 reveal">
-      <div class="stat-tile"><div class="stat-value">${s.rated}</div><div class="stat-label">Films notés</div></div>
-      <div class="stat-tile"><div class="stat-value">${s.avg !== null ? s.avg.toFixed(1) : '—'}</div><div class="stat-label">Note moyenne</div></div>
-      <div class="stat-tile"><div class="stat-value">${s.favCount}</div><div class="stat-label">Favoris</div></div>
-      <div class="stat-tile"><div class="stat-value">${rythmeAnnuel(s)}</div><div class="stat-label">Films par mois actif (${new Date().getFullYear()})</div></div>
+      <div class="stat-tile"><div class="stat-value">${s.rated}</div><div class="stat-label">${t('Films notés')}</div></div>
+      <div class="stat-tile"><div class="stat-value">${s.avg !== null ? s.avg.toFixed(1) : '—'}</div><div class="stat-label">${t('Note moyenne')}</div></div>
+      <div class="stat-tile"><div class="stat-value">${s.favCount}</div><div class="stat-label">${t('Favoris')}</div></div>
+      <div class="stat-tile"><div class="stat-value">${rythmeAnnuel(s)}</div><div class="stat-label">${t('Films par mois actif ({year})', { year: new Date().getFullYear() })}</div></div>
     </div>
 
     ${list === films ? renderYearComparison() : ''}
@@ -731,26 +732,26 @@ function renderStatsInto(content, list = films){
     ${list === films ? '<div class="stats-section reveal" id="dnaSection" hidden></div>' : ''}
 
     <div class="stats-section stats-section-dist reveal">
-      <div class="stats-section-title">Distribution des notes</div>
+      <div class="stats-section-title">${t('Distribution des notes')}</div>
       ${renderBarChart(distItems, { clickable: true })}
       <div class="stats-drilldown" hidden></div>
     </div>
 
     ${activityItems.length > 1 ? `
     <div class="stats-section reveal">
-      <div class="stats-section-title">Films ajoutés par mois</div>
+      <div class="stats-section-title">${t('Films ajoutés par mois')}</div>
       ${renderBarChart(activityItems, { maxLabels: 8 })}
     </div>` : ''}
 
     ${s.noteEvolution.length > 1 ? `
     <div class="stats-section reveal">
-      <div class="stats-section-title">Évolution de la note moyenne</div>
+      <div class="stats-section-title">${t('Évolution de la note moyenne')}</div>
       ${renderLineChart(s.noteEvolution.map(n => ({ label: monthLabel(n.month), value: n.avg })))}
     </div>` : ''}
 
     ${s.genreByMonth.length > 0 ? `
     <div class="stats-section reveal">
-      <div class="stats-section-title">Genre dominant par mois</div>
+      <div class="stats-section-title">${t('Genre dominant par mois')}</div>
       <div id="genreByMonthList"></div>
     </div>` : ''}
 
@@ -761,7 +762,7 @@ function renderStatsInto(content, list = films){
           ? `<img class="stats-extreme-poster" src="${escapeHtml(s.best.posterUrl)}" alt="" loading="lazy">`
           : `<div class="stats-extreme-poster stats-extreme-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
         <div class="stats-extreme-info">
-          <div class="stats-extreme-label">Mieux noté</div>
+          <div class="stats-extreme-label">${t('Mieux noté')}</div>
           <div class="stats-extreme-title">${escapeHtml(s.best.title)}</div>
           <div class="stats-extreme-note">${getDisplayNote(s.best).toFixed(1)} / 5</div>
         </div>
@@ -772,7 +773,7 @@ function renderStatsInto(content, list = films){
           ? `<img class="stats-extreme-poster" src="${escapeHtml(s.worst.posterUrl)}" alt="" loading="lazy">`
           : `<div class="stats-extreme-poster stats-extreme-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
         <div class="stats-extreme-info">
-          <div class="stats-extreme-label">Moins bien noté</div>
+          <div class="stats-extreme-label">${t('Moins bien noté')}</div>
           <div class="stats-extreme-title">${escapeHtml(s.worst.title)}</div>
           <div class="stats-extreme-note">${getDisplayNote(s.worst).toFixed(1)} / 5</div>
         </div>
@@ -794,7 +795,7 @@ function renderStatsInto(content, list = films){
     lien.type = 'button';
     lien.className = 'year-link';
     lien.id = 'openYearRecapBtn';
-    lien.textContent = `Ton année ${new Date().getFullYear()} ›`;
+    lien.textContent = t('Ton année {year} ›', { year: new Date().getFullYear() });
     content.insertBefore(lien, content.firstChild);
     lien.addEventListener('click', openYearRecap);
   }

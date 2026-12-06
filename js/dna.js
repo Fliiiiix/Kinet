@@ -12,9 +12,9 @@ const DNA_MIN_PER_GENRE = 3;
 const DNA_MIN_PER_DIRECTOR = 2;
 
 const dnaAvg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
-const dnaFr = (x) => x.toFixed(1).replace('.', ',');
+const dnaFr = (x) => getLang() === 'en' ? x.toFixed(1) : x.toFixed(1).replace('.', ',');
 // « années 2010 », « années 90 »
-const dnaDecadeLabel = (d) => d >= 2000 ? `années ${d}` : `années ${String(d).slice(2)}`;
+const dnaDecadeLabel = (d) => t('années {decade}', { decade: d >= 2000 ? d : String(d).slice(2) });
 
 // factsOf(tmdbId) : fiche TMDB connue ou null.
 function computeDna(list, factsOf = () => null){
@@ -71,24 +71,24 @@ function computeDna(list, factsOf = () => null){
 // Les lignes de l'ADN, en texte : partagées par la page et par l'image.
 function dnaLines(dna){
   const lines = [];
-  if(dna.best.length) lines.push({ label: 'Tes genres', value: dna.best.map(g => `${g.name} ${dnaFr(g.avg)}`).join(' · ') });
-  if(dna.worst) lines.push({ label: 'Moins ton truc', value: `${dna.worst.name} ${dnaFr(dna.worst.avg)}` });
-  if(dna.decades.length) lines.push({ label: 'Tes décennies', value: dna.decades.map(d => `${d.label} (${d.n})`).join(' · ') });
+  if(dna.best.length) lines.push({ label: t('Tes genres'), value: dna.best.map(g => `${g.name} ${dnaFr(g.avg)}`).join(' · ') });
+  if(dna.worst) lines.push({ label: t('Moins ton truc'), value: `${dna.worst.name} ${dnaFr(dna.worst.avg)}` });
+  if(dna.decades.length) lines.push({ label: t('Tes décennies'), value: dna.decades.map(d => `${d.label} (${d.n})`).join(' · ') });
   if(dna.crit.length >= 2){
     const hi = dna.crit[0], lo = dna.crit[dna.crit.length - 1];
-    if(hi.avg - lo.avg >= 0.2) lines.push({ label: 'Tes critères', value: `généreux sur ${hi.label} (${dnaFr(hi.avg)}), exigeant sur ${lo.label} (${dnaFr(lo.avg)})` });
+    if(hi.avg - lo.avg >= 0.2) lines.push({ label: t('Tes critères'), value: t('généreux sur {label} ({avg}), exigeant sur {label2} ({avg2})', { label: hi.label, avg: dnaFr(hi.avg), label2: lo.label, avg2: dnaFr(lo.avg) }) });
   }
-  if(dna.directors.length) lines.push({ label: 'Tes réalisateurs', value: dna.directors.map(d => `${d.name} (${d.n} films, ${dnaFr(d.avg)})`).join(' · ') });
+  if(dna.directors.length) lines.push({ label: t('Tes réalisateurs'), value: dna.directors.map(d => `${d.name} (${d.n} films, ${dnaFr(d.avg)})`).join(' · ') });
   return lines;
 }
 
 function dnaSectionHtml(dna, loadingDirectors){
   const lines = dnaLines(dna);
   return `
-    <div class="dna-head"><span class="stats-section-title">Ton ADN ciné</span><button type="button" class="year-link dna-share" id="dnaShareBtn">Partager en image ›</button></div>
+    <div class="dna-head"><span class="stats-section-title">${t('Ton ADN ciné')}</span><button type="button" class="year-link dna-share" id="dnaShareBtn">${t('Partager en image ›')}</button></div>
     <div class="dna-rows">
       ${lines.map(l => `<div class="dna-row"><span class="dna-label">${escapeHtml(l.label)}</span><span class="dna-val">${escapeHtml(l.value)}</span></div>`).join('')}
-      ${loadingDirectors && !dna.directors.length ? `<div class="dna-row"><span class="dna-label">Tes réalisateurs</span><span class="dna-val dna-wait">Chargement…</span></div>` : ''}
+      ${loadingDirectors && !dna.directors.length ? `<div class="dna-row"><span class="dna-label">${t('Tes réalisateurs')}</span><span class="dna-val dna-wait">${t('Chargement…')}</span></div>` : ''}
     </div>`;
 }
 
@@ -155,16 +155,16 @@ async function drawDnaCanvas(canvas, dna){
   ctx.textAlign = 'left';
   ctx.fillStyle = accent;
   ctx.font = "700 26px 'Instrument Sans', sans-serif";
-  ctx.fillText('KINET · MON ADN CINÉ', 80, y);
+  ctx.fillText(t('KINET · MON ADN CINÉ'), 80, y);
   y += 80;
   ctx.fillStyle = text;
   ctx.font = "700 68px 'Bricolage Grotesque', sans-serif";
-  const name = (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.display_name) || 'Cinéphile';
+  const name = (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.display_name) || t('Cinéphile');
   ctx.fillText(name.length > 22 ? name.slice(0, 21) + '…' : name, 80, y);
   y += 56;
   ctx.fillStyle = muted;
   ctx.font = "400 30px 'Instrument Sans', sans-serif";
-  ctx.fillText(`${dna.count} films notés, ${dnaFr(dna.mean)} de moyenne`, 80, y);
+  ctx.fillText(t('{n} films notés, {mean} de moyenne', { n: dna.count, mean: dnaFr(dna.mean) }), 80, y);
   y += 90;
 
   dnaLines(dna).forEach(l => {
@@ -184,15 +184,15 @@ async function drawDnaCanvas(canvas, dna){
   ctx.fillText('kinet · fliiiiix.github.io/Kinet', W / 2, H - 60);
   ctx.textAlign = 'left';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `Mon ADN ciné : ${dnaLines(dna).map(l => `${l.label}, ${l.value}`).join('. ')}`);
+  canvas.setAttribute('aria-label', t('Mon ADN ciné : {traits}', { traits: dnaLines(dna).map(l => `${l.label}, ${l.value}`).join('. ') }));
 }
 
 async function openDnaImage(){
   if(!dnaCurrent) return;
   const canvas = document.getElementById('recapCanvas');
   canvas.dataset.fileBase = 'kinet-adn-cine';
-  canvas.dataset.shareTitle = 'Mon ADN ciné';
-  document.querySelector('#recapOverlay h2').textContent = 'Ton ADN ciné en image';
+  canvas.dataset.shareTitle = t('Mon ADN ciné');
+  document.querySelector('#recapOverlay h2').textContent = t('Ton ADN ciné en image');
   document.getElementById('downloadRecapBtn').style.display = '';
   document.getElementById('downloadRecapPdfBtn').style.display = '';
   document.getElementById('shareRecapBtn').style.display = (await canShareFiles()) ? '' : 'none';

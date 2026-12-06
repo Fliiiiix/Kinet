@@ -89,7 +89,7 @@ test('tn() : 0 et 1 au singulier en français, 1 seul au singulier en anglais', 
   assert.strictEqual(en.tn(0, '{n} film', '{n} films'), '0 films');
   assert.strictEqual(en.tn(1, '{n} film', '{n} films'), '1 film');
   assert.strictEqual(en.tn(3, '{n} film', '{n} films', { who: 'x' }), '3 films');
-  assert.strictEqual(en.tn(0, '{n} carte', '{n} cartes'), '0 cartes', 'sans traduction : le français, à la règle anglaise');
+  assert.strictEqual(en.tn(0, '{n} brioche', '{n} brioches'), '0 brioches', 'sans traduction : le français, à la règle anglaise');
 });
 
 test('dates et nombres : en-US pour un appareil américain, en-GB pour les autres', () => {

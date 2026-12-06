@@ -85,7 +85,7 @@ function streamingTopHint(mine, region){
   return parts.join(' · ');
 }
 
-const streamingTopNote = (v) => Number(v || 0).toFixed(1).replace('.', ',');
+const streamingTopNote = (v) => getLang() === 'en' ? Number(v || 0).toFixed(1) : Number(v || 0).toFixed(1).replace('.', ',');
 
 function streamingTopItemHtml(r){
   const year = r.release_date ? r.release_date.slice(0, 4) : null;

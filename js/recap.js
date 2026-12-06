@@ -78,9 +78,9 @@ function renderAnnualGoalWidget(){
     el.innerHTML = `
       <div class="annual-goal-widget is-unset">
         <form class="annual-goal-form" id="annualGoalForm">
-          <label class="annual-goal-label" for="annualGoalInput">Objectif ${year}</label>
-          <input type="number" id="annualGoalInput" min="1" max="999" placeholder="Ex. 50" required title="Combien de films veux-tu voir cette année ?">
-          <button type="submit" class="btn secondary">Définir</button>
+          <label class="annual-goal-label" for="annualGoalInput">${t('Objectif {year}', { year })}</label>
+          <input type="number" id="annualGoalInput" min="1" max="999" placeholder="${t('Ex. 50')}" required title="${t('Combien de films veux-tu voir cette année ?')}">
+          <button type="submit" class="btn secondary">${t('Définir')}</button>
         </form>
       </div>
     `;
@@ -102,11 +102,11 @@ function renderAnnualGoalWidget(){
   el.innerHTML = `
     <div class="annual-goal-widget ${done ? 'is-complete' : ''}">
       <div class="annual-goal-head">
-        <span class="annual-goal-count">${watched} / ${goal} film${goal > 1 ? 's' : ''} en ${year}</span>
-        <button type="button" class="annual-goal-edit" id="annualGoalEditBtn" title="Modifier l'objectif" aria-label="Modifier l'objectif ${year}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8 20l-4.5 1L4.5 16.5 15.5 4.5z"></path></svg></button>
+        <span class="annual-goal-count">${tn(goal, '{watched} / {n} film en {year}', '{watched} / {n} films en {year}', { watched, year })}</span>
+        <button type="button" class="annual-goal-edit" id="annualGoalEditBtn" title="${t("Modifier l'objectif")}" aria-label="${t("Modifier l'objectif {year}", { year })}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L8 20l-4.5 1L4.5 16.5 15.5 4.5z"></path></svg></button>
       </div>
       <div class="annual-goal-bar"><div class="annual-goal-fill" style="--pct:${pct / 100}"></div></div>
-      ${done ? `<div class="annual-goal-done-msg">Objectif ${year} atteint</div>` : ''}
+      ${done ? `<div class="annual-goal-done-msg">${t('Objectif {year} atteint', { year })}</div>` : ''}
     </div>
   `;
   const editBtn = document.getElementById('annualGoalEditBtn');
@@ -118,11 +118,11 @@ function renderAnnualGoalEditForm(year, currentGoal){
   if(!el) return;
   el.innerHTML = `
     <div class="annual-goal-widget">
-      <div class="annual-goal-head"><span class="annual-goal-label">Objectif ${year}</span></div>
+      <div class="annual-goal-head"><span class="annual-goal-label">${t('Objectif {year}', { year })}</span></div>
       <form class="annual-goal-form" id="annualGoalForm">
         <input type="number" id="annualGoalInput" min="1" max="999" value="${currentGoal}" required>
-        <button type="submit" class="btn secondary">Enregistrer</button>
-        <button type="button" class="annual-goal-form-cancel" id="annualGoalCancelBtn">Annuler</button>
+        <button type="submit" class="btn secondary">${t('Enregistrer')}</button>
+        <button type="button" class="annual-goal-form-cancel" id="annualGoalCancelBtn">${t('Annuler')}</button>
       </form>
     </div>
   `;
@@ -145,7 +145,7 @@ async function saveAnnualGoal(year, count){
   if(error){
     // Erreur la plus probable tant que la migration 056 n'est pas appliquée :
     // colonne inexistante — message clair plutôt qu'un échec muet.
-    showToast('Impossible d\'enregistrer l\'objectif pour le moment');
+    showToast(t("Impossible d'enregistrer l'objectif pour le moment"));
     console.error(error);
     return;
   }
@@ -205,13 +205,13 @@ function cssVar(name){
 // dupliquer un bloc de texte cliqué visuellement.
 function recapAriaLabel(recap){
   const parts = [
-    `Mon année ${recap.year}`,
-    `${recap.total} ${recap.total > 1 ? 'films vus' : 'film vu'}`,
+    t('Mon année {year}', { year: recap.year }),
+    tn(recap.total, '{n} film vu', '{n} films vus'),
   ];
-  if(recap.avgNote != null) parts.push(`note moyenne ${recap.avgNote.toFixed(1)} sur 5`);
-  parts.push(`${recap.favCount} ${recap.favCount > 1 ? 'favoris' : 'favori'}`);
-  if(recap.topGenreLabel) parts.push(`genre préféré ${recap.topGenreLabel}`);
-  if(recap.topFilms.length > 0) parts.push(`coups de cœur : ${recap.topFilms.map(f => f.title).join(', ')}`);
+  if(recap.avgNote != null) parts.push(t('note moyenne {avg} sur 5', { avg: recap.avgNote.toFixed(1) }));
+  parts.push(tn(recap.favCount, '{n} favori', '{n} favoris'));
+  if(recap.topGenreLabel) parts.push(t('genre préféré {genre}', { genre: recap.topGenreLabel }));
+  if(recap.topFilms.length > 0) parts.push(t('coups de cœur : {films}', { films: recap.topFilms.map(f => f.title).join(', ') }));
   return parts.join(', ');
 }
 
@@ -256,10 +256,10 @@ async function renderRecapCanvas(recap){
   ctx.textAlign = 'left';
   ctx.fillStyle = gold;
   ctx.font = "700 26px 'Instrument Sans', sans-serif";
-  ctx.fillText('KINET · MON ANNÉE ' + recap.year, 70, y);
+  ctx.fillText(t('KINET · MON ANNÉE {year}', { year: recap.year }), 70, y);
 
   y += 70;
-  const displayName = (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.display_name) || 'Cinéphile';
+  const displayName = (typeof currentProfile !== 'undefined' && currentProfile && currentProfile.display_name) || t('Cinéphile');
   ctx.fillStyle = text;
   ctx.font = "700 58px 'Bricolage Grotesque', sans-serif";
   ctx.fillText(displayName, 70, y);
@@ -267,9 +267,9 @@ async function renderRecapCanvas(recap){
   // --- Grands chiffres ---
   y += 90;
   const stats = [
-    { value: String(recap.total), label: recap.total > 1 ? 'films vus' : 'film vu' },
-    { value: recap.avgNote != null ? recap.avgNote.toFixed(1) : '—', label: 'note moyenne / 5' },
-    { value: String(recap.favCount), label: recap.favCount > 1 ? 'favoris' : 'favori' }
+    { value: String(recap.total), label: tn(recap.total, 'film vu', 'films vus') },
+    { value: recap.avgNote != null ? recap.avgNote.toFixed(1) : '—', label: t('note moyenne / 5') },
+    { value: String(recap.favCount), label: tn(recap.favCount, 'favori', 'favoris') }
   ];
   const statColW = (W - 140) / 3;
   stats.forEach((s, i) => {
@@ -290,8 +290,8 @@ async function renderRecapCanvas(recap){
     ctx.fill();
     ctx.fillStyle = text;
     ctx.font = "400 24px 'Instrument Sans', sans-serif";
-    ctx.fillText('Genre préféré : ', 92, y);
-    const labelWidth = ctx.measureText('Genre préféré : ').width;
+    ctx.fillText(t('Genre préféré : '), 92, y);
+    const labelWidth = ctx.measureText(t('Genre préféré : ')).width;
     ctx.fillStyle = gold;
     ctx.font = "700 24px 'Instrument Sans', sans-serif";
     ctx.fillText(recap.topGenreLabel, 92 + labelWidth, y);
@@ -301,7 +301,7 @@ async function renderRecapCanvas(recap){
   y += 90;
   ctx.fillStyle = text;
   ctx.font = "700 30px 'Bricolage Grotesque', sans-serif";
-  ctx.fillText(recap.topFilms.length > 1 ? 'Tes coups de cœur' : 'Ton coup de cœur', 70, y);
+  ctx.fillText(recap.topFilms.length > 1 ? t('Tes coups de cœur') : t('Ton coup de cœur'), 70, y);
 
   y += 30;
   const posterW = (W - 140 - (recap.topFilms.length - 1) * 20) / Math.max(1, Math.min(recap.topFilms.length, 5));
@@ -452,7 +452,7 @@ async function openRecap(){
   const canvas = document.getElementById('recapCanvas');
   canvas.dataset.fileBase = '';
   canvas.dataset.shareTitle = '';
-  document.querySelector('#recapOverlay h2').textContent = 'Ton année en image';
+  document.querySelector('#recapOverlay h2').textContent = t('Ton année en image');
   const downloadBtn = document.getElementById('downloadRecapBtn');
   const downloadPdfBtn = document.getElementById('downloadRecapPdfBtn');
   const shareBtn = document.getElementById('shareRecapBtn');
@@ -461,14 +461,14 @@ async function openRecap(){
     // catalogue neuf) : le canvas reste vide, message clair à la place
     // plutôt qu'une image blanche muette.
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Rien à résumer pour l\'instant.');
+    canvas.setAttribute('aria-label', t("Rien à résumer pour l'instant."));
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = cssVar('--ink') || '#0f0e16';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = cssVar('--text-muted') || '#9a93a8';
     ctx.font = "400 32px 'Instrument Sans', sans-serif";
     ctx.textAlign = 'center';
-    ctx.fillText('Rien à résumer pour l\'instant.', canvas.width / 2, canvas.height / 2);
+    ctx.fillText(t("Rien à résumer pour l'instant."), canvas.width / 2, canvas.height / 2);
     ctx.textAlign = 'left';
     downloadBtn.style.display = 'none';
     downloadPdfBtn.style.display = 'none';
@@ -503,7 +503,7 @@ document.getElementById('downloadRecapBtn').addEventListener('click', () => {
     // toDataURL() peut lever SecurityError si une affiche a fini par tainter
     // le canvas malgré crossOrigin='anonymous' (CDN mal configuré) — au pire
     // un message clair plutôt qu'un clic silencieusement mort.
-    showToast('Impossible de générer l\'image, réessaie');
+    showToast(t("Impossible de générer l'image, réessaie"));
     console.error(e);
   }
 });
@@ -523,7 +523,7 @@ document.getElementById('downloadRecapPdfBtn').addEventListener('click', () => {
     // Même filet que le PNG ci-dessus : canvas.toDataURL() (dans
     // buildRecapPdf()) peut lever SecurityError si le canvas a fini par
     // être tainté malgré crossOrigin='anonymous'.
-    showToast('Impossible de générer le PDF, réessaie');
+    showToast(t('Impossible de générer le PDF, réessaie'));
     console.error(e);
   }
 });
@@ -532,14 +532,14 @@ document.getElementById('shareRecapBtn').addEventListener('click', withSubmitGua
   const year = new Date().getFullYear();
   try{
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if(!blob) throw new Error('canvas.toBlob() a renvoyé null');
+    if(!blob) throw new Error('canvas.toBlob() a renvoyé null'); // i18n-ignore : message technique, jamais affiché tel quel
     const file = new File([blob], `${recapFileBase(year)}.png`, { type: 'image/png' });
-    await navigator.share({ files: [file], title: canvas.dataset.shareTitle || `Mon année ${year}` });
+    await navigator.share({ files: [file], title: canvas.dataset.shareTitle || t('Mon année {year}', { year }) });
   }catch(e){
     // AbortError : l'utilisateur a juste fermé la feuille de partage sans
     // rien choisir — pas une erreur, aucun toast à afficher pour ça.
     if(e.name === 'AbortError') return;
-    showToast('Impossible de partager l\'image, réessaie');
+    showToast(t("Impossible de partager l'image, réessaie"));
     console.error(e);
   }
 }));

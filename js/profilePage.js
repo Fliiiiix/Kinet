@@ -35,18 +35,14 @@ function profilePageFriendCount(){
     : 0;
 }
 
-function ppPlural(n, word){
-  return `${n} ${word}${n > 1 ? 's' : ''}`;
-}
-
 function renderProfilePageHead(){
   const name = (currentProfile && currentProfile.display_name) || (currentUser && currentUser.email) || '';
   document.getElementById('ppName').textContent = name;
   const shows = (typeof trackedShows !== 'undefined' && Array.isArray(trackedShows)) ? trackedShows.length : 0;
   document.getElementById('ppSub').textContent = [
-    ppPlural(films.length, 'film'),
-    ppPlural(shows, 'série'),
-    ppPlural(profilePageFriendCount(), 'ami')
+    tn(films.length, '{n} film', '{n} films'),
+    tn(shows, '{n} série', '{n} séries'),
+    tn(profilePageFriendCount(), '{n} ami', '{n} amis')
   ].join(' · ');
 
   const img = document.getElementById('ppAvatarImg');
@@ -65,10 +61,10 @@ function renderProfilePageHead(){
 function renderProfilePageFigures(){
   const s = computeStats(films);
   const figures = [
-    [String(s.rated), 'Films notés'],
-    [s.avg !== null ? s.avg.toFixed(1) : '—', 'Note moyenne'],
-    [String(s.favCount), 'Favoris'],
-    [rythmeAnnuel(s), 'Films par mois']
+    [String(s.rated), t('Films notés')],
+    [s.avg !== null ? s.avg.toFixed(1) : '—', t('Note moyenne')],
+    [String(s.favCount), t('Favoris')],
+    [rythmeAnnuel(s), t('Films par mois')]
   ];
   document.getElementById('ppFigures').innerHTML = figures.map(([value, label]) => `
     <div class="pp-figure"><b>${escapeHtml(value)}</b><span>${label}</span></div>
@@ -82,7 +78,7 @@ function renderProfilePageFavs(){
   const ids = (currentProfile && Array.isArray(currentProfile.top_films)) ? currentProfile.top_films : [];
   const picked = ids.map(id => films.find(f => f.tmdbId === id)).filter(Boolean);
   if(picked.length === 0){
-    wrap.innerHTML = `<button type="button" class="pp-favs-empty" id="ppFavsPickBtn">Choisis tes 4 films préférés</button>`;
+    wrap.innerHTML = `<button type="button" class="pp-favs-empty" id="ppFavsPickBtn">${t('Choisis tes 4 films préférés')}</button>`;
     document.getElementById('ppFavsPickBtn').addEventListener('click', openProfileModal);
     return;
   }
@@ -101,7 +97,7 @@ function renderProfilePageFavs(){
 }
 
 function renderProfilePageRows(){
-  document.getElementById('ppRecapLabel').textContent = `Ton année ${new Date().getFullYear()}`;
+  document.getElementById('ppRecapLabel').textContent = t('Ton année {year}', { year: new Date().getFullYear() });
 
   const a = computeAchievements();
   document.getElementById('ppAchVal').textContent =
@@ -178,14 +174,14 @@ async function savePublicProfile(on){
     .select()
     .single();
   if(error){
-    showToast('Erreur de sauvegarde, réessaie');
+    showToast(t('Erreur de sauvegarde, réessaie'));
     console.error(error);
     return false;
   }
   currentProfile = data;
   document.getElementById('ppPublicToggle').checked = on;
   renderProfileShareNote();
-  showToast(on ? 'Profil partagé' : 'Profil plus partagé');
+  showToast(on ? t('Profil partagé') : t('Profil plus partagé'));
   return true;
 }
 
@@ -206,8 +202,8 @@ function renderProfileShareNote(){
   if(!note) return;
   const on = !!(currentProfile && currentProfile.public_profile);
   note.textContent = on
-    ? 'Ton profil est partagé. Pour arrêter : Paramètres, Confidentialité.'
-    : 'Ton profil sera partagé dès que tu copies le lien.';
+    ? t('Ton profil est partagé. Pour arrêter : Paramètres, Confidentialité.')
+    : t('Ton profil sera partagé dès que tu copies le lien.');
 }
 
 function toggleProfileShareSheet(open){
@@ -225,9 +221,9 @@ async function copyProfileShareLink(){
   }
   try{
     await navigator.clipboard.writeText(publicProfileUrl());
-    showToast('Lien copié');
+    showToast(t('Lien copié'));
   }catch(e){
-    showToast('Impossible de copier : ' + publicProfileUrl());
+    showToast(t('Impossible de copier : {url}', { url: publicProfileUrl() }));
     console.error(e);
   }
   renderProfileShareNote();

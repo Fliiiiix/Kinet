@@ -1169,7 +1169,7 @@ function surpriseWhyText(item, facts){
     if(facts.runtime) parts.push(formatRuntime(facts.runtime));
     const g = facts.genres.map(id => GENRE_MAP[id]).filter(Boolean).slice(0, 2);
     if(g.length) parts.push(g.join(', '));
-    if(facts.vote && facts.votes >= 50) parts.push(`TMDB ${facts.vote.toFixed(1).replace('.', ',')}`);
+    if(facts.vote && facts.votes >= 50) parts.push(`TMDB ${getLang() === 'en' ? facts.vote.toFixed(1) : facts.vote.toFixed(1).replace('.', ',')}`);
   }
   return parts.join(' · ');
 }

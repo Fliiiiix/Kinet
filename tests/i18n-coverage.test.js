@@ -20,7 +20,8 @@ const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.
   'js/app.js', 'js/filmDetail.js', 'js/notation.js', 'js/ui.js', 'js/globalSearch.js', 'js/data.js',
   'js/prediction.js', 'js/activityState.js', 'js/journal.js',
   'js/series.js', 'js/watchlist.js', 'js/upcoming.js', 'js/streamingTop.js', 'js/suggestions.js', 'js/tmdb.js',
-  'js/friends.js', 'js/groups.js', 'js/proposals.js', 'js/lists.js', 'js/top.js', 'js/publicProfile.js', 'js/invites.js', 'js/activity.js'];
+  'js/friends.js', 'js/groups.js', 'js/proposals.js', 'js/lists.js', 'js/top.js', 'js/publicProfile.js', 'js/invites.js', 'js/activity.js',
+  'js/profile.js', 'js/profilePage.js', 'js/stats.js', 'js/achievements.js', 'js/tcg.js', 'js/album.js', 'js/recap.js', 'js/dna.js'];
 
 const { en, conflicts } = scan.loadDictionary();
 const js = scan.allJsKeys();
@@ -85,6 +86,18 @@ test('les fichiers terminés n’ont plus de français hors t()', () => {
     scan.findFrenchOutsideT(fs.readFileSync(path.join(scan.ROOT, f), 'utf8'), f).forEach(r => left.push(`${r.file}:${r.line}  ${r.text}`));
   });
   assert.ok(left.length === 0, `Français hors t() :\n    ${show(left)}`);
+});
+
+// Un rappel « t => … » ou « const t = … » cache la fonction t() : l'appel
+// plante au premier clic (bug des saisons de séries, lot 4).
+test('aucun t() caché par une variable locale t', () => {
+  const hidden = [];
+  scan.jsFiles().forEach(p => {
+    const rel = 'js/' + path.basename(p);
+    scan.findShadowedT(fs.readFileSync(p, 'utf8'), rel).forEach(r => hidden.push(`${r.file}:${r.line}`));
+  });
+  assert.ok(hidden.length === 0, `t() caché :\n    ${show(hidden)}`);
+  assert.ok(scan.findShadowedT('[1].map(t => t("x"));', 'x.js').length === 1, 'le détecteur ne voit plus les rappels');
 });
 
 module.exports = run('i18n-coverage.test.js');
