@@ -13,8 +13,8 @@ const { createSuite, assert } = require('./helpers/tiny-test');
 const scan = require('../scripts/i18n-scan');
 const { test, run } = createSuite();
 
-// Zones d'index.html déjà traduites (ids). Le lot 2 passe à toute la page.
-const HTML_SCOPE = ['authContainer', 'settingsLangRow', 'appFooter', 'shareOverlay'];
+// Zones d'index.html déjà traduites : toute la page depuis le lot 2.
+const HTML_SCOPE = '*';
 // Fichiers de js/ terminés : plus aucun français hors t().
 const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.js', 'js/share.js'];
 

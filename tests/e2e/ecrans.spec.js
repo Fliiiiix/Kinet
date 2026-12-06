@@ -8,11 +8,20 @@
 // Auparavant un banc d'essai du dossier temporaire de Claude (audit général du
 // 16/10), en partie effacé le 27/10 : il vit désormais ici.
 // Lancer : npm run test:ecrans (quelques minutes, les affiches viennent de TMDB).
+//
+// En anglais : KINET_LANG=en npm run test:ecrans. Kinet s'ouvre avec
+// ?lang=en, sur PC sombre et téléphone clair seulement ; mêmes vérifications
+// (un mot anglais plus long peut écraser un bouton), et les lignes visibles qui
+// ressemblent encore à du français vont dans test-results/ecrans-en/francais-*.txt
+// pour relecture (titres et avis des données de démo y figurent, c'est normal).
+const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
+const { looksFrench } = require('../../scripts/i18n-scan');
 
+const ANGLAIS = process.env.KINET_LANG === 'en';
 const DONNEES = path.join(__dirname, 'donnees-demo.js');
-const CAPTURES = path.join(__dirname, '..', '..', 'test-results', process.env.KINET_DIST ? 'ecrans-dist' : 'ecrans');
+const CAPTURES = path.join(__dirname, '..', '..', 'test-results', (process.env.KINET_DIST ? 'ecrans-dist' : 'ecrans') + (ANGLAIS ? '-en' : ''));
 
 const PAGES = [
   ['catalogue', '#/'], ['series', '#/series'], ['serie', '#/series/28'], ['film', 'FILM'], ['a-voir', '#/watchlist'],
@@ -47,7 +56,17 @@ const VARIANTES = [
   { nom: 'tel-sombre', viewport: { width: 375, height: 812 }, mobile: true, theme: 'dark' },
   { nom: 'pc-clair', viewport: { width: 1280, height: 860 }, theme: 'light' },
   { nom: 'tel-clair', viewport: { width: 375, height: 812 }, mobile: true, theme: 'light' },
-];
+].filter(v => !ANGLAIS || v.nom === 'pc-sombre' || v.nom === 'tel-clair');
+
+// Lignes de l'écran affiché, pour le relevé du français restant.
+function lignesVisibles(){
+  const portee = [...document.querySelectorAll('.overlay.open .modal, .overlay.open')].pop()
+    || [...document.querySelectorAll('.page')].find(p => p.style.display !== 'none') || document.body;
+  const attrs = [...portee.querySelectorAll('[placeholder], [title], [aria-label]')]
+    .map(el => el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('aria-label'));
+  return (portee.innerText || '').split('\n').concat(attrs).map(s => (s || '').trim()).filter(Boolean);
+}
+const francais = new Map();
 
 // Exécutée dans la page : la liste des soucis de l'écran affiché.
 function verifierEcran(){
@@ -110,7 +129,7 @@ for(const v of VARIANTES){
       erreurs.push(t.slice(0, 200));
     });
 
-    await page.goto('/index.html');
+    await page.goto(ANGLAIS ? '/index.html?lang=en' : '/index.html');
     await page.waitForTimeout(2000);
     await page.addScriptTag({ path: DONNEES });
     await page.evaluate(() => window.__kinetDemo());
@@ -121,12 +140,20 @@ for(const v of VARIANTES){
       soucis.concat(erreurs.map(e => `erreur JS : ${e}`)).forEach(s => problemes.push(`${v.nom} / ${nom} : ${s}`));
       erreurs = [];
     };
+    const relever = async (nom) => {
+      if(!ANGLAIS) return;
+      (await page.evaluate(lignesVisibles)).filter(looksFrench).forEach(l => {
+        const k = l.slice(0, 120);
+        if(!francais.has(k)) francais.set(k, `${v.nom} / ${nom}`);
+      });
+    };
     noter('démarrage', []);
 
     for(const [nom, hash] of PAGES){
       await page.evaluate(h => { location.hash = h; }, hash === 'FILM' ? `#/film/${filmId}` : hash);
       await page.waitForTimeout(2500);
       noter(nom, await page.evaluate(verifierEcran));
+      await relever(nom);
       await page.screenshot({ path: path.join(CAPTURES, `${v.nom}-${nom}.png`), fullPage: true });
     }
 
@@ -136,6 +163,7 @@ for(const v of VARIANTES){
       await page.evaluate(c => { const r = eval(c); return r && r.then ? r.then(() => true) : true; }, code);
       await page.waitForTimeout(2000);
       noter(nom, await page.evaluate(verifierEcran));
+      await relever(nom);
       await page.screenshot({ path: path.join(CAPTURES, `${v.nom}-${nom}.png`) });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(400);
@@ -148,6 +176,10 @@ for(const v of VARIANTES){
     }
 
     await context.close();
+    if(ANGLAIS){
+      fs.mkdirSync(CAPTURES, { recursive: true });
+      fs.writeFileSync(path.join(CAPTURES, `francais-${v.nom}.txt`), [...francais].map(([l, ou]) => `${ou}\t${l}`).join('\n') + '\n');
+    }
     expect(problemes, problemes.join('\n')).toEqual([]);
   });
 }

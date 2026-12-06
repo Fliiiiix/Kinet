@@ -55,6 +55,10 @@ node scripts/i18n-scan.js francais js/fichier.js
 `npx playwright test tests/e2e/anglais.spec.js` ouvre le site avec
 `?lang=en` (l'anglais reste caché à tous sans ce paramètre tant que
 `I18N_LIVE` est faux) et vérifie la page de connexion et le réglage Langue.
+`KINET_LANG=en npm run test:ecrans` parcourt tous les écrans en anglais
+(PC sombre, téléphone clair) avec les mêmes vérifications, et liste les
+lignes visibles qui ressemblent encore à du français dans
+`test-results/ecrans-en/francais-*.txt`.
 Le harnais (`vm-harness.js`) charge `js/i18n.js` dans chaque contexte : en
 français, `t()` rend son texte, donc les tests existants n'ont rien à faire.
 
