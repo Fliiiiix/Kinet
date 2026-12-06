@@ -139,7 +139,7 @@
         <div class="auth-sent" id="authSent" role="status" hidden>
       <span class="auth-sent-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg></span>
       <h3 class="auth-sent-title">Regarde tes mails</h3>
-      <p class="auth-sent-text">Un lien de connexion vient de partir à <b id="authSentEmail"></b>. Ouvre-le sur cet appareil. Pense à regarder dans les indésirables.</p>
+      <p class="auth-sent-text" data-i18n>Un lien de connexion vient de partir à <b id="authSentEmail"></b>. Ouvre-le sur cet appareil. Pense à regarder dans les indésirables.</p>
       <div class="auth-sent-links">
         <button type="button" id="authResendBtn">Renvoyer le lien</button>
         <button type="button" id="authChangeEmailBtn">Changer d'email</button>
@@ -879,6 +879,14 @@
 
   <div class="pp-label">Apparence</div>
   <div class="pp-rows">
+        <div class="pp-row st-row-static" id="settingsLangRow" hidden>
+      <span class="pp-row-main"><span class="pp-row-title">Langue</span><span class="pp-row-sub">Auto suit la langue de ton appareil</span></span>
+      <div class="st-seg" role="radiogroup" aria-label="Langue">
+        <button type="button" role="radio" data-lang-choice="auto" aria-checked="true">Auto</button>
+        <button type="button" role="radio" data-lang-choice="fr" aria-checked="false" lang="fr" translate="no">Français</button>
+        <button type="button" role="radio" data-lang-choice="en" aria-checked="false" lang="en" translate="no">English</button>
+      </div>
+    </div>
     <div class="pp-row st-row-static">
       <span class="pp-row-main"><span class="pp-row-title">Thème</span><span class="pp-row-sub">Auto suit le réglage de ton appareil</span></span>
       <div class="st-seg" role="radiogroup" aria-label="Thème">
@@ -1605,8 +1613,8 @@ Légende du 7e art (Légendaire) 2%</div>
   </div>
 </div>
 
-<footer class="app-footer">
-  <span class="app-footer-credit">Made by Flix</span> ·
+<footer class="app-footer" id="appFooter">
+  <span class="app-footer-credit" translate="no">Made by Flix</span> ·
   <button class="app-footer-link" id="shareBtn" type="button">Partager</button>
 </footer>
 
@@ -1644,6 +1652,8 @@ Légende du 7e art (Légendaire) 2%</div>
   </div>
 </div>
 
+<script src="assets/i18n-559cdc2c.js" ></script>
+<script src="assets/i18n-en-471c3886.js" ></script>
 <script src="assets/offlineNet-ab801670.js" ></script>
 <script src="assets/supabase-ee3be8de.js" ></script>
 <script src="assets/supabaseConfig-89cb4f7c.js" ></script>
@@ -1656,48 +1666,48 @@ Légende du 7e art (Légendaire) 2%</div>
 <script src="assets/sound-6e096cc6.js" ></script>
 <script src="assets/offlineQueue-405ca202.js" ></script>
 <script src="assets/offline-29d190a4.js" ></script>
-<script src="assets/offlinePrep-26300b56.js" ></script>
-<script src="assets/app-8006fa52.js" ></script>
-<script src="assets/tmdb-93751942.js" ></script>
+<script src="assets/offlinePrep-b79af8b3.js" ></script>
+<script src="assets/app-dba13e80.js" ></script>
+<script src="assets/tmdb-effab459.js" ></script>
 <script src="assets/stats-c87e1957.js" ></script>
 <script src="assets/achievements-d8bacc0b.js" ></script>
-<script src="assets/tcg-64b7adc8.js" ></script>
-<script src="assets/album-083a9b1e.js" ></script>
+<script src="assets/tcg-f3629787.js" ></script>
+<script src="assets/album-387070e2.js" ></script>
 <script src="assets/chatbot-dadc92aa.js" ></script>
-<script src="assets/journal-f71b36fb.js" ></script>
-<script src="assets/notation-c6b8c8ed.js" ></script>
+<script src="assets/journal-aec8bc7e.js" ></script>
+<script src="assets/notation-4e9e374c.js" ></script>
 <script src="assets/pwa-07c4eaa9.js" ></script>
 <script src="assets/profile-949a7cc8.js" ></script>
-<script src="assets/settings-07d949f3.js" ></script>
+<script src="assets/settings-e28986e6.js" ></script>
 <script src="assets/backup-ce20ea5f.js" ></script>
-<script src="assets/feedback-20070616.js" ></script>
+<script src="assets/feedback-97182f56.js" ></script>
 <script src="assets/recap-878169d7.js" ></script>
-<script src="assets/dna-cd46c360.js" ></script>
-<script src="assets/share-e0255b2f.js" ></script>
-<script src="assets/admin-d785bc6b.js" ></script>
+<script src="assets/dna-c6864f16.js" ></script>
+<script src="assets/share-36f9f7f9.js" ></script>
+<script src="assets/admin-ac24329f.js" ></script>
 <script src="assets/router-a785f1dc.js" ></script>
 <script src="assets/publicProfile-03bfdd72.js" ></script>
-<script src="assets/top-a8d4c06a.js" ></script>
-<script src="assets/friends-c88e4964.js" ></script>
+<script src="assets/top-2c652e34.js" ></script>
+<script src="assets/friends-58ab3864.js" ></script>
 <script src="assets/activity-c050ddef.js" ></script>
-<script src="assets/watchlist-c4bf888e.js" ></script>
-<script src="assets/suggestions-f9c12037.js" ></script>
-<script src="assets/streamingTop-65ab34a3.js" ></script>
+<script src="assets/watchlist-17a85b94.js" ></script>
+<script src="assets/suggestions-9ed8fa8a.js" ></script>
+<script src="assets/streamingTop-ea579e18.js" ></script>
 <script src="assets/importExternal-837d4b93.js" ></script>
 <script src="assets/prediction-f878409d.js" ></script>
-<script src="assets/filmDetail-fa91106b.js" ></script>
-<script src="assets/series-3e898644.js" ></script>
-<script src="assets/upcoming-21ba78b3.js" ></script>
-<script src="assets/groups-e79604ee.js" ></script>
-<script src="assets/proposals-1cdf6880.js" ></script>
+<script src="assets/filmDetail-651292b2.js" ></script>
+<script src="assets/series-9c5d51d3.js" ></script>
+<script src="assets/upcoming-641a4cb3.js" ></script>
+<script src="assets/groups-2f11dba0.js" ></script>
+<script src="assets/proposals-8bb1463a.js" ></script>
 <script src="assets/invites-77118883.js" ></script>
 <script src="assets/lists-59687fa2.js" ></script>
 <script src="assets/activityState-42c3c1c7.js" ></script>
-<script src="assets/changelog-da768ec8.js" ></script>
+<script src="assets/changelog-3ec34656.js" ></script>
 <script src="assets/globalSearch-62698850.js" ></script>
 <script src="assets/profilePage-90a27c4d.js" ></script>
 <script src="assets/onboarding-e33a42ef.js" ></script>
-<script src="assets/prefsSync-5898a334.js" ></script>
-<script src="assets/auth-4473e3cf.js" ></script>
+<script src="assets/prefsSync-e4f1b6b5.js" ></script>
+<script src="assets/auth-bc9a780b.js" ></script>
 </body>
 </html>
