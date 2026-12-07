@@ -12,7 +12,7 @@ const ONBOARDING_STEPS=[{key:`search`,target:{desktop:`search`,mobile:`search`},
     <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">${t(`Fermer`)}</button></div>
   `:`
     <div class="onboarding-title">${t(`Tu es prêt·e`)}</div>
-    <div class="onboarding-body">${t(`Retrouve ce tuto à tout moment dans Ton profil → Paramètres → "Revoir le tuto".`)}</div>
+    <div class="onboarding-body">${t(`Retrouve cette visite à tout moment dans Ton profil → Paramètres → « Revoir la visite ».`)}</div>
     <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">${t(`Terminer`)}</button></div>
   `;wireOnboardingCard(card);focusOnboardingCard(card)}function showOnboardingSpot(stepIndex){const step=ONBOARDING_STEPS[stepIndex];const target=onboardingStepTargetEl(step);if(!target){advanceOnboarding(1);return}target.scrollIntoView({block:`nearest`,inline:`nearest`});const clone=target.cloneNode(true);clone.removeAttribute(`id`);clone.querySelectorAll(`[id]`).forEach(el=>el.removeAttribute(`id`));clone.setAttribute(`aria-hidden`,`true`);clone.tabIndex=-1;clone.classList.add(`onboarding-clone`);const rect=target.getBoundingClientRect();clone.style.left=rect.left+`px`;clone.style.top=rect.top+`px`;clone.style.width=rect.width+`px`;clone.style.height=rect.height+`px`;clone.style.margin=`0`;document.getElementById(`onboardingLayer`).appendChild(clone);const place=onboardingStepPlace(step);const total=ONBOARDING_STEPS.length;const isLast=stepIndex===total-1;const card=buildOnboardingCard(false);card.innerHTML=`
     <div class="onboarding-eyebrow">
