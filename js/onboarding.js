@@ -219,7 +219,7 @@ function showOnboardingClosing(){
     <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">${t('Fermer')}</button></div>
   ` : `
     <div class="onboarding-title">${t('Tu es prêt·e')}</div>
-    <div class="onboarding-body">${t('Retrouve ce tuto à tout moment dans Ton profil → Paramètres → "Revoir le tuto".')}</div>
+    <div class="onboarding-body">${t('Retrouve cette visite à tout moment dans Ton profil → Paramètres → « Revoir la visite ».')}</div>
     <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">${t('Terminer')}</button></div>
   `;
   wireOnboardingCard(card);

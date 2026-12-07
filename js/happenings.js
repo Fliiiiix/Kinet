@@ -769,7 +769,7 @@ function runParasiteHappening(){
     document.getElementById('parasitePlanBtn').remove();
     document.getElementById('parasiteRock').classList.add('sunk');
     document.getElementById('parasiteCaption').textContent =
-      t("Je vais gagner beaucoup d'argent, et un jour, sans un mot, j'achète cette maison. Papa n'aura qu'à descendre l'escalier.");
+      t("Je vais gagner beaucoup d'argent, et un jour, sans un mot, j'achète cette maison. Papa n'aura qu'à monter l'escalier.");
   });
 }
 
