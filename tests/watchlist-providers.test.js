@@ -168,7 +168,7 @@ test('buildWatchlistProviderFilterOptions() : une option par service présent, v
   // Netflix avant Prime Video (ordre alphabétique), une seule entrée Netflix
   // malgré 2 films et la variante « with Ads ».
   const order = [...sel.innerHTML.matchAll(/value="([^"]*)"/g)].map(m => m[1]);
-  assert.deepStrictEqual(order, ['', 'netflix', 'prime video']);
+  assert.deepStrictEqual(order, ['', 'netflix', 'prime video', '__subs']);
 });
 
 test('buildWatchlistProviderFilterOptions() : préserve la sélection si la plateforme choisie est toujours présente', () => {
@@ -271,18 +271,34 @@ test('filtre « Mes abonnements » : ne garde que les films disponibles sur tes 
   assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.getFilteredWatchlist().map(i => i.id))), [1]);
 });
 
-test('buildWatchlistProviderFilterOptions() : « Mes abonnements » n\'apparaît qu\'avec des abonnements cochés', () => {
+test('buildWatchlistProviderFilterOptions() : « Sur mes abonnements » n\'apparaît qu\'avec des abonnements cochés, le choix des abonnements en dernier', () => {
   const sel = stubElement();
-  const toggle = stubElement();
-  const ctx = buildContext({ elements: { wlProviderFilter: sel, wlSubsToggle: toggle } });
+  const ctx = buildContext({ elements: { wlProviderFilter: sel } });
   setState(ctx, { watchlist: [{ id: 1, tmdbId: 1 }], watchlistProviders: { 1: [{ provider_name: 'Netflix' }] } });
   ctx.buildWatchlistProviderFilterOptions();
   assert.ok(!sel.innerHTML.includes('__mine'));
-  assert.strictEqual(toggle.textContent, 'Mes abonnements');
+  assert.ok(sel.innerHTML.endsWith('<option value="__subs">Choisir mes abonnements…</option>'));
   ctx.toggleMyStreamingService('netflix');
   ctx.buildWatchlistProviderFilterOptions();
-  assert.ok(sel.innerHTML.includes('value="__mine"'));
-  assert.strictEqual(toggle.textContent, 'Mes abonnements · 1');
+  assert.ok(sel.innerHTML.includes('value="__mine">Sur mes abonnements'));
+  assert.ok(sel.innerHTML.endsWith('<option value="__subs">Modifier mes abonnements…</option>'));
+});
+
+test('« Choisir mes abonnements… » ouvre les pastilles, le filtre garde sa valeur d\'avant', () => {
+  const sel = stubElement();
+  const panel = stubElement({ style: { display: 'none' } });
+  const ctx = buildContext({ elements: { wlProviderFilter: sel, wlSubsPanel: panel } });
+  ctx.renderWatchlist = () => {}; // la liste elle-même est testée ailleurs
+  setState(ctx, { watchlist: [{ id: 1, tmdbId: 1 }], watchlistProviders: { 1: [{ provider_name: 'Netflix' }] } });
+  ctx.buildWatchlistProviderFilterOptions();
+  sel.value = 'netflix';
+  ctx.onWatchlistProviderFilterChange();
+  sel.value = '__subs';
+  ctx.onWatchlistProviderFilterChange();
+  assert.strictEqual(sel.value, 'netflix');
+  assert.strictEqual(panel.style.display, '');
+  ctx.closeMyServicesPanel();
+  assert.strictEqual(panel.style.display, 'none');
 });
 
 test('rappel : avec des abonnements cochés, compte les films disponibles dessus', () => {

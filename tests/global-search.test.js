@@ -6,7 +6,7 @@
 // la logique propre à ce fichier ; normalizeSearch()/getDisplayNote()...
 // sont des versions minimales suffisantes pour ces cas.
 const { createSuite, assert } = require('./helpers/tiny-test');
-const { createContext, loadFiles, setState, stubDocument, stubElement, stubEventTarget } = require('./helpers/vm-harness');
+const { createContext, loadFiles, setState, getState, stubDocument, stubElement, stubEventTarget } = require('./helpers/vm-harness');
 const { test, run } = createSuite();
 
 function externals(overrides = {}){
@@ -35,6 +35,8 @@ function buildContext(overrides = {}){
     searchSuggest: stubElement(),
     seriesTitleInput: stubElement({ value: '' }),
     seriesSuggest: stubElement(),
+    wlSearch: stubElement({ value: '' }),
+    wlSuggest: stubElement(),
   };
   const ctx = createContext(Object.assign({ document: stubDocument(elements) }, externals(overrides)));
   loadFiles(ctx, ['js/globalSearch.js']);
@@ -155,6 +157,48 @@ test('TMDB côté Séries : « À suivre », jamais une série déjà suivie', (
   assert.strictEqual(section.label, 'À suivre, depuis TMDB');
   assert.deepStrictEqual(titles(section), ['Silo Killer']);
   assert.strictEqual(section.items[0].type, 'tmdbtv');
+});
+
+// --- Recherche d'À voir (retour de Flix du 07/12 : « je veux chercher un
+// film dans ma watchlist et rien ne me le permet ») ---
+test('À voir : tes films à voir d\'abord, puis tes films notés, ni séries ni amis', () => {
+  const { ctx } = buildContext();
+  const built = ctx.buildSuggestions('avoir', 'fam');
+  assert.deepStrictEqual(labels(built), ['Meilleur résultat']);
+  assert.deepStrictEqual(titles(built.sections[0]), ['La Famille Tenenbaum']);
+  assert.strictEqual(built.ownCount, 1);
+  const god = ctx.buildSuggestions('avoir', 'god');
+  assert.ok(god.sections.length > 0);
+  assert.ok(god.sections.every(sec => sec.items.every(it => it.type === 'film' || it.type === 'avoir')));
+  assert.ok(!ctx.buildSuggestions('avoir', 'silo').sections.length, 'pas de séries sur À voir');
+});
+
+test('À voir : le « + » d\'un film TMDB l\'ajoute à À voir, jamais un film déjà chez toi', () => {
+  const added = [];
+  const { ctx } = buildContext({ addWatchlistFromSearch(r){ added.push(r.id); } });
+  const built = ctx.buildSuggestions('avoir', 'tenen', [
+    { id: 9428, title: 'La Famille Tenenbaum', release_year: 2001 }, // déjà dans À voir
+    { id: 7, title: 'Tenenbaum, le retour', release_year: 2030 },
+  ]);
+  const section = built.sections.find(sec => sec.tmdb);
+  assert.strictEqual(section.label, 'À ajouter, depuis TMDB');
+  assert.deepStrictEqual(titles(section), ['Tenenbaum, le retour']);
+  assert.strictEqual(section.items[0].type, 'tmdbwl');
+  ctx.openSuggestion(section.items[0]);
+  assert.deepStrictEqual(added, [7]);
+});
+
+test('À voir : le panneau finit par « Ajouter « … » à la main », qui ouvre le formulaire', () => {
+  const manual = [];
+  const { ctx, elements } = buildContext({ openWatchlistManualAdd(raw){ manual.push(raw); } });
+  elements.wlSearch.value = 'Mon film perdu';
+  ctx.renderSuggestPanel('avoir');
+  const html = elements.wlSuggest.innerHTML;
+  assert.ok(html.includes('Ajouter « Mon film perdu » à la main'));
+  assert.ok(!html.includes('Plus de films'), 'la recherche complète de notation reste au catalogue');
+  const rows = getState(ctx, 'suggestState').rows;
+  ctx.chooseSuggestion(rows.findIndex(r => r.action));
+  assert.deepStrictEqual(manual, ['Mon film perdu']);
 });
 
 test('TMDB : un résultat trouvé par son titre d\'origine le montre en sous-titre', () => {
@@ -293,6 +337,7 @@ function buildKeyboardShortcutContext({ overlayOpen = false, route = 'home' } = 
   const inputs = {
     search: stubElement({ focus(){ focused.push('search'); } }),
     seriesTitleInput: stubElement({ focus(){ focused.push('seriesTitleInput'); } }),
+    wlSearch: stubElement({ focus(){ focused.push('wlSearch'); } }),
   };
   const doc = Object.assign(eventTarget, {
     getElementById: (id) => inputs[id] || stubElement(),
@@ -323,6 +368,13 @@ test('raccourci "/" : sur la page Séries, place le curseur dans la recherche de
   const { doc, focused, getGoHomeCalls } = buildKeyboardShortcutContext({ route: 'seriesList' });
   doc.dispatch('keydown', { key: '/', target: { tagName: 'DIV' }, preventDefault(){} });
   assert.deepStrictEqual(focused, ['seriesTitleInput']);
+  assert.strictEqual(getGoHomeCalls(), 0);
+});
+
+test('raccourci "/" : sur À voir, place le curseur dans la recherche d\'À voir', () => {
+  const { doc, focused, getGoHomeCalls } = buildKeyboardShortcutContext({ route: 'watchlist' });
+  doc.dispatch('keydown', { key: '/', target: { tagName: 'DIV' }, preventDefault(){} });
+  assert.deepStrictEqual(focused, ['wlSearch']);
   assert.strictEqual(getGoHomeCalls(), 0);
 });
 

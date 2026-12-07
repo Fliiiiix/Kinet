@@ -237,11 +237,11 @@ async function syncMyStreamingServices(){
 function openMyServicesPanelWhenReady(){
   const started = Date.now();
   const tick = () => {
-    const toggle = document.getElementById('wlSubsToggle');
+    const sel = document.getElementById('wlProviderFilter');
     const panel = document.getElementById('wlSubsPanel');
-    if(toggle && panel && toggle.style.display !== 'none' && parseRoute().name === 'watchlist'){
-      if(panel.style.display === 'none') toggleMyServicesPanel();
-      toggle.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' });
+    if(sel && panel && sel.style.display !== 'none' && parseRoute().name === 'watchlist'){
+      openMyServicesPanel();
+      panel.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' });
       return;
     }
     if(Date.now() - started < 8000) setTimeout(tick, 150);
@@ -264,13 +264,45 @@ function watchlistServicesHtml(item){
   }${extra > 0 ? `<span class="wl-services-more">+${extra}</span>` : ''}</div>`;
 }
 
+// Recherche d'À voir (retour de Flix du 07/12) : le champ #wlSearch filtre la
+// liste pendant la frappe, sur le titre ou le titre d'origine, accents et
+// casse ignorés comme au catalogue (normalizeSearch(), js/app.js). Seulement
+// la liste affichée : « Surprends-moi » garde le filtre de plateforme seul.
+function watchlistSearchQuery(){
+  const input = document.getElementById('wlSearch');
+  const raw = input && typeof input.value === 'string' ? input.value.trim() : '';
+  return { raw, nq: raw ? normalizeSearch(raw) : '' };
+}
+
+function watchlistMatchesSearch(item, nq){
+  if(!nq) return true;
+  return normalizeSearch(item.title || '').includes(nq)
+    || (!!item.originalTitle && normalizeSearch(item.originalTitle).includes(nq));
+}
+
+// « 4 films », ou « 2 sur 4 » quand la recherche ou la plateforme en cache.
+function renderWatchlistCount(shownCount){
+  const el = document.getElementById('wlCountLine');
+  if(!el) return;
+  el.textContent = !watchlist.length ? ''
+    : shownCount < watchlist.length ? t('{shown} sur {total}', { shown: shownCount, total: watchlist.length })
+    : tn(watchlist.length, '{n} film', '{n} films');
+}
+
 function renderWatchlist(){
   const list = document.getElementById('wlList');
   if(watchlist.length === 0){
-    list.innerHTML = `<div class="empty-state">${t("Rien pour l'instant. Ajoute un film ci-dessus.")}</div>`;
+    renderWatchlistCount(0);
+    list.innerHTML = `<div class="empty-state">${t("Rien pour l'instant. Cherche un film ci-dessus pour l'ajouter.")}</div>`;
     return;
   }
-  const filtered = getFilteredWatchlist();
+  const { raw, nq } = watchlistSearchQuery();
+  const filtered = getFilteredWatchlist().filter(item => watchlistMatchesSearch(item, nq));
+  renderWatchlistCount(filtered.length);
+  if(filtered.length === 0 && nq){
+    list.innerHTML = `<div class="empty-state">${t("Rien dans À voir pour « {raw} ». Choisis le film dans les résultats pour l'ajouter.", { raw: escapeHtml(raw) })}</div>`;
+    return;
+  }
   if(filtered.length === 0){
     const onMine = document.getElementById('wlProviderFilter').value === MY_SERVICES_FILTER;
     list.innerHTML = `<div class="empty-state">${onMine ? t("Aucun film à voir n'est disponible sur tes abonnements pour l'instant.") : t("Aucun film à voir n'est disponible sur cette plateforme pour l'instant.")}</div>`;
@@ -525,15 +557,19 @@ function renderWatchlistArrivals(arrivals){
 // plateforme qui ne concerne aucun film n'a rien à faire dans ce select).
 // Une option par service (variantes regroupées, voir
 // groupStreamingServices()), plus « Mes abonnements » dès qu'il y en a.
+// La dernière option, « Choisir mes abonnements… », n'est pas un filtre :
+// elle ouvre les pastilles et le filtre revient à sa valeur d'avant
+// (onWatchlistProviderFilterChange()).
+const MY_SERVICES_EDIT = '__subs';
+let watchlistProviderFilterValue = '';
+
 function buildWatchlistProviderFilterOptions(){
   const sel = document.getElementById('wlProviderFilter');
-  const toggle = document.getElementById('wlSubsToggle');
-  const current = sel.value;
+  const current = sel.value === MY_SERVICES_EDIT ? watchlistProviderFilterValue : sel.value;
   const present = watchlistServiceCounts();
   if(present.size === 0){
     sel.style.display = 'none';
     sel.innerHTML = `<option value="">${t('Toutes les plateformes')}</option>`;
-    if(toggle) toggle.style.display = 'none';
     return;
   }
   const mine = getMyStreamingServices();
@@ -541,14 +577,24 @@ function buildWatchlistProviderFilterOptions(){
     .sort((a, b) => a.name.localeCompare(b.name, kinetLocale()))
     .map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.name)}</option>`)
     .join('');
-  const mineOption = mine.size > 0 ? `<option value="${MY_SERVICES_FILTER}">${t('Mes abonnements')}</option>` : '';
-  sel.innerHTML = `<option value="">${t('Toutes les plateformes')}</option>${mineOption}${options}`;
+  const mineOption = mine.size > 0 ? `<option value="${MY_SERVICES_FILTER}">${t('Sur mes abonnements')}</option>` : '';
+  const editOption = `<option value="${MY_SERVICES_EDIT}">${mine.size > 0 ? t('Modifier mes abonnements…') : t('Choisir mes abonnements…')}</option>`;
+  sel.innerHTML = `<option value="">${t('Toutes les plateformes')}</option>${mineOption}${options}${editOption}`;
   sel.style.display = '';
   if(current && (present.has(current) || (current === MY_SERVICES_FILTER && mine.size > 0))) sel.value = current;
-  if(toggle){
-    toggle.style.display = '';
-    toggle.textContent = mine.size > 0 ? t('Mes abonnements · {n}', { n: mine.size }) : t('Mes abonnements');
+  watchlistProviderFilterValue = sel.value;
+}
+
+function onWatchlistProviderFilterChange(){
+  const sel = document.getElementById('wlProviderFilter');
+  if(sel.value === MY_SERVICES_EDIT){
+    sel.value = watchlistProviderFilterValue;
+    openMyServicesPanel();
+    return;
   }
+  watchlistProviderFilterValue = sel.value;
+  setSurpriseServicePref(sel.value); // le prochain « Surprends-moi » part de ce choix
+  renderWatchlist();
 }
 
 // Services présents dans À voir : clé -> { key, name, logoPath, n }.
@@ -577,13 +623,17 @@ function renderMyServicesChips(){
     .join('');
 }
 
-function toggleMyServicesPanel(){
+function openMyServicesPanel(){
   const panel = document.getElementById('wlSubsPanel');
-  const toggle = document.getElementById('wlSubsToggle');
-  const open = panel.style.display === 'none';
-  panel.style.display = open ? '' : 'none';
-  toggle.setAttribute('aria-expanded', String(open));
-  if(open) renderMyServicesChips();
+  if(panel.style.display !== 'none') return;
+  panel.style.display = '';
+  document.getElementById('wlProviderFilter').setAttribute('aria-expanded', 'true');
+  renderMyServicesChips();
+}
+
+function closeMyServicesPanel(){
+  document.getElementById('wlSubsPanel').style.display = 'none';
+  document.getElementById('wlProviderFilter').setAttribute('aria-expanded', 'false');
 }
 
 function handleMyServiceChipClick(e){
@@ -648,6 +698,8 @@ async function handleAddToWatchlist(){
     originalTitle: tmdbFields.original_title,
     added: data.added
   });
+  closeWatchlistManualAdd();
+  clearWatchlistSearch();
   renderWatchlist();
 
   // Cartes (js/tcg.js) : un film en watchlist entre déjà dans le pool
@@ -661,6 +713,43 @@ async function handleAddToWatchlist(){
   clearWlTmdbSelection();
   playPopChime();
   showToast(t('Ajouté à À voir'));
+}
+
+// --- Ajouter depuis la recherche d'À voir (07/12) ---
+// Le « + » d'un film TMDB dans les suggestions (js/globalSearch.js) : ajouté
+// d'un geste, comme une série depuis Séries, puis la recherche se vide pour
+// le montrer en tête de liste avec ses plateformes.
+function clearWatchlistSearch(){
+  const input = document.getElementById('wlSearch');
+  if(input) input.value = '';
+}
+
+async function addWatchlistFromSearch(r){
+  if(blockIfOffline()) return;
+  const item = await addTmdbMovieToWatchlist(r);
+  if(!item) return;
+  clearWatchlistSearch();
+  renderWatchlist();
+  // Cartes (js/tcg.js) : même raison que dans handleAddToWatchlist().
+  if(item.tmdbId && typeof generateTcgCardsForFilm === 'function') generateTcgCardsForFilm(item.tmdbId);
+  playPopChime();
+  showToast(t('Ajouté à À voir'));
+  loadWatchlistProviders().then(afterWatchlistProvidersUpdate);
+}
+
+// « Ajouter « … » à la main », dernière ligne des suggestions : le petit
+// formulaire (titre libre, note) s'ouvre sous la recherche avec le titre tapé.
+function openWatchlistManualAdd(raw){
+  const panel = document.getElementById('wlAddPanel');
+  panel.hidden = false;
+  document.getElementById('wlTitleInput').value = raw || '';
+  clearWlTmdbSelection();
+  document.getElementById('wlNoteInput').focus();
+}
+
+function closeWatchlistManualAdd(){
+  const panel = document.getElementById('wlAddPanel');
+  if(panel) panel.hidden = true;
 }
 
 // Un film tout juste noté pour la première fois quitte À voir, quel que
@@ -1485,11 +1574,11 @@ document.getElementById('wlTitleInput').addEventListener('blur', () => {
   setTimeout(() => { document.getElementById('wlTmdbResults').innerHTML = ''; }, 150);
 });
 document.getElementById('wlTmdbClearBtn').addEventListener('click', clearWlTmdbSelection);
-document.getElementById('wlProviderFilter').addEventListener('change', (e) => {
-  setSurpriseServicePref(e.target.value); // le prochain « Surprends-moi » part de ce choix
-  renderWatchlist();
-});
-document.getElementById('wlSubsToggle').addEventListener('click', toggleMyServicesPanel);
+document.getElementById('wlAddCancel').addEventListener('click', closeWatchlistManualAdd);
+// La liste suit la recherche (les suggestions, elles, sont dans js/globalSearch.js).
+document.getElementById('wlSearch').addEventListener('input', renderWatchlist);
+document.getElementById('wlProviderFilter').addEventListener('change', onWatchlistProviderFilterChange);
+document.getElementById('wlSubsDone').addEventListener('click', closeMyServicesPanel);
 document.getElementById('wlSubsChips').addEventListener('click', handleMyServiceChipClick);
 document.getElementById('wlArrivals').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-tmdb]');

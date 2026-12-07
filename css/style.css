@@ -7528,28 +7528,31 @@ body[data-view-mode="list"] #filmList .bulk-select-checkbox{flex:none;}
    entassés, cadres des films trop grands »). Entête en deux lignes
    compactes, lignes de films sans cadre comme au catalogue.
    ========================================================== */
-/* Ligne 1 : « + Ajouter un film à voir » à gauche, « Surprends-moi » à
-   droite. Une grille plutôt qu'un flex : le formulaire déplié prend toute la
-   largeur sous le lien, le bouton reste en place. */
-.wl-head-row{display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:start; column-gap:var(--sp-3); margin-bottom:var(--sp-3);}
-.wl-head-row > .create-disclosure{grid-column:1; grid-row:1; margin:0; min-width:0;}
-.wl-head-row > .create-disclosure[open]{grid-column:1 / -1;}
-.wl-head-row > .create-disclosure > summary{min-height:36px; padding:0;}
-.wl-head-row > .wl-surprise-btn{
-  grid-column:2; grid-row:1; position:relative; z-index:1;
-  height:36px; padding:0 var(--sp-4); border-radius:var(--r-full); border-color:var(--line-strong);
-  font-size:var(--fs-sm);
-}
-/* Ligne 2 : filtre de plateforme et « Mes abonnements », masquée tant que
-   les plateformes ne sont pas connues (le JS masque les deux ensemble). */
-.wl-filters{display:flex; align-items:center; flex-wrap:wrap; gap:var(--sp-1) var(--sp-2); margin-bottom:var(--sp-4);}
-.wl-filters:has(> #wlProviderFilter[style*="none"]){display:none;}
+/* Ligne 1 (07/12, retour de Flix : « confus et moche sur PC », pas de
+   recherche) : la pilule « Rechercher ou ajouter un film… » comme sur Séries,
+   puis le nombre de films. */
+#watchlistPage .wl-toolbar{flex-wrap:nowrap; gap:var(--sp-3); margin:0 0 var(--sp-3);}
+/* Ajout à la main, ouvert depuis les suggestions : un cadre sous la pilule. */
+.wl-add-panel{margin:0 0 var(--sp-4); padding:var(--sp-4); background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md);}
+.wl-add-panel[hidden]{display:none;}
+.wl-add-panel .wl-add-form{border:0; padding:0; margin:0;}
+.wl-add-actions{display:flex; flex-wrap:wrap; gap:var(--sp-2);}
+/* Ligne 2 : la plateforme (le JS la montre une fois les plateformes
+   connues), combien de films sont disponibles, en petit, puis
+   « Surprends-moi » au bout, toujours là. */
+.wl-filters{display:flex; align-items:center; gap:var(--sp-2) var(--sp-3); margin-bottom:var(--sp-5);}
 #wlProviderFilter{
   margin:0; flex:0 1 auto; min-width:0; max-width:100%;
   height:36px; padding:0 var(--sp-3); border-radius:var(--r-full);
   font-size:var(--fs-sm);
 }
-.wl-filters .wl-subs-toggle{padding:0 var(--sp-1);}
+/* Le rappel n'est plus un bandeau : une phrase discrète entre les deux. */
+.wl-filters .wl-reminder{flex:1 1 auto; min-width:0; margin:0; padding:0; border:0; font-size:var(--fs-xs); color:var(--text-2);}
+.wl-filters .wl-surprise-btn{
+  flex:none; margin-left:auto; height:36px; padding:0 var(--sp-4); border-radius:var(--r-full); border-color:var(--line-strong);
+  font-size:var(--fs-sm); white-space:nowrap;
+}
+.wl-subs-done{margin-top:var(--sp-3); height:32px; padding:0 var(--sp-4); border-radius:var(--r-full); font-size:var(--fs-sm);}
 
 /* Vue liste : rangées de 64 px sans boîte, comme #filmList (C1). */
 body[data-view-mode="list"] #wlList{display:flex; flex-direction:column; gap:0;}
@@ -7599,10 +7602,13 @@ body[data-view-mode="list"] :is(#filmList, #wlList, #seriesList) .film-poster-pl
 
 @media (max-width:600px){
   #watchlistPage .page-header{margin-bottom:var(--sp-4);}
-  /* Plateformes sur une seule ligne au téléphone : le filtre se rétrécit. */
-  .wl-filters{flex-wrap:nowrap;}
-  #wlProviderFilter{flex:1 1 auto;}
-  .wl-filters .wl-subs-toggle{flex:none; white-space:nowrap;}
+  /* Au téléphone : la recherche seule sur sa ligne (le compteur est masqué),
+     puis le filtre (il se rétrécit) et « Surprends-moi », le rappel dessous. */
+  #watchlistPage .wl-toolbar .toolbar-actions{display:none;}
+  .wl-filters{display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:var(--sp-2);}
+  #wlProviderFilter{grid-column:1; grid-row:1; justify-self:start;}
+  .wl-filters .wl-surprise-btn{grid-column:2; grid-row:1;}
+  .wl-filters .wl-reminder{grid-column:1 / -1; grid-row:2;}
   /* « ⋯ » plus petit sur les petites affiches de la grille. */
   body[data-view-mode="grid"] #wlList .row-more-btn{width:28px; height:28px;}
   body[data-view-mode="grid"] #wlList .row-more-btn svg{width:16px; height:16px;}

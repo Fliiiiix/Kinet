@@ -519,14 +519,28 @@
     </div>
   </div>
 
-  <!-- Entête compacte (retour de Flix du 19/11, téléphone : « boutons
-       entassés ») : « + Ajouter » et « Surprends-moi » sur une ligne, le
-       filtre de plateforme et « Mes abonnements » sur la suivante. -->
-  <div class="wl-head-row">
-  <!-- Formulaire replié derrière une action (audit M3) : il ne passe plus
-       avant la liste à chaque visite. <details> natif, ids inchangés. -->
-  <details class="create-disclosure" id="wlAddDisclosure">
-  <summary>+ Ajouter un film à voir</summary>
+  <!-- Deux lignes d'outils (retour de Flix du 07/12 : haut de page « confus
+       et moche sur PC », et « je veux chercher un film dans ma watchlist et
+       rien ne me le permet »). Ligne 1, comme sur Séries : la recherche, qui
+       filtre À voir pendant la frappe et propose d'ajouter un film depuis
+       TMDB d'un geste (js/globalSearch.js), et le nombre de films. Remplace
+       le formulaire « + Ajouter un film à voir » qui poussait la liste vers
+       le bas. -->
+  <div class="toolbar wl-toolbar">
+    <div class="toolbar-search">
+      <svg class="toolbar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input type="text" id="wlSearch" placeholder="Rechercher ou ajouter un film…" aria-label="Rechercher dans À voir ou ajouter un film" autocomplete="off">
+      <div class="search-suggest" id="wlSuggest" role="listbox" aria-label="Suggestions" hidden></div>
+    </div>
+    <div class="toolbar-actions">
+      <div class="count-line" id="wlCountLine"></div>
+    </div>
+  </div>
+
+  <!-- Ajout à la main (un titre absent de TMDB, ou avec une note) : ouvert
+       par la dernière ligne des suggestions, « Ajouter « … » à la main »
+       (openWatchlistManualAdd(), js/watchlist.js). Ids inchangés. -->
+  <div class="wl-add-panel" id="wlAddPanel" hidden>
   <div class="wl-add-form">
     <div class="field tmdb-search-field">
       <label for="wlTitleInput">Titre du film</label>
@@ -546,14 +560,15 @@
       <textarea id="wlNoteInput" placeholder="Optionnel…" rows="2" title="Pourquoi je veux le voir, qui me l'a conseillé…"></textarea>
     </div>
 
-    <button class="btn" id="wlAddBtn" type="button">Ajouter à À voir</button>
+    <div class="wl-add-actions">
+      <button class="btn" id="wlAddBtn" type="button">Ajouter à À voir</button>
+      <button class="btn secondary" id="wlAddCancel" type="button">Annuler</button>
+    </div>
   </div>
-  </details>
-  <!-- "Surprends-moi" (retour utilisateur) : tire un film au hasard dans la
-       watchlist pour aider à décider quoi regarder ce soir plutôt que de
-       parcourir toute la liste — voir js/watchlist.js. -->
-  <button class="btn secondary wl-surprise-btn" id="wlSurpriseBtn" type="button">Surprends-moi</button>
   </div>
+
+  <!-- Ligne 2 : la plateforme, combien de films sont disponibles, puis
+       « Surprends-moi » au bout. -->
   <div class="wl-filters">
     <!-- Filtre "dispo sur ma plateforme" (retour utilisateur : "trouver
          facilement les films de ma watchlist dispo sur Netflix") — voir
@@ -563,19 +578,26 @@
          "Sans note" du catalogue, genreFilter, js/app.js) — jamais un
          sélecteur qui ne mènerait nulle part sur une watchlist toute neuve
          ou le temps que la vérification TMDB se termine. -->
-    <select id="wlProviderFilter" aria-label="Filtrer par plateforme" style="display:none;">
+    <!-- Choix des abonnements (draft plateformes du 15/10, option A) : la
+         dernière option du filtre, « Choisir mes abonnements… », ouvre les
+         pastilles juste en dessous (07/12 : un bouton « Mes abonnements » à
+         côté de l'option « Mes abonnements », on ne savait plus lequel
+         filtrait). -->
+    <select id="wlProviderFilter" aria-label="Filtrer par plateforme" aria-controls="wlSubsPanel" style="display:none;">
       <option value="">Toutes les plateformes</option>
     </select>
-    <!-- « Mes abonnements » (draft plateformes du 15/10, option A) : visible
-         avec le filtre, ouvre le choix des plateformes juste en dessous. -->
-    <button class="wl-subs-toggle" id="wlSubsToggle" type="button" aria-expanded="false" aria-controls="wlSubsPanel" style="display:none;">Mes abonnements</button>
+    <div class="wl-reminder" id="wlReminder" role="status" style="display:none;"></div>
+    <!-- "Surprends-moi" (retour utilisateur) : tire un film au hasard dans la
+         watchlist pour aider à décider quoi regarder ce soir plutôt que de
+         parcourir toute la liste — voir js/watchlist.js. -->
+    <button class="btn secondary wl-surprise-btn" id="wlSurpriseBtn" type="button">Surprends-moi</button>
   </div>
   <div class="wl-subs" id="wlSubsPanel" style="display:none;">
     <p class="wl-subs-hint">Coche tes abonnements : seules ces plateformes restent sur les affiches. Gardé sur cet appareil.</p>
     <div class="wl-subs-chips" id="wlSubsChips" role="group" aria-label="Tes abonnements"></div>
+    <button class="btn secondary wl-subs-done" id="wlSubsDone" type="button">Terminé</button>
   </div>
 
-  <div class="wl-reminder" id="wlReminder" role="status" style="display:none;"></div>
   <!-- Arrivé sur tes abonnements (28/10) : detectWatchlistArrivals(), js/watchlist.js. -->
   <div class="wl-reminder wl-arrivals" id="wlArrivals" role="status" hidden></div>
         <div class="wl-list" id="wlList"></div>

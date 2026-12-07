@@ -7,7 +7,10 @@
 // « Ajouter « … » » (audit M2) : un seul endroit pour les suggestions.
 // Chaque page reste chez elle (retour de Flix, 04/11) : que des films sur
 // Films, que des séries sur Séries, récents compris. Amis et groupes, ni l'un
-// ni l'autre, restent des deux côtés.
+// ni l'autre, restent des deux côtés. À voir a la sienne depuis le 07/12
+// (retour de Flix : « je veux chercher un film dans ma watchlist et rien ne
+// me le permet ») : tes films à voir d'abord, et le « + » d'un film TMDB
+// l'ajoute à À voir tout de suite, comme le « + » d'une série la suit.
 //
 // Données déjà en mémoire (films chargé dès la connexion, voir js/auth.js) ;
 // trackedShows/friendships/groups/watchlist chargés à la première recherche
@@ -54,8 +57,16 @@ const SUGGEST_PAGES = {
     input: 'seriesTitleInput', panel: 'seriesSuggest', own: 'serie',
     sections: [['serie', t('Tes séries')], ['ami', t('Amis')], ['groupe', t('Groupes')]],
     tmdbLabel: t('À suivre, depuis TMDB')
+  },
+  avoir: {
+    input: 'wlSearch', panel: 'wlSuggest', own: 'avoir',
+    sections: [['avoir', t('À voir')], ['film', t('Tes films')]],
+    tmdbLabel: t('À ajouter, depuis TMDB')
   }
 };
+
+// Les pages de films (catalogue, À voir) cherchent des films sur TMDB.
+function suggestIsMovies(kind){ return kind !== 'series'; }
 
 function suggestTypesOf(kind){
   return new Set(SUGGEST_PAGES[kind].sections.map(([type]) => type));
@@ -151,7 +162,7 @@ function collectOwnSuggestions(nq){
 // ou À voir) ni une série déjà suivie ; ceux dont le titre commence par ce
 // que tu tapes d'abord, puis l'ordre de searchTmdb() (js/tmdb.js).
 function tmdbSuggestions(kind, results, nq){
-  const known = new Set(kind === 'films'
+  const known = new Set(suggestIsMovies(kind)
     ? films.map(f => f.tmdbId).concat(watchlist.map(w => w.tmdbId)).filter(Boolean)
     : trackedShows.map(s => s.tmdbId).filter(Boolean));
   return (results || [])
@@ -160,7 +171,7 @@ function tmdbSuggestions(kind, results, nq){
     .sort((a, b) => ((b.s >= 3) - (a.s >= 3)) || (a.i - b.i))
     .slice(0, SUGGEST_PER_SECTION)
     .map(({ r }) => ({
-      type: kind === 'films' ? 'tmdb' : 'tmdbtv',
+      type: kind === 'series' ? 'tmdbtv' : kind === 'avoir' ? 'tmdbwl' : 'tmdb',
       title: r.title,
       posterUrl: r.poster_path ? TMDB_IMG_BASE + r.poster_path : null,
       sub: matchedSub(r.title, r.original_title, r.release_year, nq),
@@ -230,6 +241,8 @@ function openSuggestion(item){
   // Le « + » d'une série suit tout de suite (retour de Flix, 04/11 : choisir puis
   // toucher « Suivre », deux gestes pour un seul).
   if(item.type === 'tmdbtv'){ selectSeriesTmdbResult(ref.tmdb); handleAddShow(); return; }
+  // Même chose côté À voir : le « + » ajoute le film (js/watchlist.js).
+  if(item.type === 'tmdbwl'){ addWatchlistFromSearch(ref.tmdb); return; }
   if(item.type === 'serie'){ goToSeriesDetail(ref.id); return; }
   if(item.type === 'ami'){ openFriendProfile(ref.userId); return; }
   if(item.type === 'groupe'){ goToGroup(ref.id); }
@@ -253,7 +266,7 @@ function suggestVisualHtml(item){
 function suggestRowHtml(item, nq, index){
   const right = (typeof item.note === 'number')
     ? `<span class="sg-note ${noteColorClass(item.note)}">${item.note.toFixed(1)}</span>`
-    : (item.type === 'tmdb' || item.type === 'tmdbtv') ? `<span class="sg-add" aria-hidden="true">+</span>` : '';
+    : (item.type === 'tmdb' || item.type === 'tmdbtv' || item.type === 'tmdbwl') ? `<span class="sg-add" aria-hidden="true">+</span>` : '';
   return `
     <div class="sg-row${suggestState.active === index ? ' is-active' : ''}" role="option" id="sg-opt-${index}" data-index="${index}" aria-selected="${suggestState.active === index}">
       ${suggestVisualHtml(item)}
@@ -298,13 +311,21 @@ function renderSuggestPanel(kind){
       html += `<div class="sg-more" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">${t('Plus de films « {raw} » sur TMDB', { raw: escapeHtml(raw) })}</div>`;
       rows.push({ action: () => openAddFromSearch(raw) });
     }
+    // À voir : un titre absent de TMDB, ou une note à ajouter, passe par le
+    // petit formulaire (openWatchlistManualAdd(), js/watchlist.js).
+    if(kind === 'avoir'){
+      html += `<div class="sg-more" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">${t('Ajouter « {raw} » à la main', { raw: escapeHtml(raw) })}</div>`;
+      rows.push({ action: () => openWatchlistManualAdd(raw) });
+    }
     if(sections.length === 0 && !tmdbPending && !(kind === 'films' && nq.length >= SUGGEST_TMDB_MIN)){
       html += `<div class="sg-empty">${t('Rien chez toi pour « {raw} ».', { raw: escapeHtml(raw) })}${nq.length < SUGGEST_TMDB_MIN ? ' ' + t('Une lettre de plus pour chercher sur TMDB.') : ''}</div>`;
     }
     if(ownCount > 0){
       const what = kind === 'films'
         ? (ownCount > 1 ? t('tes {ownCount} films dans la grille', { ownCount }) : t('ton film dans la grille'))
-        : (ownCount > 1 ? t('tes {ownCount} séries dans la liste', { ownCount }) : t('ta série dans la liste'));
+        : kind === 'avoir'
+          ? (ownCount > 1 ? t('tes {ownCount} films à voir', { ownCount }) : t('ton film à voir'))
+          : (ownCount > 1 ? t('tes {ownCount} séries dans la liste', { ownCount }) : t('ta série dans la liste'));
       html += `<div class="sg-more sg-grid" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">${t('Voir {what}', { what })}</div>`;
       rows.push({ action: () => closeSuggestPanel() });
     }
@@ -353,7 +374,7 @@ function scheduleSuggestTmdb(kind, raw){
   suggestTmdbTimer = setTimeout(async () => {
     let results = [];
     try{
-      results = kind === 'films' ? await searchTmdb(raw) : await searchTmdbTv(raw);
+      results = suggestIsMovies(kind) ? await searchTmdb(raw) : await searchTmdbTv(raw);
     }catch(e){
       console.error(e);
     }
@@ -433,12 +454,16 @@ Object.keys(SUGGEST_PAGES).forEach(kind => {
 // --- Raccourci clavier « / » (retour utilisateur) --- Place le curseur
 // dans la recherche, depuis n'importe quelle page : celle des séries sur
 // la page Séries, celle du catalogue partout ailleurs (on y revient
-// d'abord). Ignoré pendant une saisie (le « / » doit atteindre le champ)
+// d'abord), celle d'À voir sur À voir. Ignoré pendant une saisie (le « / » doit atteindre le champ)
 // ou si une fenêtre est ouverte.
 function focusMainSearch(){
   const route = parseRoute().name;
   if(route === 'seriesList'){
     document.getElementById('seriesTitleInput').focus();
+    return;
+  }
+  if(route === 'watchlist'){
+    document.getElementById('wlSearch').focus();
     return;
   }
   if(route !== 'home'){
