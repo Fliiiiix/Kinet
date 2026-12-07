@@ -132,8 +132,8 @@ function runCustomHappening(entry){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>${escapeHtml(entry.icon || '✨')} ${escapeHtml(entry.title || 'Un petit quelque chose')}</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${escapeHtml(entry.icon || '✨')} ${escapeHtml(entry.title || t('Un petit quelque chose'))}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <p class="happening-caption">${escapeHtml(entry.message || '')}</p>
     </div>
@@ -160,12 +160,12 @@ function prefersReducedMotion(){
 // l'épilepsie photosensible ci-dessous).
 function runFightClubHappening(){
   if(prefersReducedMotion()){
-    showToast('« La première règle du Fight Club... »');
+    showToast(t('« La première règle du Fight Club... »'));
     return;
   }
   const el = document.createElement('div');
   el.className = 'happening-flash';
-  el.innerHTML = `<span>TU NE DEVRAIS PAS ÊTRE LÀ</span>`;
+  el.innerHTML = `<span>${t('TU NE DEVRAIS PAS ÊTRE LÀ')}</span>`;
   document.body.appendChild(el);
   // Un seul flash, jamais répété — un vrai clignotement (plusieurs flashs
   // par seconde) est un déclencheur classique de crise chez les personnes
@@ -181,15 +181,15 @@ function runOldBoyHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>Un seul plan.</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('Un seul plan.')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <div class="oldboy-corridor">
         <div class="oldboy-corridor-track${prefersReducedMotion() ? ' static' : ''}">
           <span>🚪</span><span>🔨</span><span>🚪</span><span>🔨</span><span>🚪</span><span>🔨</span><span>🚪</span>
         </div>
       </div>
-      <p class="happening-caption">Un couloir. Un marteau. Une seule prise, du début à la fin.</p>
+      <p class="happening-caption">${t('Un couloir. Un marteau. Une seule prise, du début à la fin.')}</p>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -222,7 +222,7 @@ function clearDwellWatch(){
 function runWhaleHappening(){
   // Fermé entre-temps (ou le minuteur d'un autre film) : rien à faire.
   if(!document.getElementById('overlay').classList.contains('open')) return;
-  showToast('« NON ! Pas l\'ordinateur ! »');
+  showToast(t("« NON ! Pas l'ordinateur ! »"));
   if(prefersReducedMotion()) return;
   const el = document.createElement('div');
   el.className = 'happening-fly';
@@ -298,10 +298,10 @@ function runOdysseyHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>L'épreuve de l'arc</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t("L'épreuve de l'arc")}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
-      <p class="happening-caption" id="odysseyCaption">Douze anneaux de hache, un seul arc à bander : plie-le et accroche la corde à l'encoche du sommet, vite et sans t'arrêter, ou elle retombe.</p>
+      <p class="happening-caption" id="odysseyCaption">${t("Douze anneaux de hache, un seul arc à bander : plie-le et accroche la corde à l'encoche du sommet, vite et sans t'arrêter, ou elle retombe.")}</p>
       <svg class="odyssey-bow" viewBox="0 0 220 200" aria-hidden="true">
         <line x1="15" y1="100" x2="205" y2="100" class="odyssey-bow-guide"/>
         <!-- Encoche du sommet : où le bout libre de la corde doit venir s'accrocher, voir updateOdysseyBow(). -->
@@ -311,7 +311,7 @@ function runOdysseyHappening(){
         <circle id="odysseyStringEnd" class="odyssey-string-end" cx="0" cy="0" r="4"/>
       </svg>
       <div class="odyssey-track"><div class="odyssey-fill" id="odysseyFill"></div></div>
-      <button class="btn odyssey-bend-btn" id="odysseyBendBtn" type="button">BANDE-LE !</button>
+      <button class="btn odyssey-bend-btn" id="odysseyBendBtn" type="button">${t('BANDE-LE !')}</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -348,10 +348,10 @@ function runOdysseyHappening(){
     if(tension >= 100){
       won = true;
       clearInterval(decay);
-      caption.textContent = '« Aucun de vous n\'était digne de bander cet arc. » Toi, si.';
+      caption.textContent = t("« Aucun de vous n'était digne de bander cet arc. » Toi, si.");
       bendBtn.disabled = true;
-      bendBtn.textContent = 'ÉPREUVE RÉUSSIE';
-      showToast('Tu es digne d\'Ithaque 🏹');
+      bendBtn.textContent = t('ÉPREUVE RÉUSSIE');
+      showToast(t("Tu es digne d'Ithaque 🏹"));
     }
   }
   // click couvre souris ET clavier (Entrée/Espace sur le bouton focus) —
@@ -380,18 +380,18 @@ function runCityOfGodHappening(film){
   overlay.innerHTML = `
     <div class="modal happening-modal cog-modal">
       <div class="modal-head">
-        <h2>Le défi photo, façon favela</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('Le défi photo, façon favela')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
-      <p class="happening-caption" id="cogCaption">Prends une photo, une vraie : qui raconte quelque chose, comme un plan de Cidade de Deus. On s'occupe de l'ambiance.</p>
+      <p class="happening-caption" id="cogCaption">${t("Prends une photo, une vraie : qui raconte quelque chose, comme un plan de Cidade de Deus. On s'occupe de l'ambiance.")}</p>
       <div id="cogIntro">
         <input type="file" accept="image/*" capture="environment" id="cogPhotoInput">
       </div>
       <div id="cogResult" style="display:none;">
         <canvas class="cog-canvas" id="cogCanvas"></canvas>
         <div class="modal-footer">
-          <div><button class="btn secondary" id="cogRetakeBtn" type="button">Reprendre</button></div>
-          <div class="right"><button class="btn" id="cogDownloadBtn" type="button">Télécharger</button></div>
+          <div><button class="btn secondary" id="cogRetakeBtn" type="button">${t('Reprendre')}</button></div>
+          <div class="right"><button class="btn" id="cogDownloadBtn" type="button">${t('Télécharger')}</button></div>
         </div>
       </div>
     </div>
@@ -417,11 +417,11 @@ function runCityOfGodHappening(film){
       URL.revokeObjectURL(url);
       intro.style.display = 'none';
       result.style.display = '';
-      caption.textContent = 'Défi relevé. Télécharge-la, ou reprends-en une autre.';
+      caption.textContent = t('Défi relevé. Télécharge-la, ou reprends-en une autre.');
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      showToast('Photo illisible, réessaie.');
+      showToast(t('Photo illisible, réessaie.'));
     };
     img.src = url;
   });
@@ -430,7 +430,7 @@ function runCityOfGodHappening(film){
     photoInput.value = '';
     result.style.display = 'none';
     intro.style.display = '';
-    caption.textContent = 'Prends une photo, une vraie : qui raconte quelque chose, comme un plan de Cidade de Deus. On s\'occupe de l\'ambiance.';
+    caption.textContent = t("Prends une photo, une vraie : qui raconte quelque chose, comme un plan de Cidade de Deus. On s'occupe de l'ambiance.");
   });
 
   document.getElementById('cogDownloadBtn').addEventListener('click', () => {
@@ -487,7 +487,7 @@ function renderCogPhoto(canvas, img, film){
   ctx.fillText(truncateCanvasTextOneLine(ctx, film.title, pw - 56), 28, ph + 48);
   ctx.fillStyle = '#948c78';
   ctx.font = '600 13px "IBM Plex Mono", monospace';
-  ctx.fillText('DÉFI PHOTO RELEVÉ · CRITIQUE DE FILMS', 28, ph + bandH - 20);
+  ctx.fillText(t('DÉFI PHOTO RELEVÉ · CRITIQUE DE FILMS'), 28, ph + bandH - 20);
 }
 
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines){
@@ -544,11 +544,11 @@ function runSevenHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>📦 Une boîte, dans le désert.</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('📦 Une boîte, dans le désert.')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
-      <p class="happening-caption" id="sevenCaption">John Doe a livré son dernier colis. Mills insiste pour l'ouvrir.</p>
-      <button class="btn" id="sevenOpenBtn" type="button">Ouvrir la boîte</button>
+      <p class="happening-caption" id="sevenCaption">${t("John Doe a livré son dernier colis. Mills insiste pour l'ouvrir.")}</p>
+      <button class="btn" id="sevenOpenBtn" type="button">${t('Ouvrir la boîte')}</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -557,7 +557,7 @@ function runSevenHappening(){
   });
   document.getElementById('sevenOpenBtn').addEventListener('click', () => {
     document.getElementById('sevenOpenBtn').remove();
-    document.getElementById('sevenCaption').textContent = '« Qu\'est-ce qu\'il y a dans la boîte ?! »';
+    document.getElementById('sevenCaption').textContent = t("« Qu'est-ce qu'il y a dans la boîte ?! »");
     if(!prefersReducedMotion()){
       overlay.classList.add('seven-shake');
       setTimeout(() => overlay.classList.remove('seven-shake'), 400);
@@ -576,13 +576,13 @@ function runWhiplashHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>Pas tout à fait mon tempo.</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('Pas tout à fait mon tempo.')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <div class="whiplash-metronome">
         <div class="whiplash-metronome-arm${prefersReducedMotion() ? ' static' : ''}"></div>
       </div>
-      <p class="happening-caption">Encore une fois. Depuis le début.</p>
+      <p class="happening-caption">${t('Encore une fois. Depuis le début.')}</p>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -601,15 +601,15 @@ function runPaprikaHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>La Parade</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('La Parade')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <div class="paprika-parade">
         <div class="paprika-parade-track${prefersReducedMotion() ? ' static' : ''}">
           <span>🎺</span><span>🚪</span><span>🎎</span><span>📞</span><span>🐸</span><span>🎏</span><span>🕰️</span><span>🎻</span><span>🚪</span>
         </div>
       </div>
-      <p class="happening-caption">Un défilé de rêve traverse la ville, frigos et jouets en fanfare, et la police n'y peut rien.</p>
+      <p class="happening-caption">${t("Un défilé de rêve traverse la ville, frigos et jouets en fanfare, et la police n'y peut rien.")}</p>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -625,10 +625,10 @@ function runMissionImpossibleHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>Votre mission, si vous l'acceptez...</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t("Votre mission, si vous l'acceptez...")}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
-      <p class="happening-caption" id="mimMessage">Ce message s'autodétruira dans <span id="mimCountdown">5</span> secondes.</p>
+      <p class="happening-caption" id="mimMessage">${t("Ce message s'autodétruira dans {n} secondes.", { n: '<span id="mimCountdown">5</span>' })}</p>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -639,7 +639,7 @@ function runMissionImpossibleHappening(){
     // Pas de décompte ni d'effet de combustion pour cette préférence : le
     // message final directement, sans jouer sur le suspense du compte à
     // rebours.
-    document.getElementById('mimMessage').textContent = 'Ce message s\'est autodétruit.';
+    document.getElementById('mimMessage').textContent = t("Ce message s'est autodétruit.");
     return;
   }
   let n = 5;
@@ -664,12 +664,12 @@ function runDarkKnightHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>Pile ou face ?</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('Pile ou face ?')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <div class="dk-coin" id="dkCoin">🪙</div>
-      <p class="happening-caption" id="dkCaption">« Tu fais ton propre destin. » Lance la pièce.</p>
-      <button class="btn" id="dkFlipBtn" type="button">Lancer la pièce</button>
+      <p class="happening-caption" id="dkCaption">${t('« Tu fais ton propre destin. » Lance la pièce.')}</p>
+      <button class="btn" id="dkFlipBtn" type="button">${t('Lancer la pièce')}</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -683,7 +683,7 @@ function runDarkKnightHappening(){
     if(!reduced) coin.classList.add('flipping');
     setTimeout(() => {
       const caption = document.getElementById('dkCaption');
-      if(caption) caption.textContent = 'Les deux côtés sont identiques. Il n\'a jamais vraiment laissé le hasard décider.';
+      if(caption) caption.textContent = t("Les deux côtés sont identiques. Il n'a jamais vraiment laissé le hasard décider.");
     }, reduced ? 0 : 900);
   });
 }
@@ -699,12 +699,12 @@ function runTrumanShowHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>🚪 Un bout du monde, et une porte.</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('🚪 Un bout du monde, et une porte.')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <div class="truman-sky" id="trumanSky"></div>
-      <p class="happening-caption" id="trumanCaption">Truman regarde l'escalier qui monte vers le ciel peint.</p>
-      <button class="btn" id="trumanDoorBtn" type="button">Monter les marches</button>
+      <p class="happening-caption" id="trumanCaption">${t("Truman regarde l'escalier qui monte vers le ciel peint.")}</p>
+      <button class="btn" id="trumanDoorBtn" type="button">${t('Monter les marches')}</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -715,7 +715,7 @@ function runTrumanShowHappening(){
     document.getElementById('trumanDoorBtn').remove();
     document.getElementById('trumanSky').classList.add('opened');
     document.getElementById('trumanCaption').textContent =
-      '« Au cas où je ne vous revois plus : bon après-midi, bonsoir, et bonne nuit. »';
+      t('« Au cas où je ne vous revois plus : bon après-midi, bonsoir, et bonne nuit. »');
   });
 }
 
@@ -728,11 +728,11 @@ function runInceptionHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>🌀 Elle tourne encore.</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('🌀 Elle tourne encore.')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <div class="inception-top${reduced ? ' static' : ''}">🌀</div>
-      <p class="happening-caption">Ferme cette fenêtre avant de savoir si elle tombe. Tu ne sauras jamais.</p>
+      <p class="happening-caption">${t('Ferme cette fenêtre avant de savoir si elle tombe. Tu ne sauras jamais.')}</p>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -753,12 +753,12 @@ function runParasiteHappening(){
   overlay.innerHTML = `
     <div class="modal happening-modal">
       <div class="modal-head">
-        <h2>🪨 Il continue de me suivre.</h2>
-        <button class="close-x" data-close aria-label="Fermer">✕</button>
+        <h2>${t('🪨 Il continue de me suivre.')}</h2>
+        <button class="close-x" data-close aria-label="${t('Fermer')}">✕</button>
       </div>
       <div class="parasite-rock${reduced ? ' static' : ''}" id="parasiteRock">🪨</div>
-      <p class="happening-caption" id="parasiteCaption">Min le lui avait offert pour porter chance. Ki-woo ne l'a plus jamais lâché, même dans l'eau qui monte.</p>
-      <button class="btn" id="parasitePlanBtn" type="button">Faire le plan</button>
+      <p class="happening-caption" id="parasiteCaption">${t("Min le lui avait offert pour porter chance. Ki-woo ne l'a plus jamais lâché, même dans l'eau qui monte.")}</p>
+      <button class="btn" id="parasitePlanBtn" type="button">${t('Faire le plan')}</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -769,7 +769,7 @@ function runParasiteHappening(){
     document.getElementById('parasitePlanBtn').remove();
     document.getElementById('parasiteRock').classList.add('sunk');
     document.getElementById('parasiteCaption').textContent =
-      'Je vais gagner beaucoup d\'argent, et un jour, sans un mot, j\'achète cette maison. Papa n\'aura qu\'à descendre l\'escalier.';
+      t("Je vais gagner beaucoup d'argent, et un jour, sans un mot, j'achète cette maison. Papa n'aura qu'à descendre l'escalier.");
   });
 }
 

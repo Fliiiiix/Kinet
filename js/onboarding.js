@@ -40,36 +40,36 @@ const ONBOARDING_STEPS = [
     // Ajouter passe par la recherche du catalogue (audit M2).
     target:{ desktop:'search', mobile:'search' },
     place:{ desktop:'bottom', mobile:'bottom' },
-    title:'Cherche, ajoute, note',
-    body:'Tape un titre : Kinet te propose tes films, tes séries, tes amis, et ce qui reste à ajouter. Un film vu ? Note-le sur 7 critères. Films · Séries, juste au-dessus, bascule entre les deux.'
+    title:t('Cherche, ajoute, note'),
+    body:t('Tape un titre : Kinet te propose tes films, tes séries, tes amis, et ce qui reste à ajouter. Un film vu ? Note-le sur 7 critères. Films · Séries, juste au-dessus, bascule entre les deux.')
   },
   {
     key:'watchlist',
     target:{ desktop:'watchlistBtn', mobile:'mobileTabWatchlist' },
     place:{ desktop:'bottom', mobile:'top' },
-    title:'À voir',
-    body:'Ta liste de films à voir, avec les plateformes où ils sont disponibles. Coche tes abonnements pour ne garder que les tiens.'
+    title:t('À voir'),
+    body:t('Ta liste de films à voir, avec les plateformes où ils sont disponibles. Coche tes abonnements pour ne garder que les tiens.')
   },
   {
     key:'upcoming',
     target:{ desktop:'upcomingBtn', mobile:'mobileTabUpcoming' },
     place:{ desktop:'bottom', mobile:'top' },
-    title:'Bientôt',
-    body:'Les prochains épisodes de tes séries, les sorties de tes films à voir, et ce qui arrive au cinéma.'
+    title:t('Bientôt'),
+    body:t('Les prochains épisodes de tes séries, les sorties de tes films à voir, et ce qui arrive au cinéma.')
   },
   {
     key:'friends',
     target:{ desktop:'friendsBtn', mobile:'mobileTabFriends' },
     place:{ desktop:'bottom', mobile:'top' },
-    title:'Amis',
-    body:'Vois avec qui tu es en phase, ce que tes amis regardent, et choisissez votre prochaine séance en groupe.'
+    title:t('Amis'),
+    body:t('Vois avec qui tu es en phase, ce que tes amis regardent, et choisissez votre prochaine séance en groupe.')
   },
   {
     key:'profile',
     target:{ desktop:'userAvatarBtn', mobile:'mobileTabProfile' },
     place:{ desktop:'bottom', mobile:'top' },
-    title:'Profil',
-    body:'Tes statistiques, ton année, tes cartes, et les Paramètres, où tu peux revoir cette visite.'
+    title:t('Profil'),
+    body:t('Tes statistiques, ton année, tes cartes, et les Paramètres, où tu peux revoir cette visite.')
   }
 ];
 
@@ -197,11 +197,11 @@ function showOnboardingWelcome(){
   const card = buildOnboardingCard(true);
   card.innerHTML = `
     <div class="onboarding-icon-badge">${ONBOARDING_COMPASS_ICON}</div>
-    <div class="onboarding-title">Bienvenue sur Kinet</div>
-    <div class="onboarding-body">Ta grille perso pour films et séries, à ta façon, et partagée avec tes amis. Un tour en 30 secondes ?</div>
+    <div class="onboarding-title">${t('Bienvenue sur Kinet')}</div>
+    <div class="onboarding-body">${t('Ta grille perso pour films et séries, à ta façon, et partagée avec tes amis. Un tour en 30 secondes ?')}</div>
     <div class="onboarding-foot">
-      <button class="onboarding-link-btn" type="button" data-onb-act="skip">Plus tard</button>
-      <button class="btn" type="button" data-onb-act="welcome-start">Découvrir</button>
+      <button class="onboarding-link-btn" type="button" data-onb-act="skip">${t('Plus tard')}</button>
+      <button class="btn" type="button" data-onb-act="welcome-start">${t('Découvrir')}</button>
     </div>
   `;
   wireOnboardingCard(card);
@@ -214,13 +214,13 @@ function showOnboardingClosing(){
   // personne vient JUSTE de cliquer "Revoir le tuto" dans Paramètres, lui
   // redire où le retrouver serait redondant) — voir startOnboarding().
   card.innerHTML = onboardingState.replay ? `
-    <div class="onboarding-title">Rappel terminé</div>
-    <div class="onboarding-body">À bientôt sur Kinet !</div>
-    <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">Fermer</button></div>
+    <div class="onboarding-title">${t('Rappel terminé')}</div>
+    <div class="onboarding-body">${t('À bientôt sur Kinet !')}</div>
+    <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">${t('Fermer')}</button></div>
   ` : `
-    <div class="onboarding-title">Tu es prêt·e</div>
-    <div class="onboarding-body">Retrouve ce tuto à tout moment dans Ton profil → Paramètres → "Revoir le tuto".</div>
-    <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">Terminer</button></div>
+    <div class="onboarding-title">${t('Tu es prêt·e')}</div>
+    <div class="onboarding-body">${t('Retrouve ce tuto à tout moment dans Ton profil → Paramètres → "Revoir le tuto".')}</div>
+    <div class="onboarding-foot"><button class="btn" type="button" data-onb-act="finish">${t('Terminer')}</button></div>
   `;
   wireOnboardingCard(card);
   focusOnboardingCard(card);
@@ -269,14 +269,14 @@ function showOnboardingSpot(stepIndex){
   const card = buildOnboardingCard(false);
   card.innerHTML = `
     <div class="onboarding-eyebrow">
-      <span>Étape ${stepIndex + 1} / ${total}</span>
-      ${stepIndex > 0 ? '<button class="onboarding-link-btn" type="button" data-onb-act="prev">← Précédent</button>' : ''}
+      <span>${t('Étape {n} / {total}', { n: stepIndex + 1, total })}</span>
+      ${stepIndex > 0 ? `<button class="onboarding-link-btn" type="button" data-onb-act="prev">${t('← Précédent')}</button>` : ''}
     </div>
     <div class="onboarding-title">${step.title}</div>
     <div class="onboarding-body">${step.body}</div>
     <div class="onboarding-foot">
-      <button class="onboarding-link-btn" type="button" data-onb-act="skip">Passer le tuto</button>
-      <button class="btn" type="button" data-onb-act="next">${isLast ? 'Terminer' : 'Suivant'}</button>
+      <button class="onboarding-link-btn" type="button" data-onb-act="skip">${t('Passer le tuto')}</button>
+      <button class="btn" type="button" data-onb-act="next">${isLast ? t('Terminer') : t('Suivant')}</button>
     </div>
     <div class="onboarding-arrow place-${place}"></div>
   `;

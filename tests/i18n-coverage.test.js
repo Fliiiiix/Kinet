@@ -21,7 +21,9 @@ const DONE_FILES = ['js/i18n.js', 'js/auth.js', 'js/settings.js', 'js/prefsSync.
   'js/prediction.js', 'js/activityState.js', 'js/journal.js',
   'js/series.js', 'js/watchlist.js', 'js/upcoming.js', 'js/streamingTop.js', 'js/suggestions.js', 'js/tmdb.js',
   'js/friends.js', 'js/groups.js', 'js/proposals.js', 'js/lists.js', 'js/top.js', 'js/publicProfile.js', 'js/invites.js', 'js/activity.js',
-  'js/profile.js', 'js/profilePage.js', 'js/stats.js', 'js/achievements.js', 'js/tcg.js', 'js/album.js', 'js/recap.js', 'js/dna.js'];
+  'js/profile.js', 'js/profilePage.js', 'js/stats.js', 'js/achievements.js', 'js/tcg.js', 'js/album.js', 'js/recap.js', 'js/dna.js',
+  'js/admin.js', 'js/chatbot.js', 'js/feedback.js', 'js/happenings.js', 'js/importExternal.js', 'js/traktImport.js',
+  'js/backup.js', 'js/offline.js', 'js/offlinePrep.js', 'js/pwa.js', 'js/onboarding.js', 'js/changelog.js'];
 
 const { en, conflicts } = scan.loadDictionary();
 const js = scan.allJsKeys();

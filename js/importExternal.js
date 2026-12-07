@@ -183,7 +183,7 @@ async function matchLetterboxdToTmdb(title, year){
 // --- Import films notés (ratings.csv / diary.csv) ---
 async function importLetterboxdRatings(records){
   const groups = groupLetterboxdEntries(records);
-  if(groups.length === 0){ showToast('Aucune entrée trouvée dans ce fichier'); return; }
+  if(groups.length === 0){ showToast(t('Aucune entrée trouvée dans ce fichier')); return; }
 
   const existingTmdbIds = new Set(films.map(f => f.tmdbId).filter(Boolean));
   let matched = 0, skipped = 0, unmatched = 0, done = 0;
@@ -225,13 +225,13 @@ async function importLetterboxdRatings(records){
   await Promise.all(Array.from({ length: 4 }, worker));
 
   if(toInsert.length === 0){
-    showToast(`Rien à importer (${skipped} déjà dans ton catalogue, ${unmatched} introuvable(s) sur TMDB)`);
+    showToast(t('Rien à importer ({skipped} déjà dans ton catalogue, {unmatched} introuvable(s) sur TMDB)', { skipped, unmatched }));
     return;
   }
 
   const { data: inserted, error } = await supabaseClient.from('films').insert(toInsert).select();
   if(error){
-    showToast('Erreur pendant l\'import, réessaie');
+    showToast(t("Erreur pendant l'import, réessaie"));
     console.error(error);
     return;
   }
@@ -249,7 +249,7 @@ async function importLetterboxdRatings(records){
   });
   buildGenreFilterOptions();
   render();
-  showToast(`${matched} film(s) importé(s) depuis Letterboxd (${skipped} déjà présent(s), ${unmatched} introuvable(s) sur TMDB)`);
+  showToast(t('{matched} film(s) importé(s) depuis Letterboxd ({skipped} déjà présent(s), {unmatched} introuvable(s) sur TMDB)', { matched, skipped, unmatched }));
 }
 
 // --- Import reviews.csv ---
@@ -266,7 +266,7 @@ async function importLetterboxdRatings(records){
 // l'importe comme importLetterboxdRatings (avec sa note et sa critique).
 async function importLetterboxdReviews(records){
   const groups = groupLetterboxdEntries(records);
-  if(groups.length === 0){ showToast('Aucune entrée trouvée dans ce fichier'); return; }
+  if(groups.length === 0){ showToast(t('Aucune entrée trouvée dans ce fichier')); return; }
 
   const filmsByTmdbId = new Map(films.filter(f => f.tmdbId).map(f => [f.tmdbId, f]));
   let updated = 0, added = 0, unchanged = 0, unmatched = 0, done = 0;
@@ -279,7 +279,7 @@ async function importLetterboxdReviews(records){
     while(idx < groups.length){
       const g = groups[idx++];
       done++;
-      if(done % 3 === 0 || done === groups.length) showToast(`Import des critiques Letterboxd… ${done}/${groups.length}`);
+      if(done % 3 === 0 || done === groups.length) showToast(t('Import des critiques Letterboxd… {done}/{n}', { done, n: groups.length }));
       if(!g.review){ unchanged++; continue; } // reviews.csv sans texte : rien à récupérer ici
       const m = await matchLetterboxdToTmdb(g.title, g.year);
       if(!m){ unmatched++; continue; }
@@ -325,7 +325,7 @@ async function importLetterboxdReviews(records){
   if(toInsert.length){
     const { data: inserted, error } = await supabaseClient.from('films').insert(toInsert).select();
     if(error){
-      showToast('Erreur pendant l\'import, réessaie');
+      showToast(t("Erreur pendant l'import, réessaie"));
       console.error(error);
     } else {
       inserted.forEach((row, i) => {
@@ -351,13 +351,13 @@ async function importLetterboxdReviews(records){
   // pour que "rien à faire" ne se lise plus jamais comme "ça n'a pas marché".
   if(updated === 0 && added === 0){
     if(unmatched > 0 && unchanged === 0){
-      showToast(`Aucune critique importée : ${unmatched} film${unmatched > 1 ? 's' : ''} introuvable${unmatched > 1 ? 's' : ''} sur TMDB.`);
+      showToast(tn(unmatched, 'Aucune critique importée : {n} film introuvable sur TMDB.', 'Aucune critique importée : {n} films introuvables sur TMDB.'));
     } else {
-      showToast('Rien à importer : les critiques de ce fichier sont déjà toutes dans Kinet.');
+      showToast(t('Rien à importer : les critiques de ce fichier sont déjà toutes dans Kinet.'));
     }
     return;
   }
-  showToast(`${updated} critique(s) complétée(s) sur des films déjà présents, ${added} film(s) importé(s), ${unmatched} introuvable(s) sur TMDB`);
+  showToast(t('{updated} critique(s) complétée(s) sur des films déjà présents, {added} film(s) importé(s), {unmatched} introuvable(s) sur TMDB', { updated, added, unmatched }));
 }
 
 // --- Import watchlist.csv ---
@@ -365,7 +365,7 @@ async function importLetterboxdWatchlist(records){
   const rows = records
     .map(r => ({ title: (r['Name'] || '').trim(), year: r['Year'] ? parseInt(r['Year'], 10) : null }))
     .filter(r => r.title);
-  if(rows.length === 0){ showToast('Aucune entrée trouvée dans ce fichier'); return; }
+  if(rows.length === 0){ showToast(t('Aucune entrée trouvée dans ce fichier')); return; }
 
   const existingTmdbIds = new Set(watchlist.map(w => w.tmdbId).filter(Boolean));
   const existingTitles = new Set(watchlist.map(w => normalizeSearch(w.title)));
@@ -400,12 +400,12 @@ async function importLetterboxdWatchlist(records){
   await Promise.all(Array.from({ length: 4 }, worker));
 
   if(toInsert.length === 0){
-    showToast(`Rien à ajouter (${skipped} déjà dans À voir, ${unmatched} introuvable(s) sur TMDB)`);
+    showToast(t('Rien à ajouter ({skipped} déjà dans À voir, {unmatched} introuvable(s) sur TMDB)', { skipped, unmatched }));
     return;
   }
   const { data: inserted, error } = await supabaseClient.from('watchlist').insert(toInsert).select();
   if(error){
-    showToast('Erreur pendant l\'import, réessaie');
+    showToast(t("Erreur pendant l'import, réessaie"));
     console.error(error);
     return;
   }
@@ -416,7 +416,7 @@ async function importLetterboxdWatchlist(records){
     added: row.added
   }));
   renderWatchlist();
-  showToast(`${added} film(s) ajouté(s) à À voir (${skipped} déjà présent(s), ${unmatched} introuvable(s) sur TMDB)`);
+  showToast(t('{added} film(s) ajouté(s) à À voir ({skipped} déjà présent(s), {unmatched} introuvable(s) sur TMDB)', { added, skipped, unmatched }));
 }
 
 async function importLetterboxdFile(file){
@@ -425,16 +425,16 @@ async function importLetterboxdFile(file){
   try{
     text = await file.text();
   }catch(e){
-    showToast('Impossible de lire le fichier');
+    showToast(t('Impossible de lire le fichier'));
     return;
   }
   const records = parseCsv(text);
-  if(records.length === 0){ showToast('Fichier vide ou illisible'); return; }
+  if(records.length === 0){ showToast(t('Fichier vide ou illisible')); return; }
   const headers = Object.keys(records[0]);
   const type = detectLetterboxdType(file.name, headers);
 
   if(type === null){
-    showToast('Fichier non reconnu : dépose un CSV de l\'export Letterboxd (ratings.csv, diary.csv, reviews.csv ou watchlist.csv)');
+    showToast(t("Fichier non reconnu : dépose un CSV de l'export Letterboxd (ratings.csv, diary.csv, reviews.csv ou watchlist.csv)"));
     return;
   }
   // Fichiers réels du zip Letterboxd, mais sans aucune note/critique de film
@@ -448,8 +448,8 @@ async function importLetterboxdFile(file){
   // réelle de l'historique. Il suit donc le même chemin que diary.csv/
   // ratings.csv (importLetterboxdRatings gère déjà manual_note null).
   const UNSUPPORTED_MESSAGES = {
-    profile: 'profile.csv contient tes infos de compte Letterboxd (pseudo, bio, date d\'inscription…), pas tes films : rien à importer depuis ce fichier. Utilise diary.csv, ratings.csv, reviews.csv ou watchlist.csv',
-    comments: 'comments.csv contient tes commentaires sous des films, pas tes notes. Utilise diary.csv, ratings.csv, reviews.csv ou watchlist.csv'
+    profile: t("profile.csv contient tes infos de compte Letterboxd (pseudo, bio, date d'inscription…), pas tes films : rien à importer depuis ce fichier. Utilise diary.csv, ratings.csv, reviews.csv ou watchlist.csv"),
+    comments: t('comments.csv contient tes commentaires sous des films, pas tes notes. Utilise diary.csv, ratings.csv, reviews.csv ou watchlist.csv')
   };
   if(UNSUPPORTED_MESSAGES[type]){
     showToast(UNSUPPORTED_MESSAGES[type]);
@@ -459,11 +459,11 @@ async function importLetterboxdFile(file){
   // (voir detectLetterboxdType()) : averti explicitement plutôt que de
   // deviner en silence, avec l'action pour corriger si le repli est faux.
   if(type === 'watched_or_watchlist'){
-    showToast('Nom de fichier peu clair : traité comme des films VUS (comme watched.csv). Si c\'était plutôt ta watchlist, renomme le fichier en "watchlist.csv" et réimporte-le.');
+    showToast(t(`Nom de fichier peu clair : traité comme des films VUS (comme watched.csv). Si c'était plutôt ta watchlist, renomme le fichier en "watchlist.csv" et réimporte-le.`));
     await importLetterboxdRatings(records);
     return;
   }
-  showToast('Import en cours…');
+  showToast(t('Import en cours…'));
   if(type === 'watchlist'){
     await importLetterboxdWatchlist(records);
   } else if(type === 'reviews'){

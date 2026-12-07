@@ -107,7 +107,7 @@ const ACCENT = /[àâäçéèêëîïôöûùüÿœæ]/i;
 const FR_GLUE = new Set(('le la les un une des du de au aux ton ta tes ce cet cette ces pas et ou en pour avec sur dans plus '
   + 'aucun aucune tu te toi mon ma mes sa ses nous vous leur leurs qui que quoi est sont sans par chez ne il elle y').split(' '));
 // Mots d'interface qui suffisent seuls.
-const FR_WORDS = new Set(('ajouter supprimer retirer noter fermer annuler enregistrer envoyer partager modifier choisir suivre '
+const FR_WORDS = new Set(('hors ligne reprendre cherche ajoute ajouter supprimer retirer noter fermer annuler enregistrer envoyer partager modifier choisir suivre '
   + 'retour suivant valider renvoyer changer voir tout tous toutes rien merci oui non bientot vu vus vue chercher recherche '
   + 'erreur chargement connexion compte lien amis ami groupe groupes liste listes saison saisons jour jours mois semaine '
   + 'semaines heure heures aujourd hier demain ouvrir copier coller importer exporter restaurer sauvegarder plateformes '
@@ -137,6 +137,8 @@ function looksLikeCode(s){
   if(/^(https?:|data:|mailto:|\/|\.\/|#\/)/.test(v)) return true;
   // Police de canvas : « 700 26px 'Instrument Sans', sans-serif ».
   if(/^(\d{3} )?\d*px '[^']+'(, (sans-)?serif)?$/.test(v)) return true;
+  // Sélecteur CSS : « #avisPage [data-avis-kind] », « .ls-tile ».
+  if(/^[#.][A-Za-z_][\w-]*([ >+~]*([#.]?[\w-]+|\[[\w-]+(="?[^"\]]*"?)?\]))*$/.test(v)) return true;
   if(/^[\w$.#\-\[\]=:>~*+,()"'@%/ ]+$/.test(v) && !/[A-Z][a-z]/.test(v) && !/\s\w+\s\w+\s/.test(v) && (/[-_.#\[\]=:]/.test(v) || !/\s/.test(v))) return true;
   return false;
 }

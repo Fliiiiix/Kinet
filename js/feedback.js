@@ -10,22 +10,26 @@
 // tout). Contexte et réponse : migration 063. Sans elle, l'avis part sans
 // contexte et la liste se passe des réponses, sans erreur visible.
 
-const AVIS_KIND_LABELS = { bug: 'Un bug', idee: 'Une idée', autre: 'Autre chose' };
+const AVIS_KIND_LABELS = { bug: t('Un bug'), idee: t('Une idée'), autre: t('Autre chose') };
 const AVIS_PLACEHOLDERS = {
-  bug: 'Qu’est-ce qui ne marche pas ? Que faisais-tu juste avant ?',
-  idee: 'Qu’est-ce qui te manque dans Kinet ?',
-  autre: 'Dis-moi tout.'
+  bug: t('Qu’est-ce qui ne marche pas ? Que faisais-tu juste avant ?'),
+  idee: t('Qu’est-ce qui te manque dans Kinet ?'),
+  autre: t('Dis-moi tout.')
 };
 const AVIS_SEEN_KEY = 'kinetAvisRepliesSeenAt';
-// Nom lisible des pages, pour « la page d'où tu viens ».
+// Nom lisible des pages, pour « la page d'où tu viens ». Enregistré en
+// français dans feedback.context (c'est l'admin qui le lit) ; l'aperçu
+// montré avant l'envoi est traduit (avisContextShownText).
+// i18n-ignore-start
 const AVIS_PAGE_LABELS = {
   home: 'Catalogue', filmDetail: 'Fiche film', watchlist: 'À voir', seriesList: 'Séries', seriesDetail: 'Fiche série',
   upcoming: 'Bientôt', amis: 'Amis', top: 'Top films', groupsList: 'Groupes', groupDetail: 'Groupe',
   proposalDetail: 'Proposition', listsList: 'Listes', listDetail: 'Liste', profil: 'Profil'
 };
+// i18n-ignore-end
 
 let avisKind = 'bug';
-let avisOriginPage = 'Profil'; // si l'appli s'est ouverte directement sur le Profil
+let avisOriginPage = 'Profil'; // i18n-ignore : si l'appli s'est ouverte directement sur le Profil
 let myFeedback = [];
 
 function goToAvis(){ location.hash = '#/avis'; }
@@ -43,7 +47,7 @@ function kinetBuildVersion(){
   return m ? `v${m[1]}` : '';
 }
 function kinetDeviceLabel(){
-  return window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 'téléphone' : 'PC';
+  return window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 'téléphone' : 'PC'; // i18n-ignore : enregistré tel quel
 }
 function avisContext(){
   return { page: avisOriginPage, device: kinetDeviceLabel(), version: kinetBuildVersion() };
@@ -51,6 +55,17 @@ function avisContext(){
 function avisContextText(ctx){
   if(!ctx) return '';
   return [ctx.page, ctx.device, ctx.version ? `Kinet ${ctx.version}` : ''].filter(Boolean).join(' · ');
+}
+// Le même contexte dans la langue de l'appli, pour l'aperçu avant l'envoi.
+function avisContextShownText(ctx){
+  // i18n-ignore-start
+  const shown = {
+    'Catalogue': t('Catalogue'), 'Fiche film': t('Fiche film'), 'À voir': t('À voir'), 'Séries': t('Séries'), 'Fiche série': t('Fiche série'),
+    'Bientôt': t('Bientôt'), 'Amis': t('Amis'), 'Top films': t('Top films'), 'Groupes': t('Groupes'), 'Groupe': t('Groupe'),
+    'Proposition': t('Proposition'), 'Listes': t('Listes'), 'Liste': t('Liste'), 'Profil': t('Profil'), 'téléphone': t('téléphone')
+  };
+  // i18n-ignore-end
+  return avisContextText({ ...ctx, page: shown[ctx.page] || ctx.page, device: shown[ctx.device] || ctx.device });
 }
 
 function avisDateLabel(iso){
@@ -91,12 +106,12 @@ function markAvisRepliesSeen(){
 }
 
 function avisItemHtml(f){
-  const status = f.resolved ? '<b class="av-status is-done">Traité</b>' : '<b class="av-status">Envoyé</b>';
+  const status = f.resolved ? `<b class="av-status is-done">${t('Traité')}</b>` : `<b class="av-status">${t('Envoyé')}</b>`;
   return `
     <div class="av-item">
-      <div class="av-item-meta">${escapeHtml(AVIS_KIND_LABELS[f.category] || 'Autre chose')} · ${escapeHtml(avisDateLabel(f.createdAt))} · ${status}</div>
+      <div class="av-item-meta">${escapeHtml(AVIS_KIND_LABELS[f.category] || t('Autre chose'))} · ${escapeHtml(avisDateLabel(f.createdAt))} · ${status}</div>
       <p class="av-item-msg">${escapeHtml(f.message)}</p>
-      ${f.reply ? `<div class="av-reply"><span class="av-reply-label">Réponse</span>${escapeHtml(f.reply)}</div>` : ''}
+      ${f.reply ? `<div class="av-reply"><span class="av-reply-label">${t('Réponse')}</span>${escapeHtml(f.reply)}</div>` : ''}
     </div>`;
 }
 
@@ -104,7 +119,7 @@ function renderMyFeedback(){
   const el = document.getElementById('avisMine');
   el.innerHTML = myFeedback.length
     ? myFeedback.map(avisItemHtml).join('')
-    : '<div class="empty-state">Tu n’as encore rien envoyé.</div>';
+    : `<div class="empty-state">${t('Tu n’as encore rien envoyé.')}</div>`;
 }
 
 function renderAvisKind(){
@@ -117,7 +132,7 @@ function renderAvisKind(){
 // Appelée par renderRoute() (js/router.js).
 async function openAvisPage(){
   renderAvisKind();
-  document.getElementById('avisCtxSub').textContent = avisContextText(avisContext());
+  document.getElementById('avisCtxSub').textContent = avisContextShownText(avisContext());
   document.getElementById('avisMine').innerHTML = skeletonRows(2);
   await loadMyFeedback();
   renderMyFeedback();
@@ -129,7 +144,7 @@ async function handleSendAvis(){
   if(blockIfOffline()) return;
   const message = document.getElementById('avisMessage').value.trim();
   if(!message){
-    showToast('Écris un message avant d’envoyer');
+    showToast(t('Écris un message avant d’envoyer'));
     return;
   }
   const row = { user_id: currentUser.id, category: avisKind, message };
@@ -140,11 +155,11 @@ async function handleSendAvis(){
     ({ error } = await supabaseClient.from('feedback').insert(row));
   }
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
-  showToast('Merci, ton avis est envoyé');
+  showToast(t('Merci, ton avis est envoyé'));
   document.getElementById('avisMessage').value = '';
   await loadMyFeedback();
   renderMyFeedback();
@@ -161,7 +176,7 @@ async function refreshAvisBadge(alreadyLoaded){
   if(count){ count.hidden = n === 0; count.textContent = n ? String(n) : ''; }
   if(sub){
     sub.hidden = n === 0;
-    sub.textContent = n > 1 ? `${n} réponses t’attendent` : 'Une réponse t’attend';
+    sub.textContent = n > 1 ? t('{n} réponses t’attendent', { n }) : t('Une réponse t’attend');
   }
 }
 

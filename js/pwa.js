@@ -45,7 +45,7 @@ window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   updateInstallUI();
   updateInstallHeaderBtn();
-  showToast('Kinet est installé');
+  showToast(t('Kinet est installé'));
   logEvent('pwa_install'); // voir js/logging.js, section "Croissance" de l'onglet admin
 });
 
@@ -69,21 +69,21 @@ function updateInstallUI(){
   if(!el) return;
 
   if(isStandaloneDisplay()){
-    el.innerHTML = `<div class="wl-note">✓ Déjà installée sur cet appareil.</div>`;
+    el.innerHTML = `<div class="wl-note">${t('✓ Déjà installée sur cet appareil.')}</div>`;
     return;
   }
 
   if(deferredInstallPrompt){
     el.innerHTML = `
-      <div class="wl-note">Ajoute Kinet à ton écran d'accueil ou ton bureau. Ça s'ouvre comme une vraie app, plein écran, sans passer par le navigateur.</div>
-      <button class="btn secondary" id="installNowBtn" type="button">Installer l'app</button>
+      <div class="wl-note">${t("Ajoute Kinet à ton écran d'accueil ou ton bureau. Ça s'ouvre comme une vraie app, plein écran, sans passer par le navigateur.")}</div>
+      <button class="btn secondary" id="installNowBtn" type="button">${t("Installer l'app")}</button>
     `;
     document.getElementById('installNowBtn').addEventListener('click', handleInstallClick);
     return;
   }
 
   if(isIOSDevice()){
-    el.innerHTML = `<div class="wl-note">Sur iPhone/iPad : bouton <b>Partager</b> de Safari (le carré avec la flèche vers le haut), puis <b>Sur l'écran d'accueil</b>.</div>`;
+    el.innerHTML = `<div class="wl-note">${t('Sur iPhone/iPad : bouton {share} de Safari (le carré avec la flèche vers le haut), puis {home}.', { share: `<b>${t('Partager', null, 'safari')}</b>`, home: `<b>${t("Sur l'écran d'accueil")}</b>` })}</div>`;
     return;
   }
 
@@ -91,7 +91,7 @@ function updateInstallUI(){
   // desktop, par ex.), soit un Chrome/Edge qui n'a pas encore jugé le site
   // "installable" (le prompt met parfois quelques instants/visites à
   // apparaître) — un message générique plutôt qu'un bouton mort.
-  el.innerHTML = `<div class="wl-note">Ton navigateur ne propose pas encore l'installation ici. Essaie avec Chrome ou Edge (téléphone ou PC), ou reviens dans quelques instants.</div>`;
+  el.innerHTML = `<div class="wl-note">${t("Ton navigateur ne propose pas encore l'installation ici. Essaie avec Chrome ou Edge (téléphone ou PC), ou reviens dans quelques instants.")}</div>`;
 }
 
 // --- Icône d'entête (#installHeaderBtn, v2.1) ---
@@ -110,7 +110,7 @@ function updateInstallHeaderBtn(){
 // pour un simple rappel qu'on connaît déjà en général la 2e fois.
 document.getElementById('installHeaderBtn').addEventListener('click', () => {
   if(deferredInstallPrompt) handleInstallClick();
-  else if(isIOSDevice()) showToast("Bouton Partager de Safari, puis \"Sur l'écran d'accueil\"");
+  else if(isIOSDevice()) showToast(t(`Bouton Partager de Safari, puis "Sur l'écran d'accueil"`));
 });
 
 // Premier calcul au chargement : iOS n'a pas d'évènement à attendre

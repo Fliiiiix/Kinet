@@ -14,8 +14,8 @@ function updateOfflineBanner(){
   if(!banner) return;
   const pending = offlineQueue.length;
   const parts = [];
-  if(isOfflineMode) parts.push('Hors ligne');
-  if(pending) parts.push(`${pending} action${pending > 1 ? 's' : ''} à envoyer`);
+  if(isOfflineMode) parts.push(t('Hors ligne'));
+  if(pending) parts.push(tn(pending, '{n} action à envoyer', '{n} actions à envoyer'));
   banner.textContent = parts.join(' · ');
   banner.style.display = parts.length ? '' : 'none';
 }
@@ -36,7 +36,7 @@ function onOfflineChange(){
 // l'action doit être bloquée.
 function blockIfOffline(){
   if(!isOfflineMode) return false;
-  showToast('Hors ligne, reconnecte-toi pour ça');
+  showToast(t('Hors ligne, reconnecte-toi pour ça'));
   return true;
 }
 
@@ -72,8 +72,8 @@ async function syncOfflineWrites(){
   const result = await replayOfflineQueue();
   updateOfflineBanner();
   if(!result) return null;
-  if(result.sent) showToast(`${result.sent} action${result.sent > 1 ? 's' : ''} envoyée${result.sent > 1 ? 's' : ''}`);
-  if(result.refused) showToast(`${result.refused} action${result.refused > 1 ? 's' : ''} refusée${result.refused > 1 ? 's' : ''} par le serveur`);
+  if(result.sent) showToast(tn(result.sent, '{n} action envoyée', '{n} actions envoyées'));
+  if(result.refused) showToast(tn(result.refused, '{n} action refusée par le serveur', '{n} actions refusées par le serveur'));
   result.created.forEach(c => { completeOfflineCreation(c); });
   return result;
 }
@@ -98,7 +98,7 @@ async function onBackOnline(){
   if(route !== location.hash) location.hash = route;
   render();
   renderRoute();
-  if(!result) showToast('De retour en ligne');
+  if(!result) showToast(t('De retour en ligne'));
 }
 
 // Sans réseau, ce qui suppose les autres (amis, groupes, listes, commentaires)
@@ -109,7 +109,7 @@ function settleOfflineSkeletonsSoon(){
   if(!isOfflineMode) return;
   setTimeout(() => {
     document.querySelectorAll('.skeleton-row:first-child').forEach(row => {
-      row.parentElement.innerHTML = '<div class="tmdb-empty">Disponible au retour du réseau.</div>';
+      row.parentElement.innerHTML = `<div class="tmdb-empty">${t('Disponible au retour du réseau.')}</div>`;
     });
   }, OFFLINE_SKELETON_WAIT_MS);
 }

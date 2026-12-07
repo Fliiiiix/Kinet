@@ -2,7 +2,7 @@
 // Logique pure : answerChatbotQuestion() répond à partir de données
 // fournies, sans réseau ni API. On teste les réponses, pas le DOM.
 const { createSuite, assert } = require('./helpers/tiny-test');
-const { createContext, loadFiles, stubDocument, stubElement, setState } = require('./helpers/vm-harness');
+const { createContext, loadFiles, stubDocument, stubElement, setState, getState } = require('./helpers/vm-harness');
 const { test, run } = createSuite();
 
 function buildContext(){
@@ -189,6 +189,49 @@ test('faute de frappe légère -> reconnaît le genre ou le sujet (distance 1, m
   // Un mot court ne doit pas être rattrapé au hasard.
   const court = ctx.answerChatbotQuestion('ok', donnees(FILMS, WATCHLIST));
   assert.ok(!court.includes('genre'), court);
+});
+
+// En anglais : les suggestions (traduites) doivent retomber sur la bonne
+// réponse grâce aux mots-clés anglais, et la réponse suit la langue.
+function buildEnglishContext(){
+  const ctx = createContext({
+    document: stubDocument({ chatbotMessages: stubElement(), chatbotInput: stubElement(), chatbotSendBtn: stubElement() }),
+    escapeHtml(s){ return s; },
+    openOverlay(){}, closeOverlay(){}, closeProfileModal(){}, openProfileModal(){},
+    getDisplayNote(f){ return f.note; },
+    GENRE_MAP: { 18: 'Drama', 53: 'Thriller', 27: 'Horror' },
+  });
+  loadFiles(ctx, ['js/i18n-en.js']);
+  setState(ctx, { kinetLangCurrent: 'en' });
+  loadFiles(ctx, ['js/chatbot.js']);
+  return ctx;
+}
+
+test('en anglais : chaque suggestion tombe sur la bonne réponse, en anglais', () => {
+  const ctx = buildEnglishContext();
+  const films = [...FILMS, { title: 'Hereditary', note: 3.5, genreIds: [27] }];
+  const d = { films, watchlist: WATCHLIST, getNote(f){ return f.note; }, genreMap: { 18: 'Drama', 53: 'Thriller', 27: 'Horror' } };
+  const s = getState(ctx, 'CHATBOT_SUGGESTIONS');
+  assert.deepStrictEqual(Array.from(s), ['My average rating', 'My best films', 'A random film', 'My horror films', 'My rating distribution', 'My standouts']);
+  assert.ok(ctx.answerChatbotQuestion(s[0], d).startsWith('Your average rating is'), ctx.answerChatbotQuestion(s[0], d));
+  assert.ok(ctx.answerChatbotQuestion(s[1], d).startsWith('Your highest rated:\n1. Parasite'));
+  assert.ok(/^How about “(Oppenheimer|Past Lives)” tonight\?$/.test(ctx.answerChatbotQuestion(s[2], d)));
+  assert.strictEqual(ctx.answerChatbotQuestion(s[3], d), 'You have 1 horror film. Your average rating for this genre: 3.50 / 5.');
+  assert.ok(ctx.answerChatbotQuestion(s[4], d).startsWith('Your ratings, by band:'));
+  assert.ok(ctx.answerChatbotQuestion(s[5], d).startsWith('You have 2 standouts (rated at least 4.5): “Parasite”, “Inception”'));
+});
+
+test('en anglais : séries, « they » n’est pas un bonjour, question en français comprise', () => {
+  const ctx = buildEnglishContext();
+  const series = [{ title: 'Severance', inProduction: true }, { title: 'Dark', inProduction: false }];
+  const d = { ...donnees(FILMS, WATCHLIST), series, amis: ['Léa'] };
+  assert.strictEqual(ctx.answerChatbotQuestion('How many shows do I follow?', d), 'You follow 2 shows.');
+  assert.strictEqual(ctx.answerChatbotQuestion('My shows still airing', d), 'Still airing: “Severance”.');
+  assert.strictEqual(ctx.answerChatbotQuestion('My ended shows', d), 'Ended: “Dark”.');
+  assert.strictEqual(ctx.answerChatbotQuestion('hey', d), 'Hi! What would you like to know?');
+  assert.ok(!ctx.answerChatbotQuestion('what do they think', d).startsWith('Hi!'));
+  assert.ok(ctx.answerChatbotQuestion('ma note moyenne', d).startsWith('Your average rating is'));
+  assert.strictEqual(ctx.answerChatbotQuestion('How many friends do I have?', d), 'You have 1 friend.');
 });
 
 module.exports = run('chatbot.test.js');

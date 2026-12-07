@@ -171,17 +171,17 @@ function renderSettingsOffline(){
   if(!sub) return;
   const at = offlinePrepState().at;
   sub.textContent = at
-    ? `Prêt depuis le ${new Date(at).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' })}, tes séries et le catalogue sont sur l’appareil`
-    : 'Pour noter et chercher dans l’avion : garde tes séries et le catalogue sur l’appareil';
+    ? t('Prêt depuis le {date}, tes séries et le catalogue sont sur l’appareil', { date: new Date(at).toLocaleDateString(kinetLocale(), { day: 'numeric', month: 'long' }) })
+    : t('Pour noter et chercher dans l’avion : garde tes séries et le catalogue sur l’appareil');
 }
 
 async function handlePrepareOffline(){
   if(blockIfOffline()) return;
   const sub = document.getElementById('settingsOfflineSub');
-  sub.textContent = 'Préparation…';
-  const ok = await prepareOffline(true, (done, total) => { sub.textContent = `Préparation : ${done} sur ${total}`; }).catch(e => { console.error(e); return false; });
+  sub.textContent = t('Préparation…');
+  const ok = await prepareOffline(true, (done, total) => { sub.textContent = t('Préparation : {done} sur {total}', { done, total }); }).catch(e => { console.error(e); return false; });
   renderSettingsOffline();
-  showToast(ok ? 'Prêt pour le hors ligne' : 'Préparation interrompue, réessaie');
+  showToast(ok ? t('Prêt pour le hors ligne') : t('Préparation interrompue, réessaie'));
 }
 
 document.getElementById('settingsOfflineBtn').addEventListener('click', handlePrepareOffline);

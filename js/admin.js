@@ -58,7 +58,7 @@ async function persistAdminConfig(){
     .upsert({ user_id: currentUser.id, data: adminConfig, updated_at: new Date().toISOString() });
   if(error){
     console.error(error);
-    showToast('Erreur de sauvegarde admin');
+    showToast(t('Erreur de sauvegarde admin'));
   }
 }
 
@@ -102,12 +102,12 @@ function renderAdminAchievementsTab(){
     return `
       <div class="wl-row admin-row${enabled ? '' : ' admin-row-disabled'}">
         <div class="wl-main">
-          <div class="wl-title">${g.icon} ${escapeHtml(g.label)}${current ? ` <span class="wl-year">(${current.value} ${escapeHtml(g.unit)} actuellement)</span>` : ''}</div>
-          <div class="wl-note">Seuils (${escapeHtml(g.unit)}) : ${tiers.map((t, i) => `<input type="number" min="1" class="admin-tier-input" data-group="${g.key}" data-tier="${i}" value="${t.threshold}" title="${escapeHtml(t.name)}">`).join(' · ')}</div>
+          <div class="wl-title">${g.icon} ${escapeHtml(g.label)}${current ? ` <span class="wl-year">${t('({value} {unit} actuellement)', { value: current.value, unit: escapeHtml(g.unit) })}</span>` : ''}</div>
+          <div class="wl-note">${t('Seuils ({unit}) : {inputs}', { unit: escapeHtml(g.unit), inputs: tiers.map((tier, i) => `<input type="number" min="1" class="admin-tier-input" data-group="${g.key}" data-tier="${i}" value="${tier.threshold}" title="${escapeHtml(tier.name)}">`).join(' · ') })}</div>
         </div>
         <div class="wl-actions">
-          <label class="manual-toggle-label"><input type="checkbox" class="admin-ach-enabled" data-group="${g.key}" ${enabled ? 'checked' : ''}><span>Activé</span></label>
-          ${isOverridden ? `<button class="btn secondary admin-reset-tiers" data-group="${g.key}" type="button" title="Revenir aux seuils par défaut" aria-label="Revenir aux seuils par défaut">↺</button>` : ''}
+          <label class="manual-toggle-label"><input type="checkbox" class="admin-ach-enabled" data-group="${g.key}" ${enabled ? 'checked' : ''}><span>${t('Activé')}</span></label>
+          ${isOverridden ? `<button class="btn secondary admin-reset-tiers" data-group="${g.key}" type="button" title="${t('Revenir aux seuils par défaut')}" aria-label="${t('Revenir aux seuils par défaut')}">↺</button>` : ''}
         </div>
       </div>
     `;
@@ -120,11 +120,11 @@ function renderAdminAchievementsTab(){
     return `
       <div class="wl-row admin-row${enabled ? '' : ' admin-row-disabled'}">
         <div class="wl-main">
-          <div class="wl-title">${h.icon} ${escapeHtml(h.title)}${unlocked ? ' <span class="review-badge" title="Débloqué">✓ débloqué</span>' : ''}</div>
+          <div class="wl-title">${h.icon} ${escapeHtml(h.title)}${unlocked ? ` <span class="review-badge" title="${t('Débloqué')}">${t('✓ débloqué')}</span>` : ''}</div>
           <div class="wl-note">${escapeHtml(h.desc)}</div>
         </div>
         <div class="wl-actions">
-          <label class="manual-toggle-label"><input type="checkbox" class="admin-hidden-enabled" data-key="${h.key}" ${enabled ? 'checked' : ''}><span>Activé</span></label>
+          <label class="manual-toggle-label"><input type="checkbox" class="admin-hidden-enabled" data-key="${h.key}" ${enabled ? 'checked' : ''}><span>${t('Activé')}</span></label>
         </div>
       </div>
     `;
@@ -132,11 +132,11 @@ function renderAdminAchievementsTab(){
 
   wrap.innerHTML = `
     <div class="stats-section">
-      <div class="stats-section-title">Paliers cumulatifs (${a.tiersUnlocked} / ${a.tiersTotal} débloqués)</div>
+      <div class="stats-section-title">${t('Paliers cumulatifs ({tiersUnlocked} / {tiersTotal} débloqués)', { tiersUnlocked: a.tiersUnlocked, tiersTotal: a.tiersTotal })}</div>
       ${cumulativeRows}
     </div>
     <div class="stats-section">
-      <div class="stats-section-title">Secrets (${a.hiddenUnlocked} / ${a.hiddenTotal} trouvés, vue admin, sans le "???")</div>
+      <div class="stats-section-title">${t('Secrets ({hiddenUnlocked} / {hiddenTotal} trouvés, vue admin, sans le "???")', { hiddenUnlocked: a.hiddenUnlocked, hiddenTotal: a.hiddenTotal })}</div>
       ${hiddenRows}
     </div>
   `;
@@ -198,16 +198,16 @@ function renderAdminHappeningsTab(){
     const o = overrides[h.tmdbId] || {};
     const enabled = o.enabled !== false;
     const film = films.find(f => f.tmdbId === h.tmdbId);
-    const triggerLabel = h.trigger === 'dwell' ? `Reste ${Math.round(h.dwellMs / 1000)}s sur la fiche` : 'Clic sur le badge';
+    const triggerLabel = h.trigger === 'dwell' ? t('Reste {n}s sur la fiche', { n: Math.round(h.dwellMs / 1000) }) : t('Clic sur le badge');
     return `
       <div class="wl-row admin-row${enabled ? '' : ' admin-row-disabled'}">
         <div class="wl-main">
-          <div class="wl-title">${h.icon || '⏱️'} ${film ? escapeHtml(film.title) : `tmdb_id ${h.tmdbId} (hors catalogue)`}</div>
-          <div class="wl-note">${triggerLabel} · codé en dur</div>
+          <div class="wl-title">${h.icon || '⏱️'} ${film ? escapeHtml(film.title) : t('tmdb_id {id} (hors catalogue)', { id: h.tmdbId })}</div>
+          <div class="wl-note">${t('{triggerLabel} · codé en dur', { triggerLabel })}</div>
         </div>
         <div class="wl-actions">
-          <label class="manual-toggle-label"><input type="checkbox" class="admin-happening-enabled" data-tmdb="${h.tmdbId}" ${enabled ? 'checked' : ''}><span>Activé</span></label>
-          <button class="btn secondary admin-replay-builtin" data-tmdb="${h.tmdbId}" type="button">▶ Revivre</button>
+          <label class="manual-toggle-label"><input type="checkbox" class="admin-happening-enabled" data-tmdb="${h.tmdbId}" ${enabled ? 'checked' : ''}><span>${t('Activé')}</span></label>
+          <button class="btn secondary admin-replay-builtin" data-tmdb="${h.tmdbId}" type="button">${t('▶ Revivre')}</button>
         </div>
       </div>
     `;
@@ -216,17 +216,17 @@ function renderAdminHappeningsTab(){
   const customRows = custom.map(c => {
     const film = films.find(f => f.tmdbId === c.tmdbId);
     const enabled = c.enabled !== false;
-    const triggerLabel = c.trigger === 'dwell' ? `Reste ${Math.round((c.dwellMs || 15000) / 1000)}s sur la fiche` : 'Clic sur le badge';
+    const triggerLabel = c.trigger === 'dwell' ? t('Reste {n}s sur la fiche', { n: Math.round((c.dwellMs || 15000) / 1000) }) : t('Clic sur le badge');
     return `
       <div class="wl-row admin-row${enabled ? '' : ' admin-row-disabled'}">
         <div class="wl-main">
-          <div class="wl-title">${escapeHtml(c.icon || '✨')} ${escapeHtml(c.title || 'Sans titre')} <span class="wl-year">(${film ? escapeHtml(film.title) : `tmdb_id ${c.tmdbId}`})</span></div>
-          <div class="wl-note">${triggerLabel} · créé depuis l'admin : « ${escapeHtml(c.message || '')} »</div>
+          <div class="wl-title">${escapeHtml(c.icon || '✨')} ${escapeHtml(c.title || t('Sans titre'))} <span class="wl-year">(${film ? escapeHtml(film.title) : `tmdb_id ${c.tmdbId}`})</span></div>
+          <div class="wl-note">${t("{triggerLabel} · créé depuis l'admin : « {escapeHtml} »", { triggerLabel, escapeHtml: escapeHtml(c.message || '') })}</div>
         </div>
         <div class="wl-actions">
-          <label class="manual-toggle-label"><input type="checkbox" class="admin-custom-enabled" data-id="${c.id}" ${enabled ? 'checked' : ''}><span>Activé</span></label>
-          <button class="btn secondary admin-replay-custom" data-id="${c.id}" type="button">▶ Revivre</button>
-          <button class="btn secondary admin-delete-custom" data-id="${c.id}" type="button" title="Supprimer" aria-label="Supprimer">🗑</button>
+          <label class="manual-toggle-label"><input type="checkbox" class="admin-custom-enabled" data-id="${c.id}" ${enabled ? 'checked' : ''}><span>${t('Activé')}</span></label>
+          <button class="btn secondary admin-replay-custom" data-id="${c.id}" type="button">${t('▶ Revivre')}</button>
+          <button class="btn secondary admin-delete-custom" data-id="${c.id}" type="button" title="${t('Supprimer')}" aria-label="${t('Supprimer')}">🗑</button>
         </div>
       </div>
     `;
@@ -241,47 +241,47 @@ function renderAdminHappeningsTab(){
 
   wrap.innerHTML = `
     <div class="stats-section">
-      <div class="stats-section-title">Happenings codés en dur (${HAPPENINGS.length})</div>
+      <div class="stats-section-title">${t('Happenings codés en dur ({n})', { n: HAPPENINGS.length })}</div>
       ${builtInRows}
     </div>
     <div class="stats-section">
-      <div class="stats-section-title">Happenings créés depuis l'admin (${custom.length})</div>
-      ${customRows || '<div class="tmdb-empty">Aucun pour l\'instant.</div>'}
+      <div class="stats-section-title">${t("Happenings créés depuis l'admin ({n})", { n: custom.length })}</div>
+      ${customRows || `<div class="tmdb-empty">${t("Aucun pour l'instant.")}</div>`}
     </div>
     <div class="stats-section">
-      <div class="stats-section-title">Nouveau happening (message simple, sans coder)</div>
+      <div class="stats-section-title">${t('Nouveau happening (message simple, sans coder)')}</div>
       <form id="adminNewHappeningForm">
         <div class="field">
-          <label for="adminHapFilm">Film</label>
+          <label for="adminHapFilm">${t('Film')}</label>
           <select id="adminHapFilm" required>
-            <option value="">Choisir un film noté avec fiche TMDB</option>
+            <option value="">${t('Choisir un film noté avec fiche TMDB')}</option>
             ${filmOptions}
           </select>
         </div>
         <div class="field">
-          <label for="adminHapTrigger">Déclencheur</label>
+          <label for="adminHapTrigger">${t('Déclencheur')}</label>
           <select id="adminHapTrigger">
-            <option value="click">Clic sur un badge à côté du titre</option>
-            <option value="dwell">Rester un moment sur la fiche</option>
+            <option value="click">${t('Clic sur un badge à côté du titre')}</option>
+            <option value="dwell">${t('Rester un moment sur la fiche')}</option>
           </select>
         </div>
         <div class="field" id="adminHapDwellField" style="display:none;">
-          <label for="adminHapDwellSecs">Délai (secondes)</label>
+          <label for="adminHapDwellSecs">${t('Délai (secondes)')}</label>
           <input type="number" id="adminHapDwellSecs" min="3" value="15">
         </div>
         <div class="field">
-          <label for="adminHapIcon">Icône (emoji du badge)</label>
+          <label for="adminHapIcon">${t('Icône (emoji du badge)')}</label>
           <input type="text" id="adminHapIcon" value="✨" maxlength="4" style="width:80px;">
         </div>
         <div class="field">
-          <label for="adminHapTitle">Titre</label>
-          <input type="text" id="adminHapTitle" placeholder="Ex. Un dernier mot" required>
+          <label for="adminHapTitle">${t('Titre')}</label>
+          <input type="text" id="adminHapTitle" placeholder="${t('Ex. Un dernier mot')}" required>
         </div>
         <div class="field">
-          <label for="adminHapMessage">Message</label>
-          <input type="text" id="adminHapMessage" placeholder="Le texte affiché" required>
+          <label for="adminHapMessage">${t('Message')}</label>
+          <input type="text" id="adminHapMessage" placeholder="${t('Le texte affiché')}" required>
         </div>
-        <button class="btn" type="submit">Créer</button>
+        <button class="btn" type="submit">${t('Créer')}</button>
       </form>
     </div>
   `;
@@ -325,7 +325,7 @@ function renderAdminHappeningsTab(){
     btn.addEventListener('click', (e) => {
       const tmdbId = Number(e.currentTarget.dataset.tmdb);
       const h = HAPPENINGS.find(x => x.tmdbId === tmdbId);
-      const film = films.find(f => f.tmdbId === tmdbId) || { tmdbId, title: 'Sans titre' };
+      const film = films.find(f => f.tmdbId === tmdbId) || { tmdbId, title: t('Sans titre') };
       if(h) h.run(film);
     });
   });
@@ -340,7 +340,7 @@ function renderAdminHappeningsTab(){
   wrap.querySelector('#adminNewHappeningForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const tmdbId = Number(document.getElementById('adminHapFilm').value);
-    if(!tmdbId){ showToast('Choisis un film'); return; }
+    if(!tmdbId){ showToast(t('Choisis un film')); return; }
     const trigger = document.getElementById('adminHapTrigger').value;
     const entry = {
       id: `custom-${Date.now()}`,
@@ -356,7 +356,7 @@ function renderAdminHappeningsTab(){
     await persistAdminConfig();
     render();
     renderAdminHappeningsTab();
-    showToast('Happening créé');
+    showToast(t('Happening créé'));
   });
 }
 
@@ -399,7 +399,7 @@ async function loadAdminChangelogEntries(){
 function renderAdminChangelogTab(){
   const wrap = document.getElementById('adminContent');
   if(!adminChangelogLoaded){
-    wrap.innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
     loadAdminChangelogEntries().then(renderAdminChangelogTab);
     return;
   }
@@ -409,40 +409,40 @@ function renderAdminChangelogTab(){
   const rows = adminChangelogEntries.map(e => `
     <div class="wl-row admin-row${e.published ? '' : ' admin-row-disabled'}">
       <div class="wl-main">
-        <div class="wl-title">v${escapeHtml(e.version)} — ${escapeHtml(e.title)} ${e.published ? `<span class="status-badge ongoing">Publiée</span>` : `<span class="status-badge ended">Brouillon</span>`}</div>
+        <div class="wl-title">v${escapeHtml(e.version)} — ${escapeHtml(e.title)} ${e.published ? `<span class="status-badge ongoing">${t('Publiée')}</span>` : `<span class="status-badge ended">${t('Brouillon')}</span>`}</div>
         <div class="wl-note">${escapeHtml(e.body)}</div>
       </div>
       <div class="wl-actions">
-        <button class="btn secondary admin-changelog-toggle" data-id="${e.id}" type="button">${e.published ? 'Dépublier' : 'Publier'}</button>
-        <button class="btn secondary admin-changelog-edit" data-id="${e.id}" type="button">Modifier</button>
-        <button class="btn secondary admin-changelog-delete" data-id="${e.id}" type="button">Supprimer</button>
+        <button class="btn secondary admin-changelog-toggle" data-id="${e.id}" type="button">${e.published ? t('Dépublier') : t('Publier')}</button>
+        <button class="btn secondary admin-changelog-edit" data-id="${e.id}" type="button">${t('Modifier')}</button>
+        <button class="btn secondary admin-changelog-delete" data-id="${e.id}" type="button">${t('Supprimer')}</button>
       </div>
     </div>
   `).join('');
 
   wrap.innerHTML = `
     <div class="stats-section">
-      <div class="stats-section-title">Entrées (${adminChangelogEntries.length})</div>
-      ${rows || `<div class="tmdb-empty">Aucune pour l'instant.</div>`}
+      <div class="stats-section-title">${t('Entrées ({n})', { n: adminChangelogEntries.length })}</div>
+      ${rows || `<div class="tmdb-empty">${t("Aucune pour l'instant.")}</div>`}
     </div>
     <div class="stats-section">
-      <div class="stats-section-title">${editing ? "Modifier l'entrée" : 'Nouvelle entrée (brouillon)'}</div>
+      <div class="stats-section-title">${editing ? t("Modifier l'entrée") : t('Nouvelle entrée (brouillon)')}</div>
       <form id="adminChangelogForm">
         <div class="field">
-          <label for="adminChangelogVersion">Version</label>
-          <input type="text" id="adminChangelogVersion" placeholder="Ex. 2.1" value="${editing ? escapeHtml(editing.version) : ''}" required>
+          <label for="adminChangelogVersion">${t('Version')}</label>
+          <input type="text" id="adminChangelogVersion" placeholder="${t('Ex. 2.1')}" value="${editing ? escapeHtml(editing.version) : ''}" required>
         </div>
         <div class="field">
-          <label for="adminChangelogTitle">Titre</label>
-          <input type="text" id="adminChangelogTitle" placeholder="Ex. Suivi des séries" value="${editing ? escapeHtml(editing.title) : ''}" required>
+          <label for="adminChangelogTitle">${t('Titre')}</label>
+          <input type="text" id="adminChangelogTitle" placeholder="${t('Ex. Suivi des séries')}" value="${editing ? escapeHtml(editing.title) : ''}" required>
         </div>
         <div class="field">
-          <label for="adminChangelogBody">Description</label>
-          <p class="cl-admin-hint" id="adminChangelogBodyHint">Une ligne en MAJUSCULES ouvre une catégorie (ex. SÉRIES, CARTES, DESIGN), chaque ligne « • » en dessous est une nouveauté.</p>
-          <textarea id="adminChangelogBody" placeholder="SÉRIES&#10;• Ce qui a changé…" rows="8" aria-describedby="adminChangelogBodyHint" required>${editing ? escapeHtml(editing.body) : ''}</textarea>
+          <label for="adminChangelogBody">${t('Description')}</label>
+          <p class="cl-admin-hint" id="adminChangelogBodyHint">${t('Une ligne en MAJUSCULES ouvre une catégorie (ex. SÉRIES, CARTES, DESIGN), chaque ligne « • » en dessous est une nouveauté.')}</p>
+          <textarea id="adminChangelogBody" placeholder="${t('SÉRIES&#10;• Ce qui a changé…')}" rows="8" aria-describedby="adminChangelogBodyHint" required>${editing ? escapeHtml(editing.body) : ''}</textarea>
         </div>
-        <button class="btn" type="submit">${editing ? 'Enregistrer' : 'Créer en brouillon'}</button>
-        ${editing ? `<button class="btn secondary" id="adminChangelogCancelEdit" type="button">Annuler</button>` : ''}
+        <button class="btn" type="submit">${editing ? t('Enregistrer') : t('Créer en brouillon')}</button>
+        ${editing ? `<button class="btn secondary" id="adminChangelogCancelEdit" type="button">${t('Annuler')}</button>` : ''}
       </form>
     </div>
   `;
@@ -457,7 +457,7 @@ function renderAdminChangelogTab(){
         ? { published: true, published_at: new Date().toISOString() }
         : { published: false };
       const { error } = await supabaseClient.from('changelog_entries').update(payload).eq('id', id);
-      if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+      if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
       entry.published = nowPublished;
       if(nowPublished) entry.publishedAt = payload.published_at;
       renderAdminChangelogTab();
@@ -465,7 +465,7 @@ function renderAdminChangelogTab(){
       // ça l'admin ne verrait sa propre publication qu'à la prochaine
       // connexion, comme n'importe quel autre utilisateur.
       loadChangelogEntries().then(updateVersionTag);
-      showToast(nowPublished ? 'Nouveauté publiée' : 'Nouveauté dépubliée');
+      showToast(nowPublished ? t('Nouveauté publiée') : t('Nouveauté dépubliée'));
     });
   });
 
@@ -478,14 +478,14 @@ function renderAdminChangelogTab(){
 
   wrap.querySelectorAll('.admin-changelog-delete').forEach(btn => {
     btn.addEventListener('click', async (e) => {
-      if(!confirm('Supprimer cette entrée ?')) return;
+      if(!confirm(t('Supprimer cette entrée ?'))) return;
       const id = Number(e.currentTarget.dataset.id);
       const { error } = await supabaseClient.from('changelog_entries').delete().eq('id', id);
-      if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+      if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
       adminChangelogEntries = adminChangelogEntries.filter(x => x.id !== id);
       if(editingChangelogId === id) editingChangelogId = null;
       renderAdminChangelogTab();
-      showToast('Nouveauté supprimée');
+      showToast(t('Nouveauté supprimée'));
     });
   });
 
@@ -497,27 +497,27 @@ function renderAdminChangelogTab(){
     const version = document.getElementById('adminChangelogVersion').value.trim();
     const title = document.getElementById('adminChangelogTitle').value.trim();
     const body = document.getElementById('adminChangelogBody').value.trim();
-    if(!version || !title || !body){ showToast('Complète tous les champs'); return; }
+    if(!version || !title || !body){ showToast(t('Complète tous les champs')); return; }
 
     if(editingChangelogId){
       const { error } = await supabaseClient
         .from('changelog_entries')
         .update({ version, title, body })
         .eq('id', editingChangelogId);
-      if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+      if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
       const entry = adminChangelogEntries.find(x => x.id === editingChangelogId);
       if(entry){ entry.version = version; entry.title = title; entry.body = body; }
       editingChangelogId = null;
-      showToast('Nouveauté modifiée');
+      showToast(t('Nouveauté modifiée'));
     }else{
       const { data, error } = await supabaseClient
         .from('changelog_entries')
         .insert({ version, title, body })
         .select()
         .single();
-      if(error){ showToast('Erreur de sauvegarde, réessaie'); console.error(error); return; }
+      if(error){ showToast(t('Erreur de sauvegarde, réessaie')); console.error(error); return; }
       adminChangelogEntries.unshift(rowToAdminChangelogEntry(data));
-      showToast('Brouillon créé');
+      showToast(t('Brouillon créé'));
     }
     renderAdminChangelogTab();
   });
@@ -581,12 +581,12 @@ function groupFeedbackByCategory(){
 function renderAdminFeedbackTab(){
   const wrap = document.getElementById('adminContent');
   if(!allFeedbackLoaded){
-    wrap.innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
     loadAllFeedback().then(renderAdminFeedbackTab);
     return;
   }
   if(!allFeedback.length){
-    wrap.innerHTML = `<div class="empty-state">Aucun retour pour l'instant.</div>`;
+    wrap.innerHTML = `<div class="empty-state">${t("Aucun retour pour l'instant.")}</div>`;
     return;
   }
   const groups = groupFeedbackByCategory();
@@ -594,7 +594,7 @@ function renderAdminFeedbackTab(){
     <div class="stats-section">
       <div class="stats-section-title">
         ${escapeHtml(g.label)}
-        <span class="ach-tier-progress">${g.items.length} retour${g.items.length > 1 ? 's' : ''}${g.openCount ? ` · ${g.openCount} non traité${g.openCount > 1 ? 's' : ''}` : ' · tous traités'}</span>
+        <span class="ach-tier-progress">${tn(g.items.length, '{n} retour', '{n} retours')}${g.openCount ? tn(g.openCount, ' · {n} non traité', ' · {n} non traités') : t(' · tous traités')}</span>
       </div>
       ${g.items.map(f => `
         <div class="feedback-row${f.resolved ? ' is-resolved' : ''}">
@@ -602,7 +602,7 @@ function renderAdminFeedbackTab(){
             <p class="feedback-message">${escapeHtml(f.message)}</p>
             <div class="feedback-meta">${new Date(f.createdAt).toLocaleDateString(kinetLocale())}</div>
           </div>
-          <button class="btn secondary" type="button" data-feedback-toggle="${f.id}">${f.resolved ? 'Rouvrir' : 'Marquer traité'}</button>
+          <button class="btn secondary" type="button" data-feedback-toggle="${f.id}">${f.resolved ? t('Rouvrir') : t('Marquer traité')}</button>
         </div>
       `).join('')}
     </div>
@@ -617,7 +617,7 @@ async function toggleFeedbackResolved(id){
   if(!item) return;
   const { error } = await supabaseClient.from('feedback').update({ resolved: !item.resolved }).eq('id', id);
   if(error){
-    showToast('Erreur, réessaie');
+    showToast(t('Erreur, réessaie'));
     console.error(error);
     return;
   }
@@ -636,10 +636,10 @@ let siteStats = null;
 let siteStatsLoaded = false;
 
 const EVENT_TYPE_LABELS = {
-  signup: 'Inscription', pwa_install: 'Installation', error: 'Erreur',
+  signup: t('Inscription'), pwa_install: t('Installation'), error: t('Erreur'),
   // Tuto d'accueil (js/onboarding.js) — detail ('first'/'replay') distingue
   // une vraie première visite d'un "Revoir le tuto" depuis Paramètres.
-  onboarding_completed: 'Tuto terminé', onboarding_skipped: 'Tuto passé'
+  onboarding_completed: t('Tuto terminé'), onboarding_skipped: t('Tuto passé')
 };
 
 async function loadSiteStats(){
@@ -670,7 +670,7 @@ async function loadSiteStats(){
 function renderAdminStatsTab(){
   const wrap = document.getElementById('adminContent');
   if(!siteStatsLoaded){
-    wrap.innerHTML = `<div class="tmdb-empty">Chargement…</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Chargement…')}</div>`;
     loadSiteStats().then(renderAdminStatsTab);
     return;
   }
@@ -687,27 +687,27 @@ function renderAdminStatsTab(){
 
   wrap.innerHTML = `
     <div class="stats-section">
-      <div class="stats-section-title">Croissance</div>
+      <div class="stats-section-title">${t('Croissance')}</div>
       <div class="stat-tiles">
-        ${stat(totalSignups, 'Inscriptions')}
-        ${stat(weekSignups, 'Cette semaine')}
-        ${stat(totalInstalls, 'Installations')}
-        ${stat(weekInstalls, 'Cette semaine')}
+        ${stat(totalSignups, t('Inscriptions'))}
+        ${stat(weekSignups, t('Cette semaine'))}
+        ${stat(totalInstalls, t('Installations'))}
+        ${stat(weekInstalls, t('Cette semaine'))}
       </div>
     </div>
     <div class="stats-section">
-      <div class="stats-section-title">Activité globale (tous comptes)</div>
+      <div class="stats-section-title">${t('Activité globale (tous comptes)')}</div>
       <div class="stat-tiles">
-        ${stat(siteStats && siteStats.total_users, 'Comptes')}
-        ${stat(siteStats && siteStats.total_films, 'Films au catalogue')}
-        ${stat(siteStats && siteStats.total_series, 'Séries suivies')}
-        ${stat(siteStats && siteStats.total_viewings, 'Visionnages')}
+        ${stat(siteStats && siteStats.total_users, t('Comptes'))}
+        ${stat(siteStats && siteStats.total_films, t('Films au catalogue'))}
+        ${stat(siteStats && siteStats.total_series, t('Séries suivies'))}
+        ${stat(siteStats && siteStats.total_viewings, t('Visionnages'))}
       </div>
     </div>
     <div class="stats-section">
       <div class="stats-section-title">
-        Journal
-        ${weekErrors ? `<span class="ach-tier-progress">${weekErrors} erreur${weekErrors > 1 ? 's' : ''} cette semaine</span>` : ''}
+        ${t('Journal', null, 'admin')}
+        ${weekErrors ? `<span class="ach-tier-progress">${tn(weekErrors, '{n} erreur cette semaine', '{n} erreurs cette semaine')}</span>` : ''}
       </div>
       ${allEvents.length ? allEvents.map(e => `
         <div class="event-row">
@@ -715,7 +715,7 @@ function renderAdminStatsTab(){
           <span class="event-detail">${escapeHtml(e.detail || '')}</span>
           <span class="event-date">${new Date(e.createdAt).toLocaleString(kinetLocale())}</span>
         </div>
-      `).join('') : `<div class="empty-state">Rien pour l'instant.</div>`}
+      `).join('') : `<div class="empty-state">${t("Rien pour l'instant.")}</div>`}
     </div>
   `;
 }
@@ -767,7 +767,7 @@ async function renderAdminCardsTab(){
   if(adminCardsFilter.search) query = query.ilike('name', `%${adminCardsFilter.search}%`);
   const { data, error } = await query;
   if(error){
-    wrap.innerHTML = `<div class="tmdb-empty">Erreur : ${escapeHtml(error.message)}</div>`;
+    wrap.innerHTML = `<div class="tmdb-empty">${t('Erreur : {message}', { message: escapeHtml(error.message) })}</div>`;
     return;
   }
   const RARETE_ORDRE = { legendaire: 0, epique: 1, rare: 2, commun: 3 };
@@ -783,11 +783,11 @@ async function renderAdminCardsTab(){
         : `<div class="film-poster film-poster-placeholder">${FILM_PLACEHOLDER_SVG}</div>`}
       <div class="wl-main">
         <div class="wl-title">${escapeHtml(c.name)}</div>
-        <div class="wl-note">${({film:'Film',actor:'Acteur',director:'Réalisateur'})[c.card_type]} · popularité ${Number(c.popularity).toFixed(1)} · auto : <b>${c.rarity_auto}</b>${c.rarity_override ? ` · <span class="admin-override">forcée : ${c.rarity_override}</span>` : ''}</div>
+        <div class="wl-note">${t('{type} · popularité {popularity} · auto : {rarity}', { type: ({ film: t('Film'), actor: t('Acteur'), director: t('Réalisateur') })[c.card_type], popularity: Number(c.popularity).toFixed(1), rarity: `<b>${c.rarity_auto}</b>` })}${c.rarity_override ? ` · <span class="admin-override">${t('forcée : {rarity_override}', { rarity_override: c.rarity_override })}</span>` : ''}</div>
       </div>
       <div class="wl-actions">
-        <select data-card-rarity="${c.id}" aria-label="Rareté de ${escapeHtml(c.name)}">
-          <option value="">Automatique</option>
+        <select data-card-rarity="${c.id}" aria-label="${t('Rareté de {name}', { name: escapeHtml(c.name) })}">
+          <option value="">${t('Automatique')}</option>
           ${['commun','rare','epique','legendaire'].map(r => `<option value="${r}" ${c.rarity_override === r ? 'selected' : ''}>${r}</option>`).join('')}
         </select>
       </div>
@@ -795,26 +795,26 @@ async function renderAdminCardsTab(){
   `).join('');
   wrap.innerHTML = `
     <div class="toolbar" style="margin-bottom:12px;">
-      <select id="adminCardsType" aria-label="Filtrer par type">
-        <option value="">Tous types</option>
-        <option value="film" ${adminCardsFilter.type==='film'?'selected':''}>Films</option>
-        <option value="actor" ${adminCardsFilter.type==='actor'?'selected':''}>Acteurs</option>
-        <option value="director" ${adminCardsFilter.type==='director'?'selected':''}>Réalisateurs</option>
+      <select id="adminCardsType" aria-label="${t('Filtrer par type')}">
+        <option value="">${t('Tous types')}</option>
+        <option value="film" ${adminCardsFilter.type==='film'?'selected':''}>${t('Films')}</option>
+        <option value="actor" ${adminCardsFilter.type==='actor'?'selected':''}>${t('Acteurs')}</option>
+        <option value="director" ${adminCardsFilter.type==='director'?'selected':''}>${t('Réalisateurs')}</option>
       </select>
-      <select id="adminCardsRarity" aria-label="Filtrer par rareté">
-        <option value="">Toutes raretés</option>
+      <select id="adminCardsRarity" aria-label="${t('Filtrer par rareté')}">
+        <option value="">${t('Toutes raretés')}</option>
         ${['legendaire','epique','rare','commun'].map(r => `<option value="${r}" ${adminCardsFilter.rarity===r?'selected':''}>${r}</option>`).join('')}
       </select>
-      <input type="text" id="adminCardsSearch" placeholder="Chercher une carte…" value="${escapeHtml(adminCardsFilter.search)}">
+      <input type="text" id="adminCardsSearch" placeholder="${t('Chercher une carte…')}" value="${escapeHtml(adminCardsFilter.search)}">
     </div>
     <div class="toolbar" style="margin-bottom:10px;">
-      <button class="btn secondary" id="adminCardsExport" type="button">Exporter tout le catalogue (CSV)</button>
+      <button class="btn secondary" id="adminCardsExport" type="button">${t('Exporter tout le catalogue (CSV)')}</button>
     </div>
     <div class="wl-note" style="margin-bottom:10px;">
       ${['legendaire','epique','rare','commun'].map(r => `${r} : <b>${triees.filter(c => c.rarity === r).length}</b>`).join(' · ')}
       · total : <b>${triees.length}</b>
     </div>
-    ${rows || '<div class="tmdb-empty">Aucune carte.</div>'}
+    ${rows || `<div class="tmdb-empty">${t('Aucune carte.')}</div>`}
   `;
   document.getElementById('adminCardsType').addEventListener('change', (e) => {
     adminCardsFilter.type = e.target.value; renderAdminCardsTab();
@@ -838,17 +838,15 @@ async function renderAdminCardsTab(){
       const carte = triees.find(c => c.id === cardId);
       const avant = carte ? (carte.rarity_override || 'automatique') : '';
       const apres = value || 'automatique';
-      if(carte && !confirm(`« ${carte.name} » : ${avant} → ${apres}.
-
-Les boosters qui tirent cette carte utiliseront la nouvelle rareté dès maintenant. Confirmer ?`)){
+      if(carte && !confirm(t('« {name} » : {avant} → {apres}.\n\nLes boosters qui tirent cette carte utiliseront la nouvelle rareté dès maintenant. Confirmer ?', { name: carte.name, avant, apres }))){
         sel.value = carte.rarity_override || '';
         return;
       }
       sel.disabled = true;
       const { error: rpcErr } = await supabaseClient.rpc('admin_set_card_rarity', { p_card_id: cardId, p_rarity: value });
       sel.disabled = false;
-      if(rpcErr){ showToast('Erreur : ' + rpcErr.message); console.error(rpcErr); renderAdminCardsTab(); return; }
-      showToast('Rareté mise à jour');
+      if(rpcErr){ showToast(t('Erreur : {message}', { message: rpcErr.message })); console.error(rpcErr); renderAdminCardsTab(); return; }
+      showToast(t('Rareté mise à jour'));
       renderAdminCardsTab();
     });
   });
@@ -877,7 +875,7 @@ async function exporterCatalogueCartes(){
   a.href = url; a.download = 'cartes-catalogue.csv';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(`${lignes.length} cartes exportées`);
+  showToast(tn(lignes.length, '{n} carte exportée', '{n} cartes exportées'));
 }
 
 
@@ -898,7 +896,7 @@ let adminCounts = { avis: 0, errors: 0, drafts: 0 };
 
 function goToAdmin(){ location.hash = '#/admin'; }
 
-const ADMIN_KIND_LABELS = { bug: 'Bug', idee: 'Idée', autre: 'Autre' };
+const ADMIN_KIND_LABELS = { bug: t('Bug'), idee: t('Idée'), autre: t('Autre') };
 
 function adminRelTime(iso){
   return typeof friendFeedWhen === 'function' ? friendFeedWhen(iso) : new Date(iso).toLocaleDateString(kinetLocale());
@@ -920,7 +918,7 @@ async function loadAdminFeedback(){
 // Une même erreur répétée ne prend qu'une ligne : même message, même
 // fichier, même ligne, quelle que soit la version du fichier.
 function adminErrorKey(detail){
-  return String(detail || 'Erreur sans détail')
+  return String(detail || t('Erreur sans détail'))
     .replace(/https?:\/\/\S*?\/(js\/[^\s?:)]+)(\?v=\d+)?/g, '$1')
     .replace(/\?v=\d+/g, '')
     .trim();
@@ -939,10 +937,10 @@ function groupAdminErrors(events, sinceMs){
 
 function adminCountsText(c){
   const parts = [];
-  if(c.avis) parts.push(`${c.avis} avis`);
-  if(c.errors) parts.push(`${c.errors} erreur${c.errors > 1 ? 's' : ''}`);
-  if(c.drafts) parts.push(`${c.drafts} note${c.drafts > 1 ? 's' : ''} en brouillon`);
-  return parts.length ? parts.join(', ') : 'Rien à traiter';
+  if(c.avis) parts.push(tn(c.avis, '{n} avis', '{n} avis'));
+  if(c.errors) parts.push(tn(c.errors, '{n} erreur', '{n} erreurs'));
+  if(c.drafts) parts.push(tn(c.drafts, '{n} note en brouillon', '{n} notes en brouillon'));
+  return parts.length ? parts.join(', ') : t('Rien à traiter');
 }
 
 function renderAdminCounts(){
@@ -979,30 +977,30 @@ async function refreshAdminCounts(){
 }
 
 function adminFeedbackHtml(f){
-  const name = adminFeedbackNames[f.userId] || 'Quelqu’un';
+  const name = adminFeedbackNames[f.userId] || t('Quelqu’un');
   const ctx = (typeof avisContextText === 'function') ? avisContextText(f.context) : '';
   const actions = adminReplyOpen === f.id
     ? `<div class="adm-reply">
-         <textarea id="admReplyText" rows="3" aria-label="Ta réponse">${escapeHtml(f.reply || '')}</textarea>
-         <div class="adm-acts"><button class="btn" type="button" data-adm-send="${f.id}">Envoyer et marquer traité</button><button class="adm-line-btn" type="button" data-adm-reply="${f.id}">Annuler</button></div>
+         <textarea id="admReplyText" rows="3" aria-label="${t('Ta réponse')}">${escapeHtml(f.reply || '')}</textarea>
+         <div class="adm-acts"><button class="btn" type="button" data-adm-send="${f.id}">${t('Envoyer et marquer traité')}</button><button class="adm-line-btn" type="button" data-adm-reply="${f.id}">${t('Annuler')}</button></div>
        </div>`
-    : `<div class="adm-acts"><button class="adm-line-btn" type="button" data-adm-reply="${f.id}">${f.reply ? 'Modifier la réponse' : 'Répondre'}</button><button class="adm-line-btn" type="button" data-adm-resolve="${f.id}">${f.resolved ? 'Rouvrir' : 'Traité'}</button></div>`;
+    : `<div class="adm-acts"><button class="adm-line-btn" type="button" data-adm-reply="${f.id}">${f.reply ? t('Modifier la réponse') : t('Répondre')}</button><button class="adm-line-btn" type="button" data-adm-resolve="${f.id}">${f.resolved ? 'Rouvrir' : t('Traité')}</button></div>`;
   return `
     <div class="adm-fb${f.resolved ? ' is-resolved' : ''}">
-      <div class="adm-fb-top"><span class="adm-kind">${ADMIN_KIND_LABELS[f.category] || 'Autre'}</span><b>${escapeHtml(name)}</b>${ctx ? `<span>${escapeHtml(ctx)}</span>` : ''}<span>${escapeHtml(adminRelTime(f.createdAt))}</span></div>
+      <div class="adm-fb-top"><span class="adm-kind">${ADMIN_KIND_LABELS[f.category] || t('Autre')}</span><b>${escapeHtml(name)}</b>${ctx ? `<span>${escapeHtml(ctx)}</span>` : ''}<span>${escapeHtml(adminRelTime(f.createdAt))}</span></div>
       <p class="adm-fb-msg">${escapeHtml(f.message)}</p>
-      ${f.reply && adminReplyOpen !== f.id ? `<div class="av-reply"><span class="av-reply-label">Ta réponse</span>${escapeHtml(f.reply)}</div>` : ''}
+      ${f.reply && adminReplyOpen !== f.id ? `<div class="av-reply"><span class="av-reply-label">${t('Ta réponse')}</span>${escapeHtml(f.reply)}</div>` : ''}
       ${actions}
     </div>`;
 }
 
 function adminErrorsHtml(groups){
-  if(groups.length === 0) return '<div class="empty-state">Aucune erreur.</div>';
+  if(groups.length === 0) return `<div class="empty-state">${t('Aucune erreur.')}</div>`;
   return groups.map(g => `
     <div class="adm-err">
       <code>${escapeHtml(g.key)}</code>
-      <span class="adm-err-count">${g.count} fois</span>
-      <span class="adm-err-sub">Dernière ${escapeHtml(adminRelTime(g.last))}</span>
+      <span class="adm-err-count">${tn(g.count, '{n} fois', '{n} fois')}</span>
+      <span class="adm-err-sub">${t('Dernière {last}', { last: escapeHtml(adminRelTime(g.last)) })}</span>
     </div>`).join('');
 }
 
@@ -1018,13 +1016,13 @@ function renderAdminTodo(){
   const drafts = adminChangelogEntries.filter(e => !e.published).length;
   wrap.innerHTML = `
     <div class="adm-figs">
-      ${adminFigureHtml(open.length, 'avis à traiter', 'avis')}
-      ${adminFigureHtml(weekGroups.length, weekGroups.length > 1 ? 'erreurs cette semaine' : 'erreur cette semaine', 'health')}
-      ${adminFigureHtml(drafts, drafts > 1 ? 'notes en brouillon' : 'note en brouillon', 'news')}
+      ${adminFigureHtml(open.length, t('avis à traiter'), 'avis')}
+      ${adminFigureHtml(weekGroups.length, tn(weekGroups.length, 'erreur cette semaine', 'erreurs cette semaine'), 'health')}
+      ${adminFigureHtml(drafts, tn(drafts, 'note en brouillon', 'notes en brouillon'), 'news')}
     </div>
-    <div class="pp-label">Avis à traiter</div>
-    ${open.length ? open.map(adminFeedbackHtml).join('') : '<div class="empty-state">Aucun avis en attente.</div>'}
-    <div class="pp-label adm-label">Erreurs de la semaine, regroupées</div>
+    <div class="pp-label">${t('Avis à traiter')}</div>
+    ${open.length ? open.map(adminFeedbackHtml).join('') : `<div class="empty-state">${t('Aucun avis en attente.')}</div>`}
+    <div class="pp-label adm-label">${t('Erreurs de la semaine, regroupées')}</div>
     ${adminErrorsHtml(weekGroups)}`;
 }
 
@@ -1033,10 +1031,10 @@ function renderAdminAvis(){
   const open = adminFeedback.filter(f => !f.resolved);
   const done = adminFeedback.filter(f => f.resolved);
   wrap.innerHTML = `
-    <div class="pp-label">À traiter</div>
-    ${open.length ? open.map(adminFeedbackHtml).join('') : '<div class="empty-state">Aucun avis en attente.</div>'}
-    <div class="pp-label adm-label">Traités</div>
-    ${done.length ? done.map(adminFeedbackHtml).join('') : '<div class="empty-state">Rien pour l’instant.</div>'}`;
+    <div class="pp-label">${t('À traiter')}</div>
+    ${open.length ? open.map(adminFeedbackHtml).join('') : `<div class="empty-state">${t('Aucun avis en attente.')}</div>`}
+    <div class="pp-label adm-label">${t('Traités')}</div>
+    ${done.length ? done.map(adminFeedbackHtml).join('') : `<div class="empty-state">${t('Rien pour l’instant.')}</div>`}`;
 }
 
 function renderAdminHealth(){
@@ -1048,16 +1046,16 @@ function renderAdminHealth(){
   const other = allEvents.filter(e => e.eventType !== 'error').slice(0, 20);
   wrap.innerHTML = `
     <div class="adm-figs adm-figs-4">
-      ${adminFigureHtml(val(s.total_users), `comptes · +${since('signup')} cette semaine`)}
-      ${adminFigureHtml(val(s.total_films), 'films au catalogue')}
-      ${adminFigureHtml(val(s.total_series), 'séries suivies')}
-      ${adminFigureHtml(val(s.total_viewings), 'visionnages')}
+      ${adminFigureHtml(val(s.total_users), t('comptes · +{since} cette semaine', { since: since('signup') }))}
+      ${adminFigureHtml(val(s.total_films), t('films au catalogue'))}
+      ${adminFigureHtml(val(s.total_series), t('séries suivies'))}
+      ${adminFigureHtml(val(s.total_viewings), t('visionnages'))}
     </div>
-    <div class="pp-label">Erreurs, regroupées</div>
+    <div class="pp-label">${t('Erreurs, regroupées')}</div>
     ${adminErrorsHtml(groupAdminErrors(allEvents))}
-    <div class="pp-label adm-label">Derniers évènements</div>
+    <div class="pp-label adm-label">${t('Derniers évènements')}</div>
     ${other.length ? `<div class="pp-rows">${other.map(e => `
-      <div class="pp-row st-row-static"><span class="pp-row-main"><span class="pp-row-title">${escapeHtml(EVENT_TYPE_LABELS[e.eventType] || e.eventType)}</span>${e.detail ? `<span class="pp-row-sub">${escapeHtml(e.detail)}</span>` : ''}</span><span class="pp-val">${escapeHtml(adminRelTime(e.createdAt))}</span></div>`).join('')}</div>` : '<div class="empty-state">Rien pour l’instant.</div>'}`;
+      <div class="pp-row st-row-static"><span class="pp-row-main"><span class="pp-row-title">${escapeHtml(EVENT_TYPE_LABELS[e.eventType] || e.eventType)}</span>${e.detail ? `<span class="pp-row-sub">${escapeHtml(e.detail)}</span>` : ''}</span><span class="pp-val">${escapeHtml(adminRelTime(e.createdAt))}</span></div>`).join('')}</div>` : `<div class="empty-state">${t('Rien pour l’instant.')}</div>`}`;
 }
 
 function renderAdminView(){
@@ -1091,7 +1089,7 @@ async function adminSetResolved(id, resolved){
   const f = adminFeedback.find(x => x.id === id);
   if(!f) return;
   const { error } = await supabaseClient.from('feedback').update({ resolved }).eq('id', id);
-  if(error){ showToast('Erreur, réessaie'); console.error(error); return; }
+  if(error){ showToast(t('Erreur, réessaie')); console.error(error); return; }
   f.resolved = resolved;
   renderAdminView();
   refreshAdminCounts();
@@ -1101,17 +1099,17 @@ async function adminSendReply(id){
   const f = adminFeedback.find(x => x.id === id);
   const field = document.getElementById('admReplyText');
   const text = field ? field.value.trim() : '';
-  if(!f || !text){ showToast('Écris une réponse avant d’envoyer'); return; }
+  if(!f || !text){ showToast(t('Écris une réponse avant d’envoyer')); return; }
   const repliedAt = new Date().toISOString();
   const { error } = await supabaseClient.from('feedback').update({ reply: text, replied_at: repliedAt, resolved: true }).eq('id', id);
   if(error){
-    showToast(/reply/i.test(error.message || '') ? 'Pour répondre, lance d’abord la migration 063' : 'Erreur, réessaie');
+    showToast(/reply/i.test(error.message || '') ? t('Pour répondre, lance d’abord la migration 063') : t('Erreur, réessaie'));
     console.error(error);
     return;
   }
   Object.assign(f, { reply: text, repliedAt, resolved: true });
   adminReplyOpen = null;
-  showToast('Réponse envoyée');
+  showToast(t('Réponse envoyée'));
   renderAdminView();
   refreshAdminCounts();
 }

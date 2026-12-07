@@ -121,7 +121,7 @@ function changelogBodyHtml(body){
     const n = s.items.length;
     return `
       <details class="cl-cat">
-        <summary aria-label="${escapeHtml(s.heading)}, ${n} nouveauté${n > 1 ? 's' : ''}"><span class="cl-cat-name">${escapeHtml(s.heading)}</span><span class="cl-cat-n">${n}</span><span class="cl-cat-chev">${CHANGELOG_CHEVRON_SVG}</span></summary>
+        <summary aria-label="${tn(n, '{heading}, {n} nouveauté', '{heading}, {n} nouveautés', { heading: escapeHtml(s.heading) })}"><span class="cl-cat-name">${escapeHtml(s.heading)}</span><span class="cl-cat-n">${n}</span><span class="cl-cat-chev">${CHANGELOG_CHEVRON_SVG}</span></summary>
         ${changelogItemsHtml(s.items)}
       </details>`;
   }).join('');
@@ -142,7 +142,7 @@ function changelogEntryHtml(e){
 
 function renderChangelogModal(){
   document.getElementById('changelogList').innerHTML = changelogEntries.length === 0
-    ? `<div class="empty-state">Rien pour l'instant.</div>`
+    ? `<div class="empty-state">${t("Rien pour l'instant.")}</div>`
     : changelogEntries.map(changelogEntryHtml).join('');
 }
 

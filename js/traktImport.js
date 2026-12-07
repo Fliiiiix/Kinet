@@ -63,7 +63,7 @@ function getTraktAuthorizeUrl(){
 
 function startTraktConnect(){
   if(!traktConfigured()){
-    showToast('Import Trakt pas encore configuré (voir js/traktConfig.js)');
+    showToast(t('Import Trakt pas encore configuré (voir js/traktConfig.js)'));
     return;
   }
   location.href = getTraktAuthorizeUrl();
@@ -83,7 +83,7 @@ async function exchangeTraktCodeForToken(code){
       grant_type: 'authorization_code'
     })
   });
-  if(!res.ok) throw new Error(`Erreur OAuth Trakt (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur OAuth Trakt ({status})', { status: res.status }));
   return res.json(); // { access_token, refresh_token, expires_in, ... }
 }
 
@@ -105,11 +105,11 @@ async function handleTraktOAuthCallback(){
       refresh_token: tokens.refresh_token,
       expires_at: expiresAt
     });
-    if(error){ console.error(error); showToast('Erreur de connexion à Trakt'); return; }
-    showToast('Trakt connecté');
+    if(error){ console.error(error); showToast(t('Erreur de connexion à Trakt')); return; }
+    showToast(t('Trakt connecté'));
   }catch(e){
     console.error(e);
-    showToast('Erreur de connexion à Trakt');
+    showToast(t('Erreur de connexion à Trakt'));
   }finally{
     // Retire ?code=... de l'URL (comme un lien d'invitation déjà consommé) —
     // un F5 après coup ne doit pas retenter le même code (Trakt le rejette,
@@ -156,19 +156,19 @@ async function refreshTraktTokenIfNeeded(refreshToken){
 // la tester ici faute de jeton réel.
 async function fetchTraktWatchedMovies(accessToken){
   const res = await fetch(`${TRAKT_API_BASE}/sync/watched/movies`, { headers: traktHeaders(accessToken) });
-  if(!res.ok) throw new Error(`Erreur Trakt (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur Trakt ({status})', { status: res.status }));
   return res.json(); // [{ plays, last_watched_at, movie: { title, year, ids: { tmdb } } }]
 }
 
 async function fetchTraktRatings(accessToken){
   const res = await fetch(`${TRAKT_API_BASE}/sync/ratings/movies`, { headers: traktHeaders(accessToken) });
-  if(!res.ok) throw new Error(`Erreur Trakt (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur Trakt ({status})', { status: res.status }));
   return res.json(); // [{ rated_at, rating (1-10), movie: {...} }]
 }
 
 async function fetchTraktWatchlist(accessToken){
   const res = await fetch(`${TRAKT_API_BASE}/sync/watchlist/movies`, { headers: traktHeaders(accessToken) });
-  if(!res.ok) throw new Error(`Erreur Trakt (${res.status})`);
+  if(!res.ok) throw new Error(t('Erreur Trakt ({status})', { status: res.status }));
   return res.json(); // [{ rank, listed_at, movie: {...} }]
 }
 
@@ -178,10 +178,10 @@ async function fetchTraktWatchlist(accessToken){
 // (js/tmdb.js) sert seulement à récupérer affiche/résumé/genres pour CE
 // film précis, jamais à en deviner un parmi plusieurs candidats.
 async function importTraktMovies(){
-  if(!traktConfigured()){ showToast('Import Trakt pas encore configuré'); return; }
+  if(!traktConfigured()){ showToast(t('Import Trakt pas encore configuré')); return; }
   if(blockIfOffline()) return;
   const accessToken = await getTraktAccessToken();
-  if(!accessToken){ showToast('Connecte d\'abord ton compte Trakt'); return; }
+  if(!accessToken){ showToast(t("Connecte d'abord ton compte Trakt")); return; }
 
   const [watched, ratings] = await Promise.all([
     fetchTraktWatchedMovies(accessToken),
@@ -241,13 +241,13 @@ async function importTraktMovies(){
   await Promise.all(Array.from({ length: 4 }, worker));
 
   if(toInsert.length === 0){
-    showToast(`Rien à importer (${skipped} déjà présent(s), ${unmatched} erreur(s) TMDB)`);
+    showToast(t('Rien à importer ({skipped} déjà présent(s), {unmatched} erreur(s) TMDB)', { skipped, unmatched }));
     return;
   }
 
   const { data: inserted, error } = await supabaseClient.from('films').insert(toInsert).select();
   if(error){
-    showToast('Erreur pendant l\'import, réessaie');
+    showToast(t("Erreur pendant l'import, réessaie"));
     console.error(error);
     return;
   }
@@ -259,7 +259,7 @@ async function importTraktMovies(){
   });
   buildGenreFilterOptions();
   render();
-  showToast(`${matched} film(s) importé(s) depuis Trakt (${skipped} déjà présent(s), ${unmatched} erreur(s) TMDB)`);
+  showToast(t('{matched} film(s) importé(s) depuis Trakt ({skipped} déjà présent(s), {unmatched} erreur(s) TMDB)', { matched, skipped, unmatched }));
 }
 
 // Aucun wiring DOM ici volontairement (pas de bouton dans index.html, pas

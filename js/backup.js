@@ -69,23 +69,24 @@ async function collectBackup(){
 
 function backupSummary(b){
   const parts = [];
-  const n = (count, one, many) => { if(count) parts.push(`${count} ${count > 1 ? many : one}`); };
-  n((b.films || []).length, 'film', 'films');
-  n((b.series || []).length, 'série', 'séries');
-  n((b.watchlist || []).length, 'à voir', 'à voir');
-  n((b.viewings || []).length, 'visionnage', 'visionnages');
-  n((b.lists || []).length, 'liste', 'listes');
+  const add = (count, text) => { if(count) parts.push(text); };
+  const c = { films: (b.films || []).length, series: (b.series || []).length, watchlist: (b.watchlist || []).length, viewings: (b.viewings || []).length, lists: (b.lists || []).length };
+  add(c.films, tn(c.films, '{n} film', '{n} films'));
+  add(c.series, tn(c.series, '{n} série', '{n} séries'));
+  add(c.watchlist, tn(c.watchlist, '{n} à voir', '{n} à voir'));
+  add(c.viewings, tn(c.viewings, '{n} visionnage', '{n} visionnages'));
+  add(c.lists, tn(c.lists, '{n} liste', '{n} listes'));
   return parts.join(', ');
 }
 
 async function downloadBackup(){
   if(blockIfOffline()) return;
-  showToast('Sauvegarde en cours…');
+  showToast(t('Sauvegarde en cours…'));
   let backup;
   try{
     backup = await collectBackup();
   }catch(e){
-    showToast('Erreur pendant la sauvegarde, réessaie');
+    showToast(t('Erreur pendant la sauvegarde, réessaie'));
     console.error(e);
     return;
   }
@@ -98,7 +99,7 @@ async function downloadBackup(){
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  showToast(`Sauvegarde téléchargée : ${backupSummary(backup) || 'rien à sauvegarder pour l’instant'}`);
+  showToast(t('Sauvegarde téléchargée : {summary}', { summary: backupSummary(backup) || t('rien à sauvegarder pour l’instant') }));
 }
 
 // --- Restaurer ---
@@ -267,14 +268,14 @@ async function restoreLists(backup, report){
 
 function restoreReportText(r){
   const parts = [];
-  const n = (count, one, many) => { if(count) parts.push(`${count} ${count > 1 ? many : one}`); };
-  n(r.films, 'film', 'films');
-  n(r.viewings, 'visionnage', 'visionnages');
-  n(r.watchlist, 'à voir', 'à voir');
-  n(r.series, 'série', 'séries');
-  n(r.episodes, 'épisode', 'épisodes');
-  n(r.lists, 'liste', 'listes');
-  return parts.length ? `Restauré : ${parts.join(', ')}` : 'Rien à ajouter : tout y est déjà';
+  const add = (count, text) => { if(count) parts.push(text); };
+  add(r.films, tn(r.films, '{n} film', '{n} films'));
+  add(r.viewings, tn(r.viewings, '{n} visionnage', '{n} visionnages'));
+  add(r.watchlist, tn(r.watchlist, '{n} à voir', '{n} à voir'));
+  add(r.series, tn(r.series, '{n} série', '{n} séries'));
+  add(r.episodes, tn(r.episodes, '{n} épisode', '{n} épisodes'));
+  add(r.lists, tn(r.lists, '{n} liste', '{n} listes'));
+  return parts.length ? t('Restauré : {items}', { items: parts.join(', ') }) : t('Rien à ajouter : tout y est déjà');
 }
 
 async function restoreBackup(backup){
@@ -296,24 +297,24 @@ function handleRestoreFile(file){
   reader.onload = async () => {
     let data;
     try{ data = JSON.parse(reader.result); }
-    catch(e){ showToast('Ce fichier n’est pas une sauvegarde Kinet'); return; }
+    catch(e){ showToast(t('Ce fichier n’est pas une sauvegarde Kinet')); return; }
     const filmsPart = Array.isArray(data) ? data : data && data.films;
     if(!data || (!Array.isArray(filmsPart) && !Array.isArray(data.series) && !Array.isArray(data.watchlist))){
-      showToast('Ce fichier n’est pas une sauvegarde Kinet');
+      showToast(t('Ce fichier n’est pas une sauvegarde Kinet'));
       return;
     }
-    showToast('Restauration en cours…');
+    showToast(t('Restauration en cours…'));
     try{
       const report = await restoreBackup(data);
       buildGenreFilterOptions();
       render();
       showToast(restoreReportText(report));
     }catch(e){
-      showToast('Erreur pendant la restauration, réessaie');
+      showToast(t('Erreur pendant la restauration, réessaie'));
       console.error(e);
     }
   };
-  reader.onerror = () => showToast('Impossible de lire le fichier');
+  reader.onerror = () => showToast(t('Impossible de lire le fichier'));
   reader.readAsText(file);
 }
 
