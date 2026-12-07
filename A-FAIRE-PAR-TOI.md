@@ -19,6 +19,15 @@ dois prendre. Tout le reste est fait dans le code, poussé sur `main`.
   `docs/recalcul-raretes.md`).
 
 ## 1. Ce qui ne peut venir que de toi
+- [ ] **Mails de connexion en anglais** (Kinet en anglais, 07/12) : dans
+      Supabase > Authentication > Emails, copie d'abord le corps actuel de
+      « Magic Link » et de « Confirm signup » quelque part (pour revenir en
+      arrière), puis colle `supabase/emails/lien-magique.html` dans
+      « Magic Link » et `supabase/emails/confirmation-inscription.html` dans
+      « Confirm signup ». Objets conseillés en tête de chaque fichier.
+      Ensuite, demande-toi un lien depuis Kinet : s'il arrive, c'est bon ;
+      s'il n'arrive pas, remets l'ancien corps. Un compte créé depuis une
+      page en anglais reçoit l'anglais, tous les autres le français.
 - [x] **Migration `supabase/migrations/071_commentaire_episode.sql`**, lancée le
       28/10 : commentaire par épisode. Vérifié : la colonne existe et reste
       fermée sans compte.

@@ -12,6 +12,18 @@ function englishContext(languages){
   return ctx;
 }
 
+// Kinet tel qu'avant l'ouverture de l'anglais (I18N_LIVE faux, jusqu'au
+// 07/12/2026) : la langue est recalculée comme au chargement de la page.
+function closedContext(overrides){
+  const ctx = createContext(overrides);
+  setState(ctx, { I18N_LIVE: false });
+  setState(ctx, { kinetLangCurrent: ctx.resolveLang({
+    preview: ctx.i18nStore('kinetLangPreview'), live: false,
+    choice: ctx.i18nStore('kinetLang'), languages: ctx.deviceLanguages(),
+  }) });
+  return ctx;
+}
+
 test('langue de l’appareil : la première française ou anglaise décide, sinon anglais', () => {
   const ctx = createContext();
   const d = (l) => ctx.detectDeviceLang(l);
@@ -35,8 +47,19 @@ test('ordre de décision : aperçu, puis fermé = français, puis réglage, puis
   assert.strictEqual(r({ live: true, preview: 'fr', choice: 'en' }), 'fr', 'l’aperçu passe avant tout');
 });
 
-test('tant que l’anglais est fermé, un appareil anglais reste en français', () => {
-  const ctx = createContext({ navigator: { onLine: true, languages: ['en-US'] } });
+test('ouvert à tous : un appareil anglais voit Kinet en anglais, un français en français', () => {
+  const en = createContext({ navigator: { onLine: true, languages: ['en-US'] } });
+  assert.strictEqual(getState(en, 'I18N_LIVE'), true, 'l’anglais est ouvert');
+  assert.strictEqual(en.getLang(), 'en');
+  assert.strictEqual(en.tmdbLang(), 'en-US');
+  assert.strictEqual(en.isLangSettingVisible(), true);
+  const fr = createContext({ navigator: { onLine: true, languages: ['fr-FR'] } });
+  assert.strictEqual(fr.getLang(), 'fr');
+  assert.strictEqual(fr.tmdbLang(), 'fr-FR');
+});
+
+test('fermé (I18N_LIVE faux) : un appareil anglais reste en français', () => {
+  const ctx = closedContext({ navigator: { onLine: true, languages: ['en-US'] } });
   assert.strictEqual(ctx.getLang(), 'fr');
   assert.strictEqual(ctx.tmdbLang(), 'fr-FR');
   assert.strictEqual(ctx.kinetLocale(), 'fr-FR');
@@ -101,9 +124,9 @@ test('dates et nombres : en-US pour un appareil américain, en-GB pour les autre
   assert.strictEqual(englishContext().tmdbLang(), 'en-US');
 });
 
-test('réglage Langue : avant l’ouverture, il ne touche que cet appareil (aperçu)', () => {
+test('réglage Langue : fermé, il ne touche que cet appareil (aperçu)', () => {
   const store = fakeLocalStorage();
-  const ctx = createContext({ localStorage: store });
+  const ctx = closedContext({ localStorage: store });
   assert.strictEqual(ctx.isLangSettingVisible(), false, 'caché pour tout le monde');
   assert.strictEqual(ctx.setLangChoice('en'), true, 'la langue affichée change');
   assert.strictEqual(store.getItem('kinetLangPreview'), 'en');
@@ -119,6 +142,7 @@ test('réglage Langue : après l’ouverture, le choix est partagé et l’aper�
   store.setItem('kinetLangPreview', 'en');
   const ctx = createContext({ localStorage: store, navigator: { onLine: true, languages: ['fr-FR'] } });
   setState(ctx, { I18N_LIVE: true });
+  assert.strictEqual(ctx.getLangChoice(), 'en', 'l’aperçu en cours est coché');
   ctx.setLangChoice('en');
   assert.strictEqual(store.getItem('kinetLang'), 'en');
   assert.strictEqual(store.getItem('kinetLangPreview'), null);
@@ -126,7 +150,8 @@ test('réglage Langue : après l’ouverture, le choix est partagé et l’aper�
   assert.strictEqual(store.getItem('kinetLang'), null, 'Auto : plus de choix enregistré');
 });
 
-test('Paramètres : la rangée Langue est cachée, puis montrée en aperçu, et un choix recharge la page', async () => {
+// Page Paramètres simulée : la rangée Langue et ses trois boutons.
+function settingsLangPage(makeContext){
   const store = fakeLocalStorage();
   const row = stubElement({ hidden: false });
   const buttons = ['auto', 'fr', 'en'].map(choice => {
@@ -134,29 +159,47 @@ test('Paramètres : la rangée Langue est cachée, puis montrée en aperçu, et 
     const listeners = {};
     return { dataset: { langChoice: choice }, setAttribute(k, v){ attrs[k] = v; }, attrs, addEventListener(type, h){ listeners[type] = h; }, click(){ listeners.click(); } };
   });
-  let reloads = 0;
+  const page = { store, row, buttons, reloads: 0 };
   const doc = {
     getElementById: (id) => id === 'settingsLangRow' ? row : stubElement(),
     querySelectorAll: (sel) => sel.includes('data-lang-choice') ? buttons : [],
     querySelector: () => null, addEventListener(){}, body: stubElement(), documentElement: stubElement(),
     createElement: () => stubElement(),
   };
-  const ctx = createContext({ document: doc, localStorage: store, location: { hash: '', reload(){ reloads++; } } });
-  loadFiles(ctx, ['js/settings.js']);
-  ctx.renderSettingsLang();
-  assert.strictEqual(row.hidden, true);
-  buttons[2].click(); // English
+  page.ctx = makeContext({ document: doc, localStorage: store, location: { hash: '', reload(){ page.reloads++; } } });
+  loadFiles(page.ctx, ['js/settings.js']);
+  return page;
+}
+
+test('Paramètres : la rangée Langue est montrée, et choisir l’anglais le partage et recharge la page', async () => {
+  const p = settingsLangPage(createContext);
+  p.ctx.renderSettingsLang();
+  assert.strictEqual(p.row.hidden, false, 'visible pour tout le monde');
+  assert.strictEqual(p.buttons[0].attrs['aria-checked'], 'true', 'Auto par défaut');
+  p.buttons[2].click(); // English
   await new Promise(r => setTimeout(r, 10));
-  assert.strictEqual(store.getItem('kinetLangPreview'), 'en');
-  assert.strictEqual(reloads, 1, 'la page se recharge dans la nouvelle langue');
-  assert.strictEqual(row.hidden, false);
-  assert.strictEqual(buttons[2].attrs['aria-checked'], 'true');
+  assert.strictEqual(p.store.getItem('kinetLang'), 'en', 'choix partagé entre appareils');
+  assert.strictEqual(p.store.getItem('kinetLangPreview'), null);
+  assert.strictEqual(p.reloads, 1, 'la page se recharge dans la nouvelle langue');
+  assert.strictEqual(p.buttons[2].attrs['aria-checked'], 'true');
+});
+
+test('Paramètres, fermé : la rangée Langue est cachée, puis montrée en aperçu, et un choix recharge la page', async () => {
+  const p = settingsLangPage(closedContext);
+  p.ctx.renderSettingsLang();
+  assert.strictEqual(p.row.hidden, true);
+  p.buttons[2].click(); // English
+  await new Promise(r => setTimeout(r, 10));
+  assert.strictEqual(p.store.getItem('kinetLangPreview'), 'en');
+  assert.strictEqual(p.reloads, 1, 'la page se recharge dans la nouvelle langue');
+  assert.strictEqual(p.row.hidden, false);
+  assert.strictEqual(p.buttons[2].attrs['aria-checked'], 'true');
 });
 
 test('partage entre appareils : kinetLang est partagé ; un choix reçu d’un autre appareil recharge la page', () => {
   const store = fakeLocalStorage();
   let reloads = 0;
-  const ctx = createContext({ localStorage: store, navigator: { onLine: true, languages: ['fr-FR'] }, location: { hash: '', reload(){ reloads++; } } });
+  const ctx = closedContext({ localStorage: store, navigator: { onLine: true, languages: ['fr-FR'] }, location: { hash: '', reload(){ reloads++; } } });
   loadFiles(ctx, ['js/prefsSync.js']);
   assert.ok(getState(ctx, 'SYNCED_PREF_KEYS').includes('kinetLang'));
   assert.ok(!getState(ctx, 'SYNCED_PREF_KEYS').includes('kinetLangPreview'), 'l’aperçu reste sur l’appareil');

@@ -52,9 +52,13 @@ node scripts/i18n-scan.js manquants
 node scripts/i18n-scan.js francais js/fichier.js
 ```
 
-`npx playwright test tests/e2e/anglais.spec.js` ouvre le site avec
-`?lang=en` (l'anglais reste caché à tous sans ce paramètre tant que
-`I18N_LIVE` est faux) et vérifie la page de connexion et le réglage Langue.
+`npx playwright test tests/e2e/anglais.spec.js` vérifie que la langue suit
+l'appareil (navigateur anglais : anglais, français : français), la page de
+connexion et le réglage Langue. `tests/e2e/anglais-fenetres.spec.js` ouvre en
+anglais les fenêtres que `ecrans.spec.js` ne visite pas (visite guidée,
+assistant, Ton année et ADN en image, Note rapide, moments cachés).
+Les tests Playwright tournent dans un navigateur `fr-FR` par défaut
+(`playwright.config.js`).
 `KINET_LANG=en npm run test:ecrans` parcourt tous les écrans en anglais
 (PC sombre, téléphone clair) avec les mêmes vérifications, et liste les
 lignes visibles qui ressemblent encore à du français dans

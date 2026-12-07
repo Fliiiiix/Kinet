@@ -6,7 +6,9 @@ const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: 'tests/e2e',
   testMatch: /.*\.spec\.js/,
-  use: { baseURL: 'http://localhost:8765', headless: true },
+  // Navigateur français par défaut : Kinet suit la langue de l'appareil, et
+  // les tests en anglais le demandent eux-mêmes (locale 'en-US' ou ?lang=en).
+  use: { baseURL: 'http://localhost:8765', headless: true, locale: 'fr-FR' },
   webServer: {
     command: 'node tests/e2e/static-server.js',
     url: 'http://localhost:8765',

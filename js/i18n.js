@@ -16,9 +16,10 @@
 //
 // Choix de la langue, dans l'ordre (resolveLang) :
 //  1. ?lang=en ou ?lang=fr dans l'adresse : gardé sur cet appareil seulement
-//     (kinetLangPreview, jamais partagé), ?lang=auto l'efface. Sert à voir
-//     l'anglais avant son ouverture à tous.
-//  2. Tant que I18N_LIVE est faux : français pour tout le monde.
+//     (kinetLangPreview, jamais partagé), ?lang=auto l'efface. A servi à voir
+//     l'anglais avant son ouverture ; reste utile pour les tests.
+//  2. Si I18N_LIVE est faux : français pour tout le monde. Vrai depuis le
+//     07/12/2026 : l'anglais est ouvert à tous.
 //  3. Le choix fait dans Paramètres (kinetLang, partagé entre appareils par
 //     js/prefsSync.js). Seul un choix fait à la main est gardé : la langue
 //     devinée n'est jamais enregistrée, sinon Kinet ouvert une fois sur le
@@ -32,7 +33,7 @@
 // Les variables sont en `var` : le harnais de test charge ce fichier dans
 // chaque contexte, et un test peut le recharger sans erreur de redéclaration.
 
-var I18N_LIVE = false;
+var I18N_LIVE = true;
 var LANG_KEY = 'kinetLang';
 var LANG_PREVIEW_KEY = 'kinetLangPreview';
 var KINET_EN = {};
@@ -112,9 +113,12 @@ var kinetLangCurrent = resolveLang({
 function getLang(){ return kinetLangCurrent; }
 
 // Réglage de Paramètres : 'auto', 'fr' ou 'en'.
+// Un aperçu ?lang= passe avant tout sur cet appareil (resolveLang) : c'est
+// donc lui qui est coché, même une fois l'anglais ouvert.
 function getLangChoice(){
-  const key = I18N_LIVE ? LANG_KEY : LANG_PREVIEW_KEY;
-  const v = i18nStore(key);
+  const preview = i18nStore(LANG_PREVIEW_KEY);
+  if(isLangCode(preview)) return preview;
+  const v = I18N_LIVE ? i18nStore(LANG_KEY) : null;
   return isLangCode(v) ? v : 'auto';
 }
 

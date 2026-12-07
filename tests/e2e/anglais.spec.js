@@ -1,7 +1,8 @@
 // --- Kinet en anglais, vu dans un vrai navigateur (06/12) ---
-// Tant que l'anglais n'est pas ouvert à tous (I18N_LIVE, js/i18n.js), seul
-// ?lang=en l'affiche. Ces tests vérifient la page de connexion et la rangée
-// Langue des Paramètres, avec les données de démonstration.
+// L'anglais est ouvert à tous depuis le 07/12 (I18N_LIVE, js/i18n.js) : la
+// langue suit l'appareil, ?lang=en la force sur cet appareil. Ces tests
+// vérifient la page de connexion et la rangée Langue des Paramètres, avec
+// les données de démonstration.
 // Lancer : npx playwright test tests/e2e/anglais.spec.js
 const path = require('path');
 const { test, expect } = require('@playwright/test');
@@ -27,12 +28,17 @@ async function ouvrir(browser, url, opts = {}){
   return { context, page, erreurs };
 }
 
-test('fermé à tous : un navigateur anglais garde Kinet en français', async ({ browser }) => {
-  const { context, page, erreurs } = await ouvrir(browser, '/index.html');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.locator('.auth-headline')).toHaveText('Ta grille, tes films, tes séries.');
-  expect(erreurs).toEqual([]);
-  await context.close();
+test('ouvert à tous : la langue suit l’appareil, sans ?lang', async ({ browser }) => {
+  const anglais = await ouvrir(browser, '/index.html');
+  await expect(anglais.page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(anglais.page.locator('.auth-headline')).toHaveText('Your scorecard, your films, your shows.');
+  expect(anglais.erreurs).toEqual([]);
+  await anglais.context.close();
+  const francais = await ouvrir(browser, '/index.html', { locale: 'fr-FR' });
+  await expect(francais.page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(francais.page.locator('.auth-headline')).toHaveText('Ta grille, tes films, tes séries.');
+  expect(francais.erreurs).toEqual([]);
+  await francais.context.close();
 });
 
 test('?lang=en : la page de connexion est en anglais, l’adresse est nettoyée', async ({ browser }) => {
@@ -71,9 +77,11 @@ test('?lang=en : la rangée Langue apparaît dans Paramètres et ramène au fran
   await expect(row.locator('[data-lang-choice="en"]')).toHaveAttribute('aria-checked', 'true');
   await expect(row.locator('[data-lang-choice="fr"]')).toHaveText('Français');
   await page.screenshot({ path: path.join(__dirname, '..', '..', 'test-results', 'anglais', 'parametres-langue.png') });
-  await Promise.all([page.waitForEvent('load'), row.locator('[data-lang-choice="auto"]').click()]);
+  // ?lang=en est un aperçu : un vrai choix l'efface et passe en français.
+  await Promise.all([page.waitForEvent('load'), row.locator('[data-lang-choice="fr"]').click()]);
   await page.waitForTimeout(1000);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  expect(await page.evaluate(() => localStorage.getItem('kinetLangPreview'))).toBeNull();
   expect(erreurs).toEqual([]);
   await context.close();
 });

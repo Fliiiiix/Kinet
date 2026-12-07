@@ -1,0 +1,26 @@
+<!--
+  Kinet : modèle « Confirm signup » de Supabase, en français ou en anglais (07/12/2026).
+  À coller dans Supabase > Authentication > Emails > Confirm signup (le corps du mail).
+  Objet conseillé, le même pour tous : Bienvenue sur Kinet · Welcome to Kinet
+
+  Une première connexion par lien (nouveau compte) peut passer par ce modèle
+  plutôt que par « Magic Link » : les deux sont donc bilingues.
+  La langue vient de .Data.lang, posée par js/auth.js à la création du compte
+  (la langue de la page de connexion). Sans elle : le français, comme avant.
+  printf "%v" : compare toujours deux textes, même quand lang manque.
+-->
+{{ if eq (printf "%v" .Data.lang) "en" }}
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1d21">
+  <h2 style="margin:0 0 12px;font-size:22px">Welcome to Kinet</h2>
+  <p style="margin:0 0 20px;font-size:16px;line-height:1.5">Tap the button to create your account and open Kinet. The link only works once.</p>
+  <p style="margin:0 0 24px"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#0e6f8f;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">Open Kinet</a></p>
+  <p style="margin:0;font-size:13px;line-height:1.5;color:#5b6470">Didn't sign up? You can ignore this email.</p>
+</div>
+{{ else }}
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1d21">
+  <h2 style="margin:0 0 12px;font-size:22px">Bienvenue sur Kinet</h2>
+  <p style="margin:0 0 20px;font-size:16px;line-height:1.5">Appuie sur le bouton pour créer ton compte et ouvrir Kinet. Le lien ne marche qu'une fois.</p>
+  <p style="margin:0 0 24px"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#0e6f8f;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">Ouvrir Kinet</a></p>
+  <p style="margin:0;font-size:13px;line-height:1.5;color:#5b6470">Tu n'as rien demandé ? Ignore ce mail.</p>
+</div>
+{{ end }}
