@@ -16,7 +16,7 @@
 // siens, comme avant.
 
 const SYNCED_PREF_KEYS = [
-  'kinetTheme', 'kinetReduceMotion', 'kinetSoundEnabled', 'kinetSoundVolume',
+  'kinetTheme', 'kinetMood', 'kinetReduceMotion', 'kinetSoundEnabled', 'kinetSoundVolume',
   'kinetViewMode', 'kinetUpcomingView', 'kinetFilmsJournal', 'kinetSeriesSeasonView',
   'kinetHeaderOrder', 'kinetWatchRegion', 'kinetSurpriseService',
   // Langue choisie à la main dans Paramètres (js/i18n.js). La langue devinée

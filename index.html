@@ -28,6 +28,15 @@
      indiquées par rapport à lui (vite.config.mjs le copie tel quel). -->
 <link rel="manifest" href="manifest.json?v=1" vite-ignore>
 <meta name="theme-color" content="#0a0a0a">
+<!-- Thème et couleurs posés avant le premier affichage, sinon la page
+     s'ouvre en noir puis change. js/ui.js (setTheme()) reprend la main. -->
+<script>
+try{
+  var kd = document.documentElement.dataset, kt = localStorage.getItem('kinetTheme'), km = localStorage.getItem('kinetMood');
+  if(kt === 'light' || (kt === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) kd.theme = 'light';
+  if(/^(velours|minuit|foret|sepia)$/.test(km)) kd.mood = km;
+}catch(e){}
+</script>
 <!-- ?v=1 (v2.1.x) : icônes régénérées pour matcher le mark "double
      exposition" (voir .brand-mark, css/style.css) — un simple bump de
      ?v=N sur index.html ne suffit pas à lui seul ici, les favicons sont
@@ -1444,6 +1453,16 @@
         <button type="button" role="radio" data-theme-choice="dark" aria-checked="true">Sombre</button>
         <button type="button" role="radio" data-theme-choice="light" aria-checked="false">Clair</button>
         <button type="button" role="radio" data-theme-choice="auto" aria-checked="false">Auto</button>
+      </div>
+    </div>
+    <div class="pp-row st-row-static">
+      <span class="pp-row-main"><span class="pp-row-title">Couleurs</span><span class="pp-row-sub" id="settingsMoodSub">Kinet</span></span>
+      <div class="st-moods" role="radiogroup" aria-label="Couleurs">
+        <button type="button" role="radio" class="st-mood" data-mood-choice="kinet" aria-checked="true" aria-label="Kinet" title="Kinet"><span data-mood="kinet"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="velours" aria-checked="false" aria-label="Velours" title="Velours"><span data-mood="velours"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="minuit" aria-checked="false" aria-label="Minuit" title="Minuit"><span data-mood="minuit"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="foret" aria-checked="false" aria-label="Forêt" title="Forêt"><span data-mood="foret"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="sepia" aria-checked="false" aria-label="Sépia" title="Sépia"><span data-mood="sepia"></span></button>
       </div>
     </div>
     <label class="pp-row" for="reduceMotionToggle">

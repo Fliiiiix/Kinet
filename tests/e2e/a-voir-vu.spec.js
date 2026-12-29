@@ -31,8 +31,12 @@ async function ouvrirAVoir(page){
 }
 async function menuAVoir(page, titre, choix){
   await ouvrirAVoir(page);
-  await ligne(page, titre).locator('.row-more-btn').click();
-  await page.getByText(choix, { exact: true }).last().click();
+  // Sur grand écran, le menu se ferme dès que la page défile (js/ui.js) : juste
+  // après l'arrivée sur À voir, la page peut encore se placer. On le rouvre.
+  await expect(async () => {
+    if(await page.locator('.row-menu').count() === 0) await ligne(page, titre).locator('.row-more-btn').click({ timeout: 2000 });
+    await page.locator('.row-menu-item', { hasText: choix }).click({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
 }
 async function noteDirecte(page){
   await page.locator('#ntBody [data-nt-direct]').click();

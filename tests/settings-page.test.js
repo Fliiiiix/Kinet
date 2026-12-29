@@ -13,6 +13,7 @@ function buildContext(opts = {}){
     soundToggle: Object.assign(stubEventTarget(), { checked: false }),
     settingsVolumeRow: stubElement({ hidden: false }),
     settingsSubsSub: stubElement(),
+    settingsMoodSub: stubElement(),
     settingsPublicToggle: Object.assign(stubEventTarget(), { checked: false }),
     settingsPublicSub: stubElement(),
     openSettingsBtn: stubEventTarget(),
@@ -31,8 +32,13 @@ function buildContext(opts = {}){
     });
   });
   const doc = stubDocument(els);
-  doc.querySelectorAll = (sel) => sel.includes('data-theme-choice') ? themeButtons : [];
-  const calls = { install: 0, closeProfile: 0, toProfile: 0, theme: [] };
+  const moodButtons = [['kinet', 'Kinet'], ['foret', 'Forêt']].map(([mood, name]) => {
+    const attrs = { 'aria-label': name };
+    const target = stubEventTarget();
+    return Object.assign(target, { dataset: { moodChoice: mood }, setAttribute(k, v){ attrs[k] = v; }, getAttribute(k){ return attrs[k]; } });
+  });
+  doc.querySelectorAll = (sel) => sel.includes('data-theme-choice') ? themeButtons : sel.includes('data-mood-choice') ? moodButtons : [];
+  const calls = { install: 0, closeProfile: 0, toProfile: 0, theme: [], mood: [] };
   const ctx = createContext({
     document: doc,
     location: { hash: '' },
@@ -40,6 +46,8 @@ function buildContext(opts = {}){
     returnToProfile(){ calls.toProfile++; },
     getThemeChoice(){ return opts.theme || 'dark'; },
     setTheme(choice){ calls.theme.push(choice); },
+    getMood(){ return opts.mood || 'kinet'; },
+    setMood(mood){ calls.mood.push(mood); opts.mood = mood; },
     getReduceMotion(){ return true; },
     getSoundEnabled(){ return opts.sound !== false; },
     getMyStreamingServices(){ return new Set(opts.subs || []); },
@@ -52,7 +60,7 @@ function buildContext(opts = {}){
   // js/tmdb.js pour le pays des plateformes (getWatchRegion(), WATCH_REGIONS).
   loadFiles(ctx, ['js/tmdb.js', 'js/settings.js']);
   setState(ctx, { currentProfile: opts.profile || { public_profile: false } });
-  return { ctx, els, themeButtons, calls };
+  return { ctx, els, themeButtons, moodButtons, calls };
 }
 
 test('openSettingsPage() : recale les interrupteurs, le thème choisi et reconstruit l\'installation', () => {
@@ -93,6 +101,14 @@ test('un choix de thème l\'applique tout de suite', () => {
   const { themeButtons, calls } = buildContext();
   themeButtons[1].dispatch('click', {});
   assert.deepStrictEqual(calls.theme, ['light']);
+});
+
+test('Couleurs : choisir une pastille l\'applique, la coche et écrit son nom', () => {
+  const { els, moodButtons, calls } = buildContext();
+  moodButtons[1].dispatch('click', {});
+  assert.deepStrictEqual(calls.mood, ['foret']);
+  assert.strictEqual(els.settingsMoodSub.textContent, 'Forêt');
+  assert.deepStrictEqual(moodButtons.map(b => b.getAttribute('aria-checked')), ['false', 'true']);
 });
 
 test('« Paramètres » depuis le Profil mène à #/parametres, « ← Profil » y ramène', () => {

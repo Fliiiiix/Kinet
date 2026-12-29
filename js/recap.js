@@ -222,7 +222,7 @@ async function renderRecapCanvas(recap){
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
 
-  const ink = cssVar('--ink') || '#0f0e16';
+  const ink = cssVar('--ink-surface') || '#0a0a0a';
   const surface = cssVar('--surface') || '#1b1826';
   const text = cssVar('--text') || '#f2eee6';
   const textMuted = cssVar('--text-muted') || '#9a93a8';
@@ -463,7 +463,7 @@ async function openRecap(){
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', t("Rien à résumer pour l'instant."));
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = cssVar('--ink') || '#0f0e16';
+    ctx.fillStyle = cssVar('--ink-surface') || '#0a0a0a';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = cssVar('--text-muted') || '#9a93a8';
     ctx.font = "400 32px 'Instrument Sans', sans-serif";

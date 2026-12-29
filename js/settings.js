@@ -21,6 +21,16 @@ function renderSettingsThemeChoice(){
   });
 }
 
+// Couleurs : chaque pastille porte son nom, celui du choix s'écrit sous le titre.
+function renderSettingsMoodChoice(){
+  const mood = getMood();
+  document.querySelectorAll('#settingsPage [data-mood-choice]').forEach(btn => {
+    const on = btn.dataset.moodChoice === mood;
+    btn.setAttribute('aria-checked', String(on));
+    if(on) document.getElementById('settingsMoodSub').textContent = btn.getAttribute('aria-label');
+  });
+}
+
 function renderSettingsVolumeRow(){
   document.getElementById('settingsVolumeRow').hidden = !getSoundEnabled();
 }
@@ -130,6 +140,7 @@ function renderSettingsPublic(){
 // Appelée par renderRoute() (js/router.js).
 function openSettingsPage(){
   renderSettingsThemeChoice();
+  renderSettingsMoodChoice();
   renderSettingsLang();
   document.getElementById('reduceMotionToggle').checked = getReduceMotion();
   document.getElementById('soundToggle').checked = getSoundEnabled();
@@ -160,6 +171,12 @@ document.querySelectorAll('#settingsPage [data-theme-choice]').forEach(btn => {
   btn.addEventListener('click', () => {
     setTheme(btn.dataset.themeChoice);
     renderSettingsThemeChoice();
+  });
+});
+document.querySelectorAll('#settingsPage [data-mood-choice]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setMood(btn.dataset.moodChoice);
+    renderSettingsMoodChoice();
   });
 });
 document.querySelectorAll('#settingsPage [data-lang-choice]').forEach(btn => {

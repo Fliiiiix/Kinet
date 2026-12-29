@@ -32,7 +32,7 @@
   --dur-press:100ms; --dur-fast:150ms; --dur-base:220ms; --dur-slow:320ms;
   --ease-out:cubic-bezier(.2,.8,.2,1); --ease-in-out:cubic-bezier(.65,0,.35,1);
   --text-1:#f4f3ee; --text-2:#9a9993; --text-3:#6b6a66;
-  --line-strong:rgba(244,243,238,0.18);
+  --line-strong:rgba(var(--text-rgb),0.18);
   --accent:#4fcfff; --accent-rgb:79,207,255; --accent-hover:#7ad9ff; --accent-ink:#06151c; --accent-wash:rgba(var(--accent-rgb),0.12);
   /* Note : couleur de DONNÉE, uniquement sur une note. */
   --note-low:#ff6b57; --note-mid:#e8a33d; --note-mid-dim:#a66f1f; --note-mid-wash:rgba(232,163,61,0.1); --note-high:#6ad18b;
@@ -149,7 +149,7 @@
   --text-1:#1c1c1a;
   --text-2:#5e5d58;
   --text-3:#8a8983;
-  --line-strong:rgba(28,28,26,0.22);
+  --line-strong:rgba(var(--text-rgb),0.22);
   --accent:#0e6f8f;
   --accent-rgb:14,111,143;
   --accent-hover:#0b5b76;
@@ -172,6 +172,68 @@
   --glass-rgb:250,249,245;
   --text-rgb:28,28,26;
 }
+/* Ambiances de couleur (demande de Flix, 30/12 : « de nouvelles interfaces,
+   autre que blanc et noir »). Elles s'ajoutent au thème : chacune a sa version
+   sombre et sa version claire. Seuls les neutres et l'accent changent ; les
+   couleurs de note gardent leur sens. Posées par setMood() (js/ui.js) sur
+   <html>, et sur les pastilles de Paramètres, qui montrent ainsi leurs vraies
+   couleurs. Contrastes vérifiés par tests/theme.test.js : 4,5:1 pour --text-1,
+   --text-2 et l'accent, 3:1 pour --text-3, 4:1 pour les notes. */
+[data-mood="velours"]{
+  --ink:#22080f; --ink-surface:#22080f; --surface:#2f1018; --surface-2:#3b1720; --surface-3:#472f35;
+  --line:#432b30; --line-soft:#331a21;
+  --text-1:#fbeeee; --text-2:#c39fa5; --text-3:#92686f; --text-rgb:251,238,238; --glass-rgb:34,8,15;
+  --accent:#ffb1c2; --accent-rgb:255,177,194; --accent-hover:#ffc8d4; --accent-ink:#33060f; --violet-dim:#915d69;
+}
+[data-mood="minuit"]{
+  --ink:#0a1330; --ink-surface:#0a1330; --surface:#121d40; --surface-2:#1a274f; --surface-3:#313953;
+  --line:#2c344f; --line-soft:#1c2541;
+  --text-1:#eef2ff; --text-2:#9dabd0; --text-3:#69789f; --text-rgb:238,242,255; --glass-rgb:10,19,48;
+  --accent:#9dbdff; --accent-rgb:157,189,255; --accent-hover:#bad1ff; --accent-ink:#081233; --violet-dim:#546898;
+}
+[data-mood="foret"]{
+  --ink:#0a1f17; --ink-surface:#0a1f17; --surface:#122a20; --surface-2:#1a362a; --surface-3:#31443c;
+  --line:#2c3f37; --line-soft:#1c3028;
+  --text-1:#eef6ee; --text-2:#9bb8a8; --text-3:#688575; --text-rgb:238,246,238; --glass-rgb:10,31,23;
+  --accent:#d9e88a; --accent-rgb:217,232,138; --accent-hover:#e4efad; --accent-ink:#16240a; --violet-dim:#728451;
+}
+[data-mood="sepia"]{
+  --ink:#231710; --ink-surface:#231710; --surface:#2f2118; --surface-2:#3b2b20; --surface-3:#483c34;
+  --line:#433830; --line-soft:#342821;
+  --text-1:#fbf1e2; --text-2:#c2aa92; --text-3:#8f7862; --text-rgb:251,241,226; --glass-rgb:35,23,16;
+  --accent:#f3d3a4; --accent-rgb:243,211,164; --accent-hover:#f7e0bf; --accent-ink:#2b1a0a; --violet-dim:#8b755a;
+}
+[data-theme="light"][data-mood="velours"], [data-theme="light"] [data-mood="velours"]{
+  --ink-surface:#f7e4e4; --surface:#fdf1f0; --surface-2:#f1d8d8; --surface-3:#d4c0c1;
+  --line:#d9c4c5; --line-soft:#e7d3d3;
+  --text-1:#2c1014; --text-2:#73494f; --text-3:#977077; --text-rgb:44,16,20; --glass-rgb:253,241,240;
+  --accent:#96213f; --accent-rgb:150,33,63; --accent-hover:#7b1b34; --accent-ink:#ffffff; --violet-dim:#71192f;
+  --note-low:#b83622; --note-mid:#8a5a14; --note-high:#24774a;
+}
+[data-theme="light"][data-mood="minuit"], [data-theme="light"] [data-mood="minuit"]{
+  --ink-surface:#e1e9f8; --surface:#f1f5fd; --surface-2:#d5dff3; --surface-3:#bdc6d7;
+  --line:#c2cadb; --line-soft:#d0d8e8;
+  --text-1:#101a34; --text-2:#48577a; --text-3:#6f7d9f; --text-rgb:16,26,52; --glass-rgb:241,245,253;
+  --accent:#2450ab; --accent-rgb:36,80,171; --accent-hover:#1e428c; --accent-ink:#ffffff; --violet-dim:#1b3c80;
+  --note-low:#b83622; --note-mid:#8a5a14; --note-high:#24774a;
+}
+[data-theme="light"][data-mood="foret"], [data-theme="light"] [data-mood="foret"]{
+  --ink-surface:#e2ecdb; --surface:#f1f6ec; --surface-2:#d6e3cd; --surface-3:#bfcaba;
+  --line:#c3cebe; --line-soft:#d1dccc;
+  --text-1:#13231a; --text-2:#47604f; --text-3:#667e6d; --text-rgb:19,35,26; --glass-rgb:241,246,236;
+  --accent:#4a5f0c; --accent-rgb:74,95,12; --accent-hover:#3d4e0a; --accent-ink:#ffffff; --violet-dim:#384709;
+  --note-low:#b83622; --note-mid:#8a5a14; --note-high:#1f7044;
+}
+[data-theme="light"][data-mood="sepia"], [data-theme="light"] [data-mood="sepia"]{
+  --ink-surface:#f2e4ca; --surface:#faf1df; --surface-2:#e9d8b9; --surface-3:#d0c2aa;
+  --line:#d4c6ae; --line-soft:#e2d4bb;
+  --text-1:#2b1c0e; --text-2:#6a5238; --text-3:#8e755a; --text-rgb:43,28,14; --glass-rgb:250,241,223;
+  --accent:#7a3a14; --accent-rgb:122,58,20; --accent-hover:#643010; --accent-ink:#ffffff; --violet-dim:#5c2c0f;
+  --note-low:#b83622; --note-mid:#85560f; --note-high:#246f45;
+}
+/* Pastille de l'ambiance de départ : ses couleurs, même sous une autre. */
+[data-mood="kinet"]{--ink-surface:#0a0a0a; --accent:#4fcfff;}
+[data-theme="light"] [data-mood="kinet"]{--ink-surface:#f4f2ec; --accent:#0e6f8f;}
 /* Fond de page en thème clair : même recette que le fond sombre plus bas
    (mêmes taches de couleur, même grille de points) — pas une composition
    différente, juste ses deux valeurs littérales (non tokenisées, seule
@@ -445,7 +507,7 @@ header{
   width:7px; height:7px;
   border-radius:50%;
   background:var(--coral);
-  border:1.5px solid var(--ink);
+  border:1.5px solid var(--ink-surface);
 }
 /* Avatar + pseudo comme UN item flex (v2.1, retour utilisateur) — voir le
    commentaire sur .user-identity dans index.html pour le pourquoi
@@ -535,7 +597,7 @@ header{
   width:8px; height:8px;
   border-radius:50%;
   background:var(--coral);
-  border:1.5px solid var(--ink);
+  border:1.5px solid var(--ink-surface);
 }
 /* Discret volontairement (v2.0) : le numéro de version reste affiché
    (l'utilisateur y tient) mais tassé contre le titre plutôt que mis en
@@ -1057,7 +1119,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 *{scrollbar-width:thin; scrollbar-color:var(--line) transparent;}
 ::-webkit-scrollbar{width:10px; height:10px;}
 ::-webkit-scrollbar-track{background:transparent;}
-::-webkit-scrollbar-thumb{background:var(--line); border-radius:var(--r-sm); border:2px solid var(--ink);}
+::-webkit-scrollbar-thumb{background:var(--line); border-radius:var(--r-sm); border:2px solid var(--ink-surface);}
 ::-webkit-scrollbar-thumb:hover{background:var(--violet-dim);}
 
 .count-line{
@@ -2387,14 +2449,14 @@ input[type="range"]::-webkit-slider-thumb{
   border-radius:50%;
   background:var(--gold);
   cursor:pointer;
-  border:2px solid var(--ink);
+  border:2px solid var(--ink-surface);
 }
 input[type="range"]::-moz-range-thumb{
   width:20px;height:20px;
   border-radius:50%;
   background:var(--gold);
   cursor:pointer;
-  border:2px solid var(--ink);
+  border:2px solid var(--ink-surface);
 }
 /* Curseur jamais réglé (série sans note, audit C4) : pouce neutre, pour ne
    pas faire croire à une note déjà posée. */
@@ -2582,7 +2644,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
   background:var(--text-muted); transition:transform .15s, background .15s;
 }
 .mm-switch-input:checked + .mm-switch{background:var(--violet); border-color:var(--violet);}
-.mm-switch-input:checked + .mm-switch::after{transform:translateX(16px); background:var(--ink);}
+.mm-switch-input:checked + .mm-switch::after{transform:translateX(16px); background:var(--accent-ink);}
 .mm-switch-input:focus-visible + .mm-switch{outline:2px solid var(--violet); outline-offset:2px;}
 
 /* --- Profil public : panneau qui se déplie sous sa rangée --- */
@@ -3051,7 +3113,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
 }
 .line-chart-halo{fill:var(--gold); opacity:0.18;}
 .line-chart-dot{fill:var(--gold);}
-.line-chart-dot-last{fill:var(--gold); stroke:var(--ink); stroke-width:1.5;}
+.line-chart-dot-last{fill:var(--gold); stroke:var(--ink-surface); stroke-width:1.5;}
 .line-chart-crosshair{stroke:var(--gold-dim); stroke-width:1; stroke-dasharray:2 2; vector-effect:non-scaling-stroke;}
 .line-chart-capture{cursor:crosshair;}
 /* Infobulle HTML (retour utilisateur : "pas assez clair" — le <title>
@@ -6517,6 +6579,14 @@ html:has(#authContainer:not([style*="none"])) #versionTag{display:none !importan
 .st-seg button:hover{color:var(--text-1);}
 .st-seg button[aria-checked="true"]{background:var(--accent); color:var(--accent-ink);}
 .st-range{flex:none; width:180px; accent-color:var(--accent);}
+/* Couleurs : une pastille par ambiance, moitié fond, moitié accent. Le fond et
+   l'accent viennent de l'ambiance elle-même ([data-mood], en haut du fichier). */
+.st-moods{--mood-ring:var(--line-strong); --mood-gap:var(--ink-surface); --mood-on:var(--text-1); display:flex; flex:none; margin-right:-3px;}
+.st-mood{display:grid; place-items:center; width:40px; height:40px; padding:0; border:0; background:none; cursor:pointer;}
+.st-mood span{width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg, var(--ink-surface) 50%, var(--accent) 50%); box-shadow:0 0 0 1px var(--mood-ring); transition:box-shadow var(--dur-fast);}
+.st-mood:hover span{--mood-ring:var(--text-2);}
+.st-mood[aria-checked="true"] span{box-shadow:0 0 0 2px var(--mood-gap), 0 0 0 4px var(--mood-on);}
+.st-mood:focus-visible{outline:2px solid var(--accent); outline-offset:-1px; border-radius:var(--r-sm);}
 /* Pays des plateformes : recherche et quelques pays sous la ligne « Pays »
    (renderSettingsRegionList(), js/settings.js). Le champ garde le style des
    autres champs (16 px, sinon iPhone agrandit la page). */

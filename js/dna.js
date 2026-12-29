@@ -132,7 +132,7 @@ function dnaWrap(ctx, text, maxWidth){
 async function drawDnaCanvas(canvas, dna){
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
-  const ink = cssVar('--ink') || '#0f0e16';
+  const ink = cssVar('--ink-surface') || '#0a0a0a';
   const text = cssVar('--text-1') || cssVar('--text') || '#f2eee6';
   const muted = cssVar('--text-2') || '#9a93a8';
   const accent = cssVar('--accent') || '#4fcfff';

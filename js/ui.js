@@ -396,7 +396,26 @@ function getTheme(){
 // choix manuel en appareil (pas prefers-color-scheme), donc une seule
 // balise <meta> statique ne suivait jamais le bouton clair/sombre — figée
 // sur le sombre même une fois passé en thème clair.
-const THEME_COLOR = { dark: '#0f0e16', light: '#fbfaff' };
+// Par ambiance de couleur (Paramètres, « Couleurs ») : son --ink-surface, sombre
+// puis clair (css/style.css, [data-mood]). « kinet » est l'ambiance de départ.
+const MOODS = {
+  kinet: { dark: '#0a0a0a', light: '#f4f2ec' },
+  velours: { dark: '#22080f', light: '#f7e4e4' },
+  minuit: { dark: '#0a1330', light: '#e1e9f8' },
+  foret: { dark: '#0a1f17', light: '#e2ecdb' },
+  sepia: { dark: '#231710', light: '#f2e4ca' }
+};
+function getMood(){
+  try{
+    const v = localStorage.getItem('kinetMood');
+    return Object.prototype.hasOwnProperty.call(MOODS, v) ? v : 'kinet';
+  }catch(e){ return 'kinet'; }
+}
+// Même principe que setTheme(), qui pose les deux d'un coup.
+function setMood(mood){
+  try{ localStorage.setItem('kinetMood', Object.prototype.hasOwnProperty.call(MOODS, mood) ? mood : 'kinet'); }catch(e){}
+  setTheme(getThemeChoice());
+}
 
 // theme : 'dark', 'light' ou 'auto' (le choix est gardé tel quel, le thème
 // appliqué en découle).
@@ -404,11 +423,14 @@ function setTheme(theme){
   const choice = theme === 'light' || theme === 'auto' ? theme : 'dark';
   const applied = resolveTheme(choice);
   document.documentElement.dataset.theme = applied;
+  const mood = getMood();
+  if(mood === 'kinet') delete document.documentElement.dataset.mood;
+  else document.documentElement.dataset.mood = mood;
   try{ localStorage.setItem('kinetTheme', choice); }catch(e){}
   const toggle = document.getElementById('lightThemeToggle');
   if(toggle) toggle.checked = applied === 'light';
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-  if(themeColorMeta) themeColorMeta.setAttribute('content', THEME_COLOR[applied] || THEME_COLOR.dark);
+  if(themeColorMeta) themeColorMeta.setAttribute('content', MOODS[mood][applied]);
 }
 
 setTheme(getThemeChoice());

@@ -1605,6 +1605,7 @@ kinetAddEn({
   "Chercher « {raw} » pour l’ajouter en ami": "Search for “{raw}” to add as a friend",
   "Je l'ai vu": "I've seen it",
   "Plus de plateformes": "More services",
+  "Couleurs": "Colors", "Velours": "Velvet", "Minuit": "Midnight", "Forêt": "Forest", "Sépia": "Sepia",
   "Chargement des plateformes…": "Loading services…",
   "Les autres plateformes n’ont pas pu être chargées, réessaie.": "The other services couldn't be loaded, try again.",
   "« {title} » est dans tes films vus": "“{title}” is in your watched films",

@@ -20,8 +20,11 @@ const { test, expect } = require('@playwright/test');
 const { looksFrench } = require('../../scripts/i18n-scan');
 
 const ANGLAIS = process.env.KINET_LANG === 'en';
+// KINET_MOOD=velours (minuit, foret, sepia) : les mêmes écrans dans une ambiance
+// de couleur, sur PC sombre et téléphone clair.
+const AMBIANCE = process.env.KINET_MOOD || '';
 const DONNEES = path.join(__dirname, 'donnees-demo.js');
-const CAPTURES = path.join(__dirname, '..', '..', 'test-results', (process.env.KINET_DIST ? 'ecrans-dist' : 'ecrans') + (ANGLAIS ? '-en' : ''));
+const CAPTURES = path.join(__dirname, '..', '..', 'test-results', (process.env.KINET_DIST ? 'ecrans-dist' : 'ecrans') + (ANGLAIS ? '-en' : '') + (AMBIANCE ? `-${AMBIANCE}` : ''));
 
 const PAGES = [
   ['catalogue', '#/'], ['series', '#/series'], ['serie', '#/series/28'], ['film', 'FILM'], ['a-voir', '#/watchlist'],
@@ -59,7 +62,7 @@ const VARIANTES = [
   { nom: 'tel-sombre', viewport: { width: 375, height: 812 }, mobile: true, theme: 'dark' },
   { nom: 'pc-clair', viewport: { width: 1280, height: 860 }, theme: 'light' },
   { nom: 'tel-clair', viewport: { width: 375, height: 812 }, mobile: true, theme: 'light' },
-].filter(v => !ANGLAIS || v.nom === 'pc-sombre' || v.nom === 'tel-clair');
+].filter(v => !(ANGLAIS || AMBIANCE) || v.nom === 'pc-sombre' || v.nom === 'tel-clair');
 
 // Lignes de l'écran affiché, pour le relevé du français restant.
 function lignesVisibles(){
@@ -126,12 +129,14 @@ function verifierEcran(){
 
 test.describe.configure({ mode: 'parallel' });
 
-// Pages et fenêtres dans deux tests : lancés ensemble, le tout dure moitié moins.
-for(const v of VARIANTES) for(const partie of ['pages', 'fenêtres']){
-  test(`${v.nom} : les ${partie} s'affichent sans souci`, async ({ browser }) => {
+// Pages et fenêtres dans trois tests de même durée, lancés ensemble (une minute chacun).
+const MOITIE = Math.ceil(FENETRES.length / 2);
+const LOTS = [['pages', PAGES, []], ['fenetres-1', [], FENETRES.slice(0, MOITIE)], ['fenetres-2', [], FENETRES.slice(MOITIE)]];
+for(const v of VARIANTES) for(const [partie, pages, fenetres] of LOTS){
+  test(`${v.nom}, ${partie} : tout s'affiche sans souci`, async ({ browser }) => {
     test.setTimeout(10 * 60 * 1000);
     const context = await browser.newContext({ baseURL: 'http://localhost:8765', viewport: v.viewport, isMobile: !!v.mobile, hasTouch: !!v.mobile, serviceWorkers: 'block' });
-    await context.addInitScript((t) => { try{ localStorage.setItem('kinetTheme', t); }catch(e){} }, v.theme);
+    await context.addInitScript(([t, m]) => { try{ localStorage.setItem('kinetTheme', t); if(m) localStorage.setItem('kinetMood', m); }catch(e){} }, [v.theme, AMBIANCE]);
     const page = await context.newPage();
     let erreurs = [];
     page.on('pageerror', e => erreurs.push(String(e.message).slice(0, 200)));
@@ -164,7 +169,7 @@ for(const v of VARIANTES) for(const partie of ['pages', 'fenêtres']){
     };
     noter('démarrage', []);
 
-    for(const [nom, hash] of partie === 'pages' ? PAGES : []){
+    for(const [nom, hash] of pages){
       await page.evaluate(h => { location.hash = h; }, hash === 'FILM' ? `#/film/${filmId}` : hash);
       await page.waitForTimeout(2500);
       noter(nom, await page.evaluate(verifierEcran));
@@ -174,7 +179,7 @@ for(const v of VARIANTES) for(const partie of ['pages', 'fenêtres']){
 
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(1200);
-    for(const [nom, code] of partie === 'pages' ? [] : FENETRES){
+    for(const [nom, code] of fenetres){
       await page.evaluate(c => { const r = eval(c); return r && r.then ? r.then(() => true) : true; }, code);
       await page.waitForTimeout(2000);
       noter(nom, await page.evaluate(verifierEcran));
@@ -193,7 +198,7 @@ for(const v of VARIANTES) for(const partie of ['pages', 'fenêtres']){
     await context.close();
     if(ANGLAIS){
       fs.mkdirSync(CAPTURES, { recursive: true });
-      fs.writeFileSync(path.join(CAPTURES, `francais-${v.nom}-${partie === 'pages' ? 'pages' : 'fenetres'}.txt`), [...francais].map(([l, ou]) => `${ou}\t${l}`).join('\n') + '\n');
+      fs.writeFileSync(path.join(CAPTURES, `francais-${v.nom}-${partie}.txt`), [...francais].map(([l, ou]) => `${ou}\t${l}`).join('\n') + '\n');
     }
     expect(problemes, problemes.join('\n')).toEqual([]);
   });

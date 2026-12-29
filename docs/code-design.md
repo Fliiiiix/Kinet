@@ -148,6 +148,22 @@ Rien d'autre. Pour les très petits écrans, les grilles utilisent `repeat(auto-
 
 Trois rayons, pas un de plus.
 
+## 5 bis. Ambiances de couleur
+
+Paramètres → Apparence → Couleurs (30/12). S'ajoutent au thème sombre, clair ou auto : chaque ambiance a ses deux versions.
+
+| Ambiance | Fond sombre / clair | Accent sombre / clair |
+|---|---|---|
+| Kinet (départ) | `#0a0a0a` / `#f4f2ec` | `#4fcfff` / `#0e6f8f` |
+| Velours | `#22080f` / `#f7e4e4` | `#ffb1c2` / `#96213f` |
+| Minuit | `#0a1330` / `#e1e9f8` | `#9dbdff` / `#2450ab` |
+| Forêt | `#0a1f17` / `#e2ecdb` | `#d9e88a` / `#4a5f0c` |
+| Sépia | `#231710` / `#f2e4ca` | `#f3d3a4` / `#7a3a14` |
+
+Règles : seuls les neutres et l'accent changent, jamais la police, les tailles ni l'agencement. Les couleurs de note gardent leur sens (assombries en clair). Donc **aucune couleur écrite en dur** dans un composant : un `#0a0a0a` ou un `rgba(79,207,255,…)` oublié se voit tout de suite. Fond de page : `--ink-surface`. Texte sur l'accent : `--accent-ink`, jamais `--ink`. Lueur de l'accent : `rgba(var(--accent-rgb), …)`.
+
+Ajouter une ambiance : ses deux blocs `[data-mood]` dans `css/style.css`, une ligne dans `MOODS` (`js/ui.js`), le nom dans le petit script en tête d'`index.html`, une pastille dans `#settingsPage`, son nom en anglais. `tests/theme.test.js` vérifie les contrastes, `KINET_MOOD=velours npm run test:ecrans` tous les écrans.
+
 ## 6. Surfaces et profondeur
 
 | Niveau | Quoi | Recette |
