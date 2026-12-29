@@ -23,7 +23,7 @@ const AVIS_SEEN_KEY = 'kinetAvisRepliesSeenAt';
 // i18n-ignore-start
 const AVIS_PAGE_LABELS = {
   home: 'Catalogue', filmDetail: 'Fiche film', watchlist: 'À voir', seriesList: 'Séries', seriesDetail: 'Fiche série',
-  upcoming: 'Bientôt', amis: 'Amis', top: 'Top films', groupsList: 'Groupes', groupDetail: 'Groupe',
+  upcoming: 'Bientôt', cinema: 'Au cinéma', amis: 'Amis', top: 'Top films', groupsList: 'Groupes', groupDetail: 'Groupe',
   proposalDetail: 'Proposition', listsList: 'Listes', listDetail: 'Liste', profil: 'Profil'
 };
 // i18n-ignore-end

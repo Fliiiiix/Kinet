@@ -19,6 +19,10 @@ function buildContext(overrides = {}){
     showToast(){},
     escapeHtml(s){ return s; },
     fetchWatchProviders(){ throw new Error('non utilisé par ce test'); },
+    getWatchRegion(){ return 'FR'; },
+    tmdbLang(){ return 'fr-FR'; },
+    TMDB_API_KEY: 'x',
+    fetch(){ return Promise.resolve({ ok: true, json: () => Promise.resolve({ results: [] }) }); },
     supabaseClient: { rpc(){ throw new Error('non utilisé par ce test'); } },
   }, overrides));
   loadFiles(ctx, ['js/watchlist.js']);
@@ -145,12 +149,49 @@ test('loadWatchlistProviders() : une revérification ratée garde l\'ancienne r�
   assert.strictEqual(getState(ctx, 'watchlistProviders')[1][0].provider_name, 'Netflix');
 });
 
-test('buildWatchlistProviderFilterOptions() : masqué (display:none) si aucune plateforme connue', () => {
+test('buildWatchlistProviderFilterOptions() : aucune plateforme connue, le choix des abonnements reste seul', () => {
   const sel = stubElement();
   const ctx = buildContext({ elements: { wlProviderFilter: sel } });
   setState(ctx, { watchlistProviders: { 1: [] } });
   ctx.buildWatchlistProviderFilterOptions();
-  assert.strictEqual(sel.style.display, 'none');
+  assert.strictEqual(sel.style.display, '');
+  assert.strictEqual(sel.innerHTML, '<option value="">Toutes les plateformes</option><option value="__subs">Choisir mes abonnements…</option>');
+});
+
+// Retour d'une amie de Flix (iPad, 30/12) : À voir vide, rien à cocher.
+const REGION_FR = [
+  ['Apple TV Store', 1], ['Netflix', 2], ['Canal+', 3], ['Netflix Standard with Ads', 4], ['Tenk', 5], ['Amazon Prime Video', 6], ['HBO Max Amazon Channel', 7], ['Orange VOD', 8],
+].map(([provider_name, p]) => ({ provider_name, logo_path: '/' + p + '.jpg', display_priority: 99, display_priorities: { FR: p } }));
+
+test('Mes abonnements : À voir vide, les plateformes du pays sont proposées, jamais les boutiques', async () => {
+  const chips = stubElement();
+  const ctx = buildContext({ elements: { wlSubsChips: chips },
+    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({ results: REGION_FR }) }) });
+  await ctx.renderMyServicesChips();
+  const keys = () => Array.from(chips.innerHTML.matchAll(/data-service="([^"]+)"/g)).map(m => m[1]);
+  assert.deepStrictEqual(keys(), ['netflix', 'prime video', 'canal+', 'hbo max']);
+  assert.ok(chips.innerHTML.includes('Plus de plateformes'));
+  ctx.handleMyServiceChipClick({ target: { closest: (sel) => (sel === '[data-services-more]' ? {} : null) } });
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepStrictEqual(keys(), ['netflix', 'prime video', 'canal+', 'hbo max', 'tenk']);
+});
+
+test('Mes abonnements : celles d\'À voir d\'abord, puis celles déjà cochées', async () => {
+  const chips = stubElement();
+  const ctx = buildContext({ elements: { wlSubsChips: chips },
+    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({ results: REGION_FR }) }) });
+  ctx.localStorage.setItem('kinetMyStreamingServices', JSON.stringify(['tenk']));
+  setState(ctx, { watchlist: [{ id: 1, tmdbId: 1 }], watchlistProviders: { 1: [{ provider_name: 'Canal+' }] } });
+  await ctx.renderMyServicesChips();
+  const keys = Array.from(chips.innerHTML.matchAll(/data-service="([^"]+)"/g)).map(m => m[1]);
+  assert.deepStrictEqual(keys, ['canal+', 'tenk', 'netflix', 'prime video', 'hbo max']);
+});
+
+test('Mes abonnements : TMDB injoignable, on le dit au lieu de ne rien montrer', async () => {
+  const chips = stubElement();
+  const ctx = buildContext({ elements: { wlSubsChips: chips }, fetch: () => Promise.reject(new Error('réseau')) });
+  await ctx.renderMyServicesChips();
+  assert.ok(chips.innerHTML.includes('pas pu être chargées'));
 });
 
 test('buildWatchlistProviderFilterOptions() : une option par service présent, variantes regroupées, triée', () => {

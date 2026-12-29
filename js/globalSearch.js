@@ -11,6 +11,9 @@
 // (retour de Flix : « je veux chercher un film dans ma watchlist et rien ne
 // me le permet ») : tes films à voir d'abord, et le « + » d'un film TMDB
 // l'ajoute à À voir tout de suite, comme le « + » d'une série la suit.
+// Partout ailleurs (Bientôt, Au cinéma, Amis, Groupes, Listes, Top films), une seule
+// pilule #pageSearch cherche dans tout, depuis le 30/12 (demande de Flix : « une
+// barre de recherche en dehors de la page film/série ») : placePageSearch().
 //
 // Données déjà en mémoire (films chargé dès la connexion, voir js/auth.js) ;
 // trackedShows/friendships/groups/watchlist chargés à la première recherche
@@ -62,8 +65,41 @@ const SUGGEST_PAGES = {
     input: 'wlSearch', panel: 'wlSuggest', own: 'avoir',
     sections: [['avoir', t('À voir')], ['film', t('Tes films')]],
     tmdbLabel: t('À ajouter, depuis TMDB')
+  },
+  partout: {
+    input: 'pageSearchInput', panel: 'pageSuggest', own: 'film',
+    sections: [['film', t('Tes films')], ['avoir', t('À voir')], ['serie', t('Tes séries')], ['ami', t('Amis')], ['groupe', t('Groupes')]]
   }
 };
+
+// Où se pose la pilule commune : juste sous le titre de la page.
+const PAGE_SEARCH_AFTER = {
+  upcoming: '#upcomingPage .page-header',
+  cinema: '#cinemaPage .page-header',
+  amis: '#amisPage .page-header',
+  groupsList: '#groupsListPage .gp-list-head',
+  listsList: '#listsPage .gp-list-head',
+  top: '#topPage .page-header'
+};
+
+// Appelée par renderRoute() (js/router.js) à chaque changement de page. Du
+// côté d'Amis, les amis et les groupes passent en premier.
+function placePageSearch(routeName){
+  const bar = document.getElementById('pageSearch');
+  const input = document.getElementById(SUGGEST_PAGES.partout.input);
+  if(!bar || !input) return;
+  if(suggestState.open && suggestState.kind === 'partout') closeSuggestPanel();
+  input.value = '';
+  const anchor = PAGE_SEARCH_AFTER[routeName] ? document.querySelector(PAGE_SEARCH_AFTER[routeName]) : null;
+  bar.hidden = !anchor;
+  if(!anchor) return;
+  if(anchor.nextElementSibling !== bar) anchor.after(bar);
+  const social = routeName === 'amis' || routeName === 'groupsList';
+  const isSocial = ([type]) => type === 'ami' || type === 'groupe';
+  const cfg = SUGGEST_PAGES.partout;
+  cfg.own = social ? 'ami' : 'film';
+  cfg.sections = cfg.sections.slice().sort((a, b) => social ? isSocial(b) - isSocial(a) : isSocial(a) - isSocial(b));
+}
 
 // Les pages de films (catalogue, À voir) cherchent des films sur TMDB.
 function suggestIsMovies(kind){ return kind !== 'series'; }
@@ -200,8 +236,11 @@ function buildSuggestions(kind, rawQuery, tmdbResults){
     if(items.length) sections.push({ label, items });
   });
   if(tmdbResults && nq.length >= SUGGEST_TMDB_MIN){
-    const items = tmdbSuggestions(kind, tmdbResults, nq);
-    if(items.length) sections.push({ label: cfg.tmdbLabel, items, tmdb: true });
+    // La pilule commune reçoit les deux : films puis séries, comme sur leur page.
+    (kind === 'partout' ? ['films', 'series'] : [kind]).forEach(k => {
+      const items = tmdbSuggestions(k, kind === 'partout' ? tmdbResults[k] : tmdbResults, nq);
+      if(items.length) sections.push({ label: SUGGEST_PAGES[k].tmdbLabel, items, tmdb: true });
+    });
   }
   return { sections, ownCount: own.filter(it => it.type === cfg.own).length };
 }
@@ -317,10 +356,15 @@ function renderSuggestPanel(kind){
       html += `<div class="sg-more" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">${t('Ajouter « {raw} » à la main', { raw: escapeHtml(raw) })}</div>`;
       rows.push({ action: () => openWatchlistManualAdd(raw) });
     }
+    // Amis : quelqu'un qui n'est pas encore ton ami (searchNewFriend(), js/friends.js).
+    if(kind === 'partout' && parseRoute().name === 'amis'){
+      html += `<div class="sg-more" role="option" id="sg-opt-${rows.length}" data-index="${rows.length}" aria-selected="${suggestState.active === rows.length}">${t('Chercher « {raw} » pour l’ajouter en ami', { raw: escapeHtml(raw) })}</div>`;
+      rows.push({ action: () => searchNewFriend(raw) });
+    }
     if(sections.length === 0 && !tmdbPending && !(kind === 'films' && nq.length >= SUGGEST_TMDB_MIN)){
       html += `<div class="sg-empty">${t('Rien chez toi pour « {raw} ».', { raw: escapeHtml(raw) })}${nq.length < SUGGEST_TMDB_MIN ? ' ' + t('Une lettre de plus pour chercher sur TMDB.') : ''}</div>`;
     }
-    if(ownCount > 0){
+    if(ownCount > 0 && kind !== 'partout'){
       const what = kind === 'films'
         ? (ownCount > 1 ? t('tes {ownCount} films dans la grille', { ownCount }) : t('ton film dans la grille'))
         : kind === 'avoir'
@@ -374,7 +418,13 @@ function scheduleSuggestTmdb(kind, raw){
   suggestTmdbTimer = setTimeout(async () => {
     let results = [];
     try{
-      results = suggestIsMovies(kind) ? await searchTmdb(raw) : await searchTmdbTv(raw);
+      if(kind === 'partout'){
+        const quiet = (p) => p.catch(e => { console.error(e); return []; });
+        const [foundFilms, foundSeries] = await Promise.all([quiet(searchTmdb(raw)), quiet(searchTmdbTv(raw))]);
+        results = { films: foundFilms, series: foundSeries };
+      }else{
+        results = suggestIsMovies(kind) ? await searchTmdb(raw) : await searchTmdbTv(raw);
+      }
     }catch(e){
       console.error(e);
     }
@@ -453,8 +503,8 @@ Object.keys(SUGGEST_PAGES).forEach(kind => {
 
 // --- Raccourci clavier « / » (retour utilisateur) --- Place le curseur
 // dans la recherche, depuis n'importe quelle page : celle des séries sur
-// la page Séries, celle du catalogue partout ailleurs (on y revient
-// d'abord), celle d'À voir sur À voir. Ignoré pendant une saisie (le « / » doit atteindre le champ)
+// la page Séries, celle d'À voir sur À voir, la pilule commune là où elle est
+// posée, celle du catalogue ailleurs (on y revient d'abord). Ignoré pendant une saisie (le « / » doit atteindre le champ)
 // ou si une fenêtre est ouverte.
 function focusMainSearch(){
   const route = parseRoute().name;
@@ -464,6 +514,10 @@ function focusMainSearch(){
   }
   if(route === 'watchlist'){
     document.getElementById('wlSearch').focus();
+    return;
+  }
+  if(PAGE_SEARCH_AFTER[route]){
+    document.getElementById(SUGGEST_PAGES.partout.input).focus();
     return;
   }
   if(route !== 'home'){

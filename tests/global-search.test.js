@@ -338,6 +338,7 @@ function buildKeyboardShortcutContext({ overlayOpen = false, route = 'home' } = 
     search: stubElement({ focus(){ focused.push('search'); } }),
     seriesTitleInput: stubElement({ focus(){ focused.push('seriesTitleInput'); } }),
     wlSearch: stubElement({ focus(){ focused.push('wlSearch'); } }),
+    pageSearchInput: stubElement({ focus(){ focused.push('pageSearchInput'); } }),
   };
   const doc = Object.assign(eventTarget, {
     getElementById: (id) => inputs[id] || stubElement(),
@@ -379,13 +380,22 @@ test('raccourci "/" : sur À voir, place le curseur dans la recherche d\'À voir
 });
 
 test('raccourci "/" : depuis une autre page, revient au catalogue puis place le curseur', async () => {
-  const { doc, win, focused, getGoHomeCalls } = buildKeyboardShortcutContext({ route: 'amis' });
+  const { doc, win, focused, getGoHomeCalls } = buildKeyboardShortcutContext({ route: 'profile' });
   doc.dispatch('keydown', { key: '/', target: { tagName: 'DIV' }, preventDefault(){} });
   assert.strictEqual(getGoHomeCalls(), 1);
   assert.deepStrictEqual(focused, [], 'le champ n\'est visible qu\'après le changement de page');
   win.dispatch('hashchange', {});
   await new Promise(r => setTimeout(r, 5));
   assert.deepStrictEqual(focused, ['search']);
+});
+
+test('raccourci "/" : sur Amis, Bientôt ou Au cinéma, place le curseur dans la recherche de la page', () => {
+  ['amis', 'upcoming', 'cinema'].forEach(route => {
+    const { doc, focused, getGoHomeCalls } = buildKeyboardShortcutContext({ route });
+    doc.dispatch('keydown', { key: '/', target: { tagName: 'DIV' }, preventDefault(){} });
+    assert.deepStrictEqual(focused, ['pageSearchInput'], route);
+    assert.strictEqual(getGoHomeCalls(), 0);
+  });
 });
 
 test('raccourci "/" : ignoré pendant une saisie, dans un contentEditable ou avec une fenêtre ouverte', () => {

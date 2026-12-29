@@ -299,11 +299,14 @@ function renderFriendsPage(){
   }).join('');
   wireRequestActions(inEl);
 
-  // Demandes envoyées : dans « + Ajouter un ami », plus en pleine page.
+  // Demandes envoyées : sous « Tes amis » (demande de Flix, 30/12 : rangées
+  // dans « + Ajouter un ami » replié, elles étaient introuvables). Aucune
+  // demande, ni reçue ni envoyée : une ligne le dit.
+  document.getElementById('friendRequestsNone').hidden = incoming.length + outgoing.length > 0;
   document.getElementById('friendRequestsOutSection').style.display = outgoing.length === 0 ? 'none' : '';
   renderCollapsible(
     document.getElementById('friendRequestsOut'), outgoing,
-    f => friendRowHtml(otherUserId(f), `<button class="fr-line-btn" data-action="cancel" data-id="${f.id}" type="button">${t('Annuler')}</button>`, t('En attente')),
+    f => friendRowHtml(otherUserId(f), `<button class="fr-line-btn" data-action="cancel" data-id="${f.id}" type="button">${t('Annuler')}</button>`, [t('En attente'), f.createdAt ? friendFeedWhen(f.createdAt) : ''].filter(Boolean).join(' · ')),
     { previewCount: 4, wire: wireRequestActions }
   );
 
@@ -586,7 +589,8 @@ function friendFeedWhen(iso, now = Date.now()){
 
 function friendFeedRowHtml(e){
   const name = friendDisplayName(e.actorId);
-  const verb = FRIEND_FEED_VERBS[e.eventType];
+  // Film coché vu sans note (« Je l'ai vu » d'À voir) : « a vu », pas « a noté ».
+  const verb = e.eventType === 'film_rated' && e.targetNote == null ? t('a vu') : FRIEND_FEED_VERBS[e.eventType];
   const text = verb
     ? `<b>${escapeHtml(name)}</b> ${verb} <b class="fr-film">${escapeHtml(e.targetLabel || '')}</b>`
     : escapeHtml(activityEventLabel(e));
@@ -653,11 +657,24 @@ async function openFriendsSideSections(){
   renderFriendRecommendations(recommendations);
 }
 
+// Dernière ligne de la recherche commune sur Amis (js/globalSearch.js) :
+// ouvre « + Ajouter un ami » et y lance la recherche de la personne.
+function searchNewFriend(raw){
+  const box = document.getElementById('friendAddDisclosure');
+  const input = document.getElementById('friendSearchInput');
+  box.open = true;
+  input.value = raw;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  input.focus({ preventScroll: true });
+}
+
 // --- Page amis (liste + demandes) — appelée par le routeur (#/amis). ---
 
 async function openFriends(){
   document.getElementById('friendRequestsIn').innerHTML = '';
   document.getElementById('friendRequestsOut').innerHTML = '';
+  document.getElementById('friendRequestsNone').hidden = true;
   document.getElementById('friendsList').innerHTML = skeletonRows(4);
   document.getElementById('friendSearchInput').value = '';
   document.getElementById('friendSearchResults').innerHTML = '';

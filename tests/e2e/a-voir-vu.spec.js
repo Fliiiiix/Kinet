@@ -113,3 +113,80 @@ test('corriger la note d\'un film qu\'on veut revoir le laisse dans À voir', as
   await expect.poll(() => page.evaluate(() => __db.films.find(f => f.id === 12).manual_note)).toBe(4);
   expect(await enBase(page, 'Contact')).toEqual({ aVoir: 1, catalogue: 1 });
 });
+
+// --- « Je l'ai vu », sans note (30/12) ---
+const visionnages = (page, titre) => page.evaluate(t => {
+  const ids = __db.films.filter(f => f.user_id !== 'u-sam' && f.user_id !== 'u-navy' && f.tmdb_id === __demo[t].id).map(f => f.id);
+  return __db.viewings.filter(v => ids.includes(v.film_id)).length;
+}, titre);
+
+test('À voir, « Je l\'ai vu » : film jamais vu, entre au catalogue sans note', async ({ page }) => {
+  await menuAVoir(page, 'Interstellar', 'Je l\'ai vu');
+  await expect(ligne(page, 'Interstellar')).toHaveCount(0);
+  await expect.poll(() => enBase(page, 'Interstellar'), { timeout: 15000 }).toEqual({ aVoir: 0, catalogue: 1 });
+  expect(await page.evaluate(() => __db.films.find(f => f.tmdb_id === __demo.Interstellar.id && f.user_id === 'u-me').manual_note)).toBeFalsy();
+  expect(await visionnages(page, 'Interstellar')).toBe(1);
+});
+
+test('À voir, « Je l\'ai vu » : film déjà au catalogue, un visionnage de plus et sa note gardée', async ({ page }) => {
+  const [avant, note] = [await visionnages(page, 'Contact'), await page.evaluate(() => __db.films.find(f => f.id === 12).manual_note)];
+  await menuAVoir(page, 'Contact', 'Je l\'ai vu');
+  await expect.poll(() => enBase(page, 'Contact'), { timeout: 15000 }).toEqual({ aVoir: 0, catalogue: 1 });
+  expect(await visionnages(page, 'Contact')).toBe(avant + 1);
+  expect(await page.evaluate(() => __db.films.find(f => f.id === 12).manual_note)).toBe(note);
+});
+
+test('À voir, « Je l\'ai vu » puis « Annuler » : tout redevient comme avant', async ({ page }) => {
+  await menuAVoir(page, 'Interstellar', 'Je l\'ai vu');
+  await page.getByRole('button', { name: 'Annuler' }).last().click();
+  await expect(ligne(page, 'Interstellar')).toHaveCount(1);
+  await expect.poll(() => enBase(page, 'Interstellar')).toEqual({ aVoir: 1, catalogue: 0 });
+  expect(await visionnages(page, 'Interstellar')).toBe(0);
+});
+
+test('À voir, « Je l\'ai vu », page quittée avant la fin du toast : le retrait se termine à la visite suivante', async ({ page }) => {
+  await menuAVoir(page, 'Interstellar', 'Je l\'ai vu');
+  await expect(ligne(page, 'Interstellar')).toHaveCount(0);
+  // Comme une page rouverte : plus de toast en cours, la liste relue en base.
+  await page.evaluate(() => { seenUndoable.clear(); return loadWatchlist(); });
+  await expect.poll(() => enBase(page, 'Interstellar')).toEqual({ aVoir: 0, catalogue: 1 });
+});
+
+// --- Mes abonnements depuis Paramètres, À voir vide (amie de Flix, iPad, 30/12) ---
+test('Paramètres, « Mes abonnements » avec À voir vide : les plateformes sont là et se cochent', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.evaluate(() => { __db.watchlist.length = 0; return loadWatchlist(); });
+  await page.evaluate(() => { location.hash = '#/parametres'; });
+  await page.locator('#settingsSubsBtn').click();
+  const netflix = page.locator('#wlSubsChips [data-service="netflix"]');
+  await expect(netflix).toBeVisible();
+  await expect(page.locator('#wlSubsChips .wl-sub-chip').nth(4)).toBeVisible();
+  await netflix.click();
+  await expect(page.locator('#wlSubsChips [data-service="netflix"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+// --- Recherche hors de Films et Séries, demandes d'ami, survols (30/12) ---
+test('Amis : la recherche trouve un film et un ami, la demande envoyée se voit', async ({ page }) => {
+  await page.evaluate(() => { location.hash = '#/amis'; });
+  await expect(page.locator('#friendRequestsOutSection')).toBeVisible();
+  await expect(page.locator('#friendRequestsOutSection')).toContainText('Tom');
+  await page.locator('#pageSearchInput').fill('sam');
+  await expect(page.locator('#pageSuggest')).toContainText('Sam');
+  await page.locator('#pageSearchInput').fill('contact');
+  await expect(page.locator('#pageSuggest')).toContainText('Contact');
+});
+
+test('Amis : « Voir plus » et « + Ajouter un ami » réagissent pareil au survol, sans lueur', async ({ page }) => {
+  await page.evaluate(() => { location.hash = '#/amis'; });
+  await expect(page.locator('#friendRequestsOutSection')).toBeVisible();
+  // « Voir plus » n'existe qu'avec une longue liste : on en pose un.
+  await page.evaluate(() => document.querySelector('#amisPage').insertAdjacentHTML('beforeend', '<button class="btn secondary list-toggle-btn" id="essaiVoirPlus">Voir plus (10)</button>'));
+  const survol = async (sel) => {
+    await page.locator(sel).first().hover();
+    await page.waitForTimeout(400);
+    return page.locator(sel).first().evaluate(el => { const cs = getComputedStyle(el); return [cs.color, cs.boxShadow, cs.backgroundColor, cs.borderTopWidth]; });
+  };
+  const voirPlus = await survol('#essaiVoirPlus');
+  expect(voirPlus.slice(1)).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px']);
+  expect((await survol('#amisPage .create-disclosure > summary'))[0]).toBe(voirPlus[0]);
+});

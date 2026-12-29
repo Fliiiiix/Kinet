@@ -5,7 +5,9 @@
 // écriture n'atteint Supabase ; seules les affiches viennent de TMDB.
 // Le pseudo de Sam contient des guillemets et des chevrons exprès (échappement).
 window.__kinetDemo = async function(){
-  const ME = 'u-me', SAM = 'u-sam', NAVY = 'u-navy', LEA = 'u-lea';
+  const ME = 'u-me', SAM = 'u-sam', NAVY = 'u-navy', LEA = 'u-lea', TOM = 'u-tom';
+  // Tables dont la vraie base remplit l'auteur toute seule (default auth.uid()).
+  const AUTEUR_AUTO = ['films', 'viewings', 'watchlist', 'tv_shows', 'tv_episodes_watched'];
   const titles = ['Arrival','Interstellar','Contact','Paprika','Moon','Solaris','After Yang','Her','Ex Machina','Parasite','Le Fabuleux Destin d\'Amélie Poulain','Mad Max: Fury Road','Dune','Whiplash'];
   const D = {};
   for(const t of titles){
@@ -24,6 +26,7 @@ window.__kinetDemo = async function(){
       { user_id: SAM, display_name: 'Sam l\'ami "Tom" & <Co>', avatar_url: null, public_profile: true },
       { user_id: NAVY, display_name: 'Navy', avatar_url: null, public_profile: false },
       { user_id: LEA, display_name: 'Léa', avatar_url: null },
+      { user_id: TOM, display_name: 'Tom', avatar_url: null },
     ],
     films: [
       filmRow(1, 'Arrival', { crit: crit([0.9, 0.95, 0.8, 0.9, 0.85, 0.9, 1]), fav: true, review: 'La scène de la première rencontre, inoubliable.' }),
@@ -53,6 +56,7 @@ window.__kinetDemo = async function(){
       { id: 1, requester_id: ME, addressee_id: SAM, status: 'accepted', created_at: '2026-01-01' },
       { id: 2, requester_id: NAVY, addressee_id: ME, status: 'accepted', created_at: '2026-02-01' },
       { id: 3, requester_id: LEA, addressee_id: ME, status: 'pending', created_at: '2026-10-10' },
+      { id: 4, requester_id: ME, addressee_id: TOM, status: 'pending', created_at: '2026-10-11' },
     ],
     groups: [{ id: 5, name: 'Ciné du dimanche', description: 'Un film par semaine.', owner_id: ME, created_at: '2026-09-01' }],
     group_members: [ME, SAM, NAVY].map((u, i) => ({ group_id: 5, user_id: u, joined_at: '2026-09-0' + (i + 1) })),
@@ -101,7 +105,7 @@ window.__kinetDemo = async function(){
       });
       if(st.op === 'insert'){
         const list = Array.isArray(st.payload) ? st.payload : [st.payload];
-        const out = list.map(p => { const row = Object.assign({ id: nid++, created_at: new Date().toISOString() }, p); rows.push(row); return Object.assign({}, row); });
+        const out = list.map(p => { const row = Object.assign({ id: nid++, created_at: new Date().toISOString() }, AUTEUR_AUTO.includes(table) ? { user_id: ME } : {}, p); rows.push(row); return Object.assign({}, row); });
         return { data: st.single || st.maybe ? out[0] : out, error: null };
       }
       if(st.op === 'update'){ const hit = rows.filter(match); hit.forEach(r => Object.assign(r, st.payload)); return { data: st.single ? (hit[0] || null) : hit.map(r => Object.assign({}, r)), error: null }; }

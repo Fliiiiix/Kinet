@@ -135,6 +135,7 @@ document.addEventListener('keydown', (e) => {
     importLetterboxdTutoOverlay: () => closeOverlay('importLetterboxdTutoOverlay'),
     surpriseOverlay: () => closeOverlay('surpriseOverlay'),
     quickRateOverlay: () => closeOverlay('quickRateOverlay'),
+    showtimesOverlay: () => closeShowtimes(),
     // Ajoutée après coup (audit clavier) : le bilan cinéphile n'avait
     // jamais rejoint cette table au moment de son ajout.
     recapOverlay: () => closeRecap(),

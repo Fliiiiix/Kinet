@@ -33,7 +33,7 @@
   --ease-out:cubic-bezier(.2,.8,.2,1); --ease-in-out:cubic-bezier(.65,0,.35,1);
   --text-1:#f4f3ee; --text-2:#9a9993; --text-3:#6b6a66;
   --line-strong:rgba(244,243,238,0.18);
-  --accent:#4fcfff; --accent-ink:#06151c; --accent-wash:rgba(79,207,255,0.12);
+  --accent:#4fcfff; --accent-rgb:79,207,255; --accent-hover:#7ad9ff; --accent-ink:#06151c; --accent-wash:rgba(var(--accent-rgb),0.12);
   /* Note : couleur de DONNÉE, uniquement sur une note. */
   --note-low:#ff6b57; --note-mid:#e8a33d; --note-mid-dim:#a66f1f; --note-mid-wash:rgba(232,163,61,0.1); --note-high:#6ad18b;
   /* Rareté des cartes (Cartes uniquement), même statut que la note. */
@@ -151,9 +151,11 @@
   --text-3:#8a8983;
   --line-strong:rgba(28,28,26,0.22);
   --accent:#0e6f8f;
+  --accent-rgb:14,111,143;
+  --accent-hover:#0b5b76;
   --accent-ink:#ffffff;
   --violet-dim:#0a4f66;
-  --accent-wash:rgba(14,111,143,0.1);
+  --accent-wash:rgba(var(--accent-rgb),0.1);
   --note-mid:#9c6a1f;
   --rarity-legendary:#9c6a1f;
   --note-mid-dim:#6b4913;
@@ -405,7 +407,7 @@ header{
    texte sombre dessus, exactement .topnav a.active dans la draft.
    updateHeaderNav(), js/router.js, pose .active sur le SEUL bouton qui
    correspond à la route en cours. */
-.header-nav-btn.active{background:var(--violet); color:#06151c;}
+.header-nav-btn.active{background:var(--violet); color:var(--accent-ink);}
 /* Boutons d'action (v3.2) — Rechercher/Avis/Installer/Nouveautés : pas
    une page, pas de .active possible, donc pas le même langage que les
    vrais liens (texte nu qui peut s'allumer). Icône+pastille reprises ici
@@ -830,17 +832,17 @@ h1{
   height:56px;
   border-radius:50%;
   background:var(--violet);
-  color:var(--ink);
+  color:var(--accent-ink);
   border:none;
   font-size:var(--fs-xl);
   font-weight:600;
   line-height:1;
   cursor:pointer;
-  box-shadow:0 10px 28px rgba(79,207,255,0.35);
+  box-shadow:0 10px 28px rgba(0,0,0,0.35);
   z-index:40;
   transition:transform .15s ease;
 }
-.fab:hover{transform:scale(1.06); box-shadow:0 10px 28px rgba(79,207,255,0.35), 0 0 32px 6px rgba(232,163,61,0.3);}
+.fab:hover{transform:scale(1.06);}
 .fab:active{transform:scale(0.92);}
 
 /* Retour en haut (retour utilisateur : le catalogue peut dépasser 300
@@ -946,7 +948,7 @@ input[type="text"]{flex:1; min-width:180px;}
    cohérent avec les boutons plus bas. */
 input[type="text"]:focus, input[type="email"]:focus, input[type="number"]:focus, select:focus, textarea:focus{
   border-color:var(--violet-dim);
-  box-shadow:0 0 0 3px rgba(79,207,255,0.16);
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),0.16);
 }
 textarea{width:100%; resize:vertical; line-height:1.5; font-family:var(--font-text);}
 select{cursor:pointer;}
@@ -976,7 +978,7 @@ input[type="file"]::file-selector-button:hover{color:var(--text); border-color:v
   font-size:var(--fs-sm);
   letter-spacing:0.01em;
   background:var(--violet);
-  color:var(--ink);
+  color:var(--accent-ink);
   border:none;
   padding:11px 18px;
   border-radius:var(--r-sm);
@@ -995,10 +997,11 @@ input[type="file"]::file-selector-button:hover{color:var(--text); border-color:v
   user-select:none;
   -webkit-user-select:none;
 }
-/* v2.9, "Halation" : un vrai halo au survol, pas juste un changement de
-   teinte — la lueur qu'un point actif dégage, voir la section Le style de
-   la page de référence pour le principe complet. */
-.btn:hover{background:#7ad9ff; box-shadow:0 0 0 1px rgba(79,207,255,0.35), 0 0 24px 4px rgba(79,207,255,0.35);}
+/* Survol : la teinte change, rien d'autre. Le halo et le cadre de la v2.9
+   s'allumaient aussi autour des boutons qui ne sont que du texte (« Voir
+   plus » d'Amis, retour de Flix, 30/12 : « trop brillant, cadre trop serré »,
+   alors que « + Ajouter un ami » juste en dessous passe au blanc). */
+.btn:hover{background:var(--accent-hover);}
 .btn:active{transform:scale(0.96);}
 @media (prefers-reduced-motion: reduce){.btn:active{transform:none;}}
 .btn:disabled{opacity:0.35; cursor:default; transform:none;}
@@ -1803,7 +1806,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   pointer-events:none;
   /* Halo plus marqué (retour utilisateur : "visibles mais pas assez à mon
      goût") — anneau et lueur renforcés (0.55→0.8, 0.35→0.55). */
-  box-shadow:0 0 0 4px rgba(79,207,255,0.8), 0 0 30px 8px rgba(79,207,255,0.55);
+  box-shadow:0 0 0 4px rgba(var(--accent-rgb),0.8), 0 0 30px 8px rgba(var(--accent-rgb),0.55);
   /* Un bouton NON actif (onglet non sélectionné, avatar de repli...) est
      délibérément discret dans son état normal (var(--text-muted), parfois
      opacity:0.6) — correct hors spotlight, mais ici c'est justement LUI le
@@ -2431,7 +2434,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
   margin-top:8px;
   padding:0;
 }
-.crit-help-toggle:hover{color:var(--teal);}
+.crit-help-toggle:hover{color:var(--text-1);}
 .crit-help{
   display:none;
   font-size:var(--fs-sm);
@@ -2507,10 +2510,10 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
 .pf-avatar-wrap .user-avatar-fallback svg{width:32px; height:32px;}
 .pf-avatar-edit{
   position:absolute; right:-2px; bottom:-2px; width:26px; height:26px; border-radius:50%;
-  background:var(--violet); color:var(--ink); border:2px solid var(--surface);
+  background:var(--violet); color:var(--accent-ink); border:2px solid var(--surface);
   display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background .15s;
 }
-.pf-avatar-edit:hover{background:#7ad9ff;}
+.pf-avatar-edit:hover{background:var(--accent-hover);}
 .pf-avatar-edit svg{width:13px; height:13px;}
 .pf-name-input{
   font-family:var(--font-display); font-weight:700; font-size:var(--fs-lg); text-align:center;
@@ -2687,7 +2690,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
 .top-films-showcase-item[data-tmdb-id]:hover .film-poster-placeholder{
   border-color:var(--gold);
   transform:translateY(-2px);
-  box-shadow:0 0 0 1px rgba(232,163,61,0.3), 0 0 26px 4px rgba(232,163,61,0.3), 0 0 50px 10px rgba(79,207,255,0.16);
+  box-shadow:0 0 0 1px rgba(232,163,61,0.3), 0 0 26px 4px rgba(232,163,61,0.3), 0 0 50px 10px rgba(var(--accent-rgb),0.16);
 }
 .top-films-showcase-title{
   font-size:var(--fs-sm);
@@ -3533,7 +3536,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
   background:rgba(15,14,22,0.78);
 }
 .tcg-card.rarity-rare{border-color:var(--rarity-rare); box-shadow:0 0 14px rgba(111,163,159,0.3);}
-.tcg-card.rarity-epique{border-color:var(--violet); box-shadow:0 0 16px rgba(79,207,255,0.35);}
+.tcg-card.rarity-epique{border-color:var(--violet); box-shadow:0 0 16px rgba(var(--accent-rgb),0.35);}
 /* Confettis au 5/5 (celebrateConfetti, js/ui.js) : pastilles tombantes,
    retirées par le JS après l'animation. */
 /* Curseur de volume (Paramètres → Son) : couleur de la palette, largeur fixe. */
@@ -3604,7 +3607,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
   width:20px; height:20px;
   border-radius:50%;
   background:var(--violet);
-  color:var(--ink);
+  color:var(--accent-ink);
   display:flex; align-items:center; justify-content:center;
   font-size:var(--fs-sm); font-weight:700;
   box-shadow:0 0 0 2px var(--ink-surface);
@@ -3733,7 +3736,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
 .tcg-booster-card-front img{width:100%; height:100%; object-fit:cover; display:block;}
 .tcg-booster-card-front .tcg-card-name{font-size:var(--fs-sm); padding:20px 10px 9px;}
 .tcg-booster-card-front.rarity-rare{border-color:var(--rarity-rare); box-shadow:0 0 20px rgba(111,163,159,0.4);}
-.tcg-booster-card-front.rarity-epique{border-color:var(--violet); box-shadow:0 0 24px rgba(79,207,255,0.5);}
+.tcg-booster-card-front.rarity-epique{border-color:var(--violet); box-shadow:0 0 24px rgba(var(--accent-rgb),0.5);}
 .tcg-booster-card-front.rarity-legendaire{
   border-color:var(--rarity-legendary);
   box-shadow:0 0 30px rgba(232,163,61,0.6);
@@ -3822,7 +3825,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
 .chatbot-msg-user{
   align-self:flex-end;
   background:var(--violet);
-  color:var(--ink);
+  color:var(--accent-ink);
   border-bottom-right-radius:4px;
 }
 .chatbot-msg-error{
@@ -4233,7 +4236,7 @@ input[type="range"].is-unset::-moz-range-thumb{background:var(--surface-3); bord
 #suggestionsList .wl-row:hover{
   border-color:var(--violet-dim);
   transform:translateY(-1px);
-  box-shadow:0 10px 24px rgba(0,0,0,0.35), 0 0 24px 3px rgba(79,207,255,0.18);
+  box-shadow:0 10px 24px rgba(0,0,0,0.35), 0 0 24px 3px rgba(var(--accent-rgb),0.18);
 }
 .wl-main{flex:1; min-width:0;}
 .wl-title{
@@ -6405,7 +6408,7 @@ html:has(#authContainer:not([style*="none"])) #versionTag{display:none !importan
 .fr-poster-sub{font-size:var(--fs-xs); color:var(--text-2); margin-top:-4px;}
 .fr-poster:hover .fr-poster-title{color:var(--accent);}
 /* Demande reçue : en tête, mise en avant */
-.fr-requests{margin-top:var(--sp-2);}
+.fr-requests{margin:var(--sp-2) 0 var(--sp-5);}
 #amisPage .fr-request{border:1px solid var(--accent); border-radius:var(--r-md); background:var(--accent-wash); padding:var(--sp-3) var(--sp-4); margin-bottom:var(--sp-2);}
 #amisPage .fr-request:hover{border-color:var(--accent);}
 .fr-request .wl-title{font-weight:400; font-size:var(--fs-sm);}
@@ -6421,6 +6424,8 @@ html:has(#authContainer:not([style*="none"])) #versionTag{display:none !importan
 #friendSearchInput:focus{outline:none; border-color:var(--accent);}
 .fr-add .fr-label{margin-top:var(--sp-4);}
 #amisPage .list-toggle-btn{width:auto; margin:var(--sp-2) 0 0; background:none; border:none; padding:0; color:var(--accent); font-size:var(--fs-sm); font-weight:600;}
+/* Bouton texte : couleur d'accent au repos, texte plein au survol, jamais de cadre ni de lueur. */
+#amisPage .list-toggle-btn:hover{color:var(--text-1);}
 @media (max-width:600px){
   .fr-last{display:none;}
   .fr-compat{min-width:64px;}
@@ -7740,3 +7745,66 @@ body[data-view-mode="list"] :is(#filmList, #wlList, #seriesList) .film-poster-pl
   .quick-rate .surprise-footer{padding-bottom:calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));}
 }
 @media (prefers-reduced-motion:reduce){ .qr-stepper button{transition:none;} .qr-stepper button:active:not(:disabled){transform:none;} }
+
+/* ==========================================================
+   AJOUTS DU 30/12 : recherche commune, Au cinéma, séances
+   ========================================================== */
+/* Recherche commune (placePageSearch(), js/globalSearch.js) */
+.page-search{margin:0 0 var(--sp-5);}
+.page-search[hidden]{display:none;}
+
+.fr-none{margin:var(--sp-3) 0 0; font-size:var(--fs-xs); color:var(--text-2);}
+.fr-none[hidden]{display:none;}
+
+/* « Plus de plateformes » au bout des abonnements */
+.wl-subs-more{height:32px; padding:0 var(--sp-2); border:0; background:none; cursor:pointer; font-family:var(--font-text); font-size:var(--fs-sm); font-weight:600; color:var(--accent);}
+.wl-subs-more:hover{color:var(--text-1);}
+.wl-subs-chips .wl-subs-hint{flex-basis:100%; margin:0;}
+
+/* Au cinéma (js/cinema.js) */
+.ci-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:var(--sp-5) var(--sp-4); margin-top:var(--sp-2);}
+.ci-film{display:flex; flex-direction:column; gap:var(--sp-2); min-width:0;}
+.ci-film .fr-poster{flex:1; align-content:start;}
+.ci-title{
+  font-size:var(--fs-sm); font-weight:600; line-height:1.3; color:var(--text-1);
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+}
+.ci-film .fr-poster:hover .ci-title{color:var(--accent);}
+.ci-film .fr-poster-sub{margin-top:0;}
+.ci-film .fr-poster-sub.is-mine{color:var(--text-1); font-weight:600;}
+.ci-film .up-add{align-self:flex-start;}
+.ci-link{padding:0; border:0; background:none; cursor:pointer; font-family:var(--font-text); font-size:var(--fs-sm); font-weight:600; color:var(--accent);}
+.ci-link:hover{color:var(--text-1);}
+#cinemaMoreBtn{margin-top:var(--sp-5);}
+.ci-place{margin:var(--sp-2) 0; font-size:var(--fs-sm); color:var(--text-2);}
+.ci-place b{color:var(--text-1); font-weight:600;}
+.ci-place .ci-link{margin-left:var(--sp-2);}
+.ci-form{margin:var(--sp-2) 0 var(--sp-3);}
+.ci-form-row{display:flex; align-items:center; gap:var(--sp-2);}
+.ci-form-row input{flex:1; min-width:0; max-width:340px;}
+.ci-form-row .fr-line-btn{height:40px;}
+.ci-hint{margin:var(--sp-2) 0 0; font-size:var(--fs-xs); color:var(--text-2);}
+.ci-towns{display:grid; max-width:340px;}
+.ci-town{min-height:40px; padding:0 var(--sp-3); border:0; border-bottom:1px solid var(--line); background:none; cursor:pointer; text-align:left; font-family:var(--font-text); font-size:var(--fs-sm); color:var(--text-2);}
+.ci-town b{font-weight:600; color:var(--text-1);}
+.ci-town:hover, .ci-town:focus-visible{background:var(--surface-2);}
+.ci-row{display:flex; align-items:center; gap:var(--sp-3); min-height:56px; border-bottom:1px solid var(--line); color:inherit; text-decoration:none;}
+.ci-main{flex:1; min-width:0; display:grid;}
+.ci-main b{font-size:var(--fs-sm); font-weight:600; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ci-main span{font-size:var(--fs-xs); color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ci-go{flex:none; font-size:var(--fs-sm); font-weight:600; color:var(--accent);}
+a.ci-row:hover b{color:var(--accent);}
+
+/* Séances d'un film */
+.modal.showtimes{padding-bottom:var(--sp-5); overflow-y:auto;}
+.showtimes .qr-id{flex:1;}
+.showtimes #showtimesMain{margin-top:var(--sp-4); border-radius:var(--r-full); justify-content:center; text-align:center; text-decoration:none;}
+.showtimes .up-label{margin-top:var(--sp-5);}
+@media (max-width:600px){
+  .ci-grid{grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:var(--sp-4) var(--sp-3);}
+  .ci-form-row{flex-wrap:wrap;}
+  .ci-form-row input{flex-basis:100%; max-width:none;}
+  .ci-towns{max-width:none;}
+  #showtimesOverlay{padding:44px 0 0; align-items:flex-end;}
+  .modal.showtimes{padding-bottom:calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));}
+}

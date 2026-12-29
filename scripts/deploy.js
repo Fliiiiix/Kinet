@@ -36,7 +36,7 @@ function deployer(){
       console.log('Rien de neuf à mettre en ligne.');
       return;
     }
-    git(`commit -q -m "Mise en ligne de ${commit}" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`, dossier);
+    git(`commit -q -m "Mise en ligne de ${commit}" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"`, dossier);
     git('push -q origin gh-pages', dossier);
     console.log(`En ligne : ${commit}, visible d'ici une minute sur https://fliiiiix.github.io/Kinet/`);
   }finally{

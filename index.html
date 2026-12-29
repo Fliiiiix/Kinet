@@ -573,11 +573,9 @@
     <!-- Filtre "dispo sur ma plateforme" (retour utilisateur : "trouver
          facilement les films de ma watchlist dispo sur Netflix") — voir
          loadWatchlistProviders()/buildWatchlistProviderFilterOptions() dans
-         js/watchlist.js. Masqué par défaut : n'apparaît que si au moins un
-         film de la liste a une plateforme connue (même principe que l'option
-         "Sans note" du catalogue, genreFilter, js/app.js) — jamais un
-         sélecteur qui ne mènerait nulle part sur une watchlist toute neuve
-         ou le temps que la vérification TMDB se termine. -->
+         js/watchlist.js. Masqué le temps que la vérification TMDB se termine.
+         Sans film disponible nulle part, il ne garde que « Choisir mes
+         abonnements… ». -->
     <!-- Choix des abonnements (draft plateformes du 15/10, option A) : la
          dernière option du filtre, « Choisir mes abonnements… », ouvre les
          pastilles juste en dessous (07/12 : un bouton « Mes abonnements » à
@@ -593,7 +591,7 @@
     <button class="btn secondary wl-surprise-btn" id="wlSurpriseBtn" type="button">Surprends-moi</button>
   </div>
   <div class="wl-subs" id="wlSubsPanel" style="display:none;">
-    <p class="wl-subs-hint">Coche tes abonnements : seules ces plateformes restent sur les affiches. Gardé sur cet appareil.</p>
+    <p class="wl-subs-hint">Coche tes abonnements : seules ces plateformes restent sur les affiches.</p>
     <div class="wl-subs-chips" id="wlSubsChips" role="group" aria-label="Tes abonnements"></div>
     <button class="btn secondary wl-subs-done" id="wlSubsDone" type="button">Terminé</button>
   </div>
@@ -965,11 +963,15 @@
      entière comme Watchlist/Séries, voir js/router.js et js/upcoming.js. -->
 <div class="container page reveal-stagger" id="upcomingPage" role="main" tabindex="-1" style="display:none;">
   <!-- Bientôt, piste A « fil par échéance » (audit et draft du 15/10) :
-       Déjà là, Cette semaine, Plus tard, En attente d'une date, Au cinéma.
+       Déjà là, Cette semaine, Plus tard, En attente d'une date. « Au cinéma »
+       a sa page depuis le 30/12 (juste en dessous).
        Rempli par renderUpcoming(), js/upcoming.js. La bascule garde le
        calendrier en option, à la place de « Cette semaine » et « Plus tard ». -->
   <div class="page-header">
-    <h2>Bientôt</h2>
+    <div class="catalog-switch social-switch" role="tablist" aria-label="Bientôt ou au cinéma">
+      <button type="button" role="tab" class="catalog-switch-btn is-active" aria-selected="true" data-soon="bientot">Bientôt</button>
+      <button type="button" role="tab" class="catalog-switch-btn" aria-selected="false" data-soon="cinema">Au cinéma</button>
+    </div>
     <div class="films-views page-views" role="group" aria-label="Affichage de Bientôt">
       <button class="top-tab is-active" type="button" data-upcoming-view-btn="list" aria-pressed="true">Liste</button>
       <button class="top-tab" type="button" data-upcoming-view-btn="calendar" aria-pressed="false">Calendrier</button>
@@ -977,6 +979,59 @@
   </div>
   <p class="up-summary" id="upcomingSummary"></p>
   <div class="up-feed" id="upcomingFeed"></div>
+</div>
+
+<!-- Au cinéma (demande de Flix, 30/12) : films à l'affiche, cinémas à côté,
+     prochaines sorties en salle. Voir js/cinema.js. -->
+<div class="container page" id="cinemaPage" role="main" tabindex="-1" style="display:none;">
+  <div class="page-header">
+    <div class="catalog-switch social-switch" role="tablist" aria-label="Bientôt ou au cinéma">
+      <button type="button" role="tab" class="catalog-switch-btn" aria-selected="false" data-soon="bientot">Bientôt</button>
+      <button type="button" role="tab" class="catalog-switch-btn is-active" aria-selected="true" data-soon="cinema">Au cinéma</button>
+    </div>
+  </div>
+  <section class="up-section">
+    <h3 class="up-label">En ce moment <span id="cinemaRegion"></span></h3>
+    <div id="cinemaNow"></div>
+  </section>
+  <section class="up-section" id="cinemaNearSection">
+    <h3 class="up-label">Cinémas à côté</h3>
+    <div id="cinemaNear"></div>
+  </section>
+  <section class="up-section" id="cinemaSoonSection">
+    <h3 class="up-label">Prochaines sorties</h3>
+    <div id="cinemaSoon"></div>
+  </section>
+</div>
+
+<!-- Séances d'un film (openShowtimes(), js/cinema.js) : les horaires s'ouvrent
+     ailleurs, aucune source gratuite ne permet de les afficher ici. -->
+<div class="overlay" id="showtimesOverlay">
+  <div class="modal ls-sheet showtimes" role="dialog" aria-modal="true" aria-labelledby="showtimesTitle">
+    <div class="qr-head">
+      <img class="qr-poster" id="showtimesPoster" alt="" hidden>
+      <div class="qr-id">
+        <span class="qr-kicker">Séances</span>
+        <h2 class="qr-title" id="showtimesTitle"></h2>
+      </div>
+      <button class="close-x" id="closeShowtimes" type="button" aria-label="Fermer">✕</button>
+    </div>
+    <a class="btn" id="showtimesMain" target="_blank" rel="noopener noreferrer"></a>
+    <p class="ci-hint">Les horaires s’ouvrent dans un nouvel onglet : Kinet ne peut pas encore les afficher ici.</p>
+    <div id="showtimesNear"></div>
+  </div>
+</div>
+
+<!-- Recherche commune (demande de Flix, 30/12) : une seule pilule, posée sous
+     le titre de Bientôt, Amis, Groupes, Listes et Top films selon la page
+     ouverte (placePageSearch(), js/globalSearch.js). Films, À voir et Séries
+     gardent la leur, qui ne cherche que chez elles. -->
+<div class="toolbar page-search" id="pageSearch" hidden>
+  <div class="toolbar-search">
+    <svg class="toolbar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <input type="text" id="pageSearchInput" placeholder="Rechercher un film, une série, un ami…" aria-label="Rechercher un film, une série ou un ami" autocomplete="off">
+    <div class="search-suggest" id="pageSuggest" role="listbox" aria-label="Suggestions" hidden></div>
+  </div>
 </div>
 
 <!-- Page Amis — écran à part entière comme Watchlist/Groupes, voir
@@ -1004,6 +1059,12 @@
   <section class="fr-section">
     <h3 class="fr-label">Tes amis <span id="friendsCount"></span></h3>
     <div class="fr-list" id="friendsList"></div>
+    <p class="fr-none" id="friendRequestsNone" hidden>Aucune demande en attente, ni reçue ni envoyée.</p>
+  </section>
+
+  <section class="fr-section" id="friendRequestsOutSection" style="display:none;">
+    <h3 class="fr-label">Demandes envoyées</h3>
+    <div class="fr-list" id="friendRequestsOut"></div>
   </section>
 
   <section class="fr-section">
@@ -1016,16 +1077,12 @@
     <div class="fr-posters" id="friendRecommendationsList"></div>
   </section>
 
-  <!-- Ajouter un ami : replié, avec les demandes envoyées et les suggestions. -->
+  <!-- Ajouter un ami : replié, avec les suggestions. -->
   <details class="create-disclosure fr-add" id="friendAddDisclosure">
     <summary>+ Ajouter un ami</summary>
     <div class="fr-add-field">
       <input type="text" id="friendSearchInput" placeholder="Pseudo ou email exact" aria-label="Pseudo ou email de ton ami" autocomplete="off">
       <div id="friendSearchResults" class="tmdb-results"></div>
-    </div>
-    <div id="friendRequestsOutSection" style="display:none;">
-      <h3 class="fr-label">Demandes envoyées</h3>
-      <div class="fr-list" id="friendRequestsOut"></div>
     </div>
     <h3 class="fr-label">Suggestions <span>amis d’amis</span></h3>
     <div class="fr-list" id="friendSuggestionsList"></div>
@@ -2505,6 +2562,7 @@ Légende du 7e art (Légendaire) 2%</div>
 <!-- Après watchlist.js ET series.js — a besoin des deux tableaux chargés
      (loadWatchlist()/loadTrackedShows()), voir js/upcoming.js. -->
 <script src="js/upcoming.js"></script>
+<script src="js/cinema.js"></script>
 <script src="js/groups.js"></script>
 <script src="js/proposals.js"></script>
 <!-- Après groups.js (renderInviteBox appelée depuis renderGroupDetail) et

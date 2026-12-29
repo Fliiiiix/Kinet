@@ -146,8 +146,9 @@ async function drawDnaCanvas(canvas, dna){
   ctx.fillStyle = ink;
   ctx.fillRect(0, 0, W, H);
   const glow = ctx.createRadialGradient(W * 0.85, H * 0.08, 0, W * 0.85, H * 0.08, W * 0.9);
-  glow.addColorStop(0, 'rgba(79,207,255,0.18)');
-  glow.addColorStop(1, 'rgba(79,207,255,0)');
+  const accentRgb = cssVar('--accent-rgb') || '79,207,255';
+  glow.addColorStop(0, `rgba(${accentRgb},0.18)`);
+  glow.addColorStop(1, `rgba(${accentRgb},0)`);
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 

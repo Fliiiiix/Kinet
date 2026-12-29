@@ -8,9 +8,10 @@
 //     en a une) ;
 //   Cette semaine, Plus tard : prochains épisodes (TMDB
 //     `next_episode_to_air`) et films d'À voir pas encore sortis ;
-//   En attente d'une date : séries en cours sans prochain épisode daté ;
-//   Au cinéma : sorties en salle dans le pays choisi (France par défaut,
-//     getWatchRegion(), js/tmdb.js), avec « + À voir ».
+//   En attente d'une date : séries en cours sans prochain épisode daté.
+// « Au cinéma » (films à l'affiche, cinémas à côté, prochaines sorties en
+// salle) est une page jumelle depuis le 30/12 : js/cinema.js. Le chargement des
+// prochaines sorties (loadUpcomingCinema()) est resté ici.
 // Le calendrier reste en option (bascule liste / calendrier) à la place de
 // « Cette semaine » et « Plus tard ». Les séries terminées vivent sur la
 // page Séries (renderTrackedShows(), js/series.js).
@@ -380,7 +381,7 @@ async function addCinemaToWatchlist(tmdbId, btn){
     date: movie.release_date, dateObj: d, sub: t('Film à voir') });
   upcomingSoon.sort((a, b) => a.dateObj - b.dateObj);
   showToast(t('Ajouté à À voir'));
-  renderUpcoming();
+  renderCinema(); // js/cinema.js : cette rubrique vit sur la page Au cinéma
 }
 
 // --- Rendu du fil ---
@@ -502,6 +503,9 @@ function renderUpcoming(){
   const later = upcomingSoon.filter(i => i.dateObj.getTime() >= weekEnd);
   const actions = [];
   const showNav = (items) => items.filter(i => i.showId).map(i => ({ id: i.showId, title: i.title }));
+  // « Séances » (js/cinema.js) sur un film d'À voir qui passe en salle, sauf
+  // s'il est déjà dans un de ces abonnements.
+  const showtimesFor = (item) => item.type === 'movie' && item.tmdbId && !item.service && hasShowtimes(upcomingIsoDay(item.dateObj), today);
   const rows = (items, opts) => items.map(item => {
     const index = actions.length;
     const nav = showNav(items);
@@ -510,7 +514,7 @@ function renderUpcoming(){
       else if(item.tmdbId) goToFilmDetail(item.tmdbId);
       else goToWatchlist();
     });
-    return upcomingRowHtml(item, index, opts);
+    return upcomingRowHtml(item, index, showtimesFor(item) ? Object.assign({}, opts, { add: showtimesButtonHtml(item.tmdbId, item.title) }) : opts);
   }).join('');
   const future = (items) => items.map(i => Object.assign({}, i, {
     when: upcomingFutureLabel(i.dateObj, today), rel: upcomingRelFuture(upcomingDaysBetween(today, i.dateObj))
@@ -529,20 +533,7 @@ function renderUpcoming(){
     html += upcomingSectionHtml(t('Plus tard'), '', rows(future(later)));
   }
   html += upcomingSectionHtml(t('En attente d’une date'), t('séries renouvelées ou en pause'), rows(upcomingWaiting, { compact: true }), 'is-compact');
-  const cinemaRegion = getWatchRegion();
-  html += upcomingSectionHtml(t('Au cinéma'), `${t('les prochaines sorties en salle')}${cinemaRegion === 'FR' ? '' : ` · ${escapeHtml(watchRegionName(cinemaRegion))}`}`, upcomingCinema.map(movie => {
-    const index = actions.length;
-    actions.push(() => goToFilmDetail(movie.id));
-    const added = upcomingCinemaAdded.has(movie.id);
-    const d = upcomingParseDay(movie.release_date);
-    return upcomingRowHtml({
-      type: 'cinema', title: movie.title,
-      posterUrl: movie.poster_path ? TMDB_IMG_BASE + movie.poster_path : null,
-      sub: movie.why || t('Sortie en salle'),
-      when: upcomingFutureLabel(d, today)
-    }, index, { add: `<button type="button" class="up-add${added ? ' is-added' : ''}" data-cinema-add="${movie.id}"${added ? ' disabled' : ''}>${added ? t('Dans À voir') : t('+ À voir')}</button>` });
-  }).join(''));
-  const empty = !upcomingLate.length && !upcomingNow.length && !upcomingSoon.length && !upcomingWaiting.length && !upcomingCinema.length;
+  const empty = !upcomingLate.length && !upcomingNow.length && !upcomingSoon.length && !upcomingWaiting.length;
   const feed = document.getElementById('upcomingFeed');
   feed.innerHTML = empty
     ? `<div class="empty-state">${t('Rien de prévu pour l’instant. Ajoute des films à À voir ou suis des séries encore en diffusion.')}</div>`
@@ -550,15 +541,15 @@ function renderUpcoming(){
   upcomingRowActions = actions;
   feed.querySelectorAll('.up-row[data-up-index]').forEach(row => {
     makeRowClickable(row, (e) => {
-      if(e && e.target && e.target.closest && e.target.closest('[data-cinema-add]')) return;
+      if(e && e.target && e.target.closest && e.target.closest('[data-showtimes]')) return;
       const action = upcomingRowActions[parseInt(row.dataset.upIndex, 10)];
       if(action) action();
     });
   });
-  feed.querySelectorAll('[data-cinema-add]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      addCinemaToWatchlist(parseInt(btn.dataset.cinemaAdd, 10), btn);
+  feed.querySelectorAll('[data-showtimes]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = upcomingNow.concat(upcomingSoon).find(i => i.type === 'movie' && i.tmdbId === parseInt(btn.dataset.showtimes, 10));
+      if(item) openShowtimes({ tmdbId: item.tmdbId, title: item.title, posterUrl: item.posterUrl });
     });
   });
   // La fiche du film s'ouvre aussi depuis le calendrier (plus seulement les épisodes).
@@ -675,10 +666,7 @@ async function openUpcoming(){
   // Repart du mois en cours à chaque ouverture (calendrier).
   const today = new Date();
   upcomingCalMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-  // « Au cinéma » en parallèle : jamais bloquant pour le reste du fil.
-  const cinema = loadUpcomingCinema().catch(e => { console.error(e); upcomingCinema = []; });
   await loadUpcoming();
-  await cinema;
   renderUpcoming();
   observeReveal(document.getElementById('upcomingPage'));
 }

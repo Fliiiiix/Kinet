@@ -10,6 +10,7 @@
 //   #/series                                -> séries suivies
 //   #/series/:showId                        -> détail d'une série (saisons/épisodes)
 //   #/prochainement                         -> films/séries à venir
+//   #/cinema                                -> films à l'affiche, cinémas à côté
 //   #/amis                                  -> amis (demandes, liste) + accès Groupes
 //   #/top                                   -> top films (tout le monde / mes amis)
 //   #/groupes                               -> liste des groupes
@@ -37,7 +38,7 @@
 // le reste, et js/auth.js → initAuth() qui la laisse passer avant même de
 // vérifier la session Supabase.
 
-const PAGE_IDS = ['appContainer', 'groupsListPage', 'groupDetailPage', 'proposalDetailPage', 'watchlistPage', 'seriesPage', 'seriesDetailPage', 'upcomingPage', 'amisPage', 'topPage', 'publicProfilePage', 'invitePage', 'filmDetailPage', 'listsPage', 'listDetailPage', 'profilePage', 'settingsPage', 'avisPage', 'adminPage'];
+const PAGE_IDS = ['appContainer', 'groupsListPage', 'groupDetailPage', 'proposalDetailPage', 'watchlistPage', 'seriesPage', 'seriesDetailPage', 'upcomingPage', 'cinemaPage', 'amisPage', 'topPage', 'publicProfilePage', 'invitePage', 'filmDetailPage', 'listsPage', 'listDetailPage', 'profilePage', 'settingsPage', 'avisPage', 'adminPage'];
 
 // null cache tout (utile pour l'écran de connexion / maintenance, qui gère
 // sa propre visibilité par ailleurs).
@@ -105,7 +106,7 @@ function updateMobileTabbar(routeName){
   const map = {
     mobileTabHome: homeActive,
     mobileTabWatchlist: routeName === 'watchlist',
-    mobileTabUpcoming: routeName === 'upcoming',
+    mobileTabUpcoming: routeName === 'upcoming' || routeName === 'cinema',
     mobileTabFriends: routeName === 'amis' || routeName === 'groupsList' || routeName === 'groupDetail' || routeName === 'proposalDetail' || routeName === 'listsList' || routeName === 'listDetail',
     // Sur téléphone, l'Admin s'ouvre depuis le Profil.
     mobileTabProfile: isProfileRoute(routeName) || routeName === 'admin'
@@ -125,7 +126,7 @@ function updateMobileTabbar(routeName){
 function updateHeaderNav(routeName){
   const map = {
     watchlistBtn: routeName === 'watchlist',
-    upcomingBtn: routeName === 'upcoming',
+    upcomingBtn: routeName === 'upcoming' || routeName === 'cinema',
     friendsBtn: routeName === 'amis' || routeName === 'groupsList' || routeName === 'groupDetail' || routeName === 'proposalDetail' || routeName === 'listsList' || routeName === 'listDetail',
     topBtn: routeName === 'top',
     userAvatarBtn: isProfileRoute(routeName),
@@ -206,6 +207,7 @@ function returnFromDetail(fallback){
   location.hash = origin.hash;
 }
 function goToUpcoming(){ location.hash = '#/prochainement'; }
+function goToCinema(){ location.hash = '#/cinema'; }
 function goToAmis(){ location.hash = '#/amis'; }
 function goToTop(){ location.hash = '#/top'; }
 // Page Profil (draft navigation, option B). Referme d'abord une rubrique
@@ -251,6 +253,7 @@ function parseRoute(){
     return { name: 'home' };
   }
   if(parts[0] === 'prochainement' && parts.length === 1) return { name: 'upcoming' };
+  if(parts[0] === 'cinema' && parts.length === 1) return { name: 'cinema' };
   if(parts[0] === 'amis' && parts.length === 1) return { name: 'amis' };
   if(parts[0] === 'top' && parts.length === 1) return { name: 'top' };
   if(parts[0] === 'profil' && parts.length === 1) return { name: 'profil' };
@@ -303,6 +306,7 @@ async function renderRoute(){
     updatePrimaryTabs(route.name);
     updateMobileTabbar(route.name);
     updateHeaderNav(route.name);
+    if(typeof placePageSearch === 'function') placePageSearch(route.name); // js/globalSearch.js
     // « La page d'où tu viens », jointe à un avis (js/feedback.js).
     if(typeof noteAvisOrigin === 'function') noteAvisOrigin(route.name);
   }
@@ -362,6 +366,9 @@ async function renderRoute(){
   }else if(route.name === 'upcoming'){
     showOnlyPage('upcomingPage');
     await openUpcoming();
+  }else if(route.name === 'cinema'){
+    showOnlyPage('cinemaPage');
+    await openCinema();
   }else if(route.name === 'amis'){
     showOnlyPage('amisPage');
     await openFriends();

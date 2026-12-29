@@ -77,7 +77,7 @@ function activityEventLabel(e){
     case 'proposal_commented': return t('{name} a commenté « {targetLabel} »', { name, targetLabel: e.targetLabel });
     case 'proposal_chosen': return t('{name} a élu « {targetLabel} » comme prochaine séance', { name, targetLabel: e.targetLabel });
     case 'group_joined': return t('{name} a rejoint le groupe', { name });
-    case 'film_rated': return e.targetNote != null ? t('{name} a noté « {targetLabel} » {note}/5', { name, targetLabel: e.targetLabel, note: e.targetNote }) : t('{name} a noté « {targetLabel} »', { name, targetLabel: e.targetLabel });
+    case 'film_rated': return e.targetNote != null ? t('{name} a noté « {targetLabel} » {note}/5', { name, targetLabel: e.targetLabel, note: e.targetNote }) : t('{name} a vu « {targetLabel} »', { name, targetLabel: e.targetLabel });
     case 'watchlist_added': return t('{name} a ajouté « {targetLabel} » à sa liste À voir', { name, targetLabel: e.targetLabel });
     case 'list_created': return t('{name} a créé la liste « {targetLabel} »', { name, targetLabel: e.targetLabel });
     default: return name;

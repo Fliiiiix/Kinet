@@ -91,6 +91,7 @@ async function loadWatchlist(){
     originalTitle: row.original_title || null,
     added: row.added
   }));
+  finishSeenPending();
 }
 
 // Alerte "un ami a noté un film de ta watchlist" (retour utilisateur) —
@@ -232,14 +233,15 @@ async function syncMyStreamingServices(){
   if(local.length) saveMyStreamingServicesRemote(local);
 }
 
-// Depuis Paramètres → Mes abonnements : le panneau s'ouvre dès que le bouton
-// « Mes abonnements » d'À voir apparaît (il attend les plateformes).
+// Depuis Paramètres → Mes abonnements : le panneau s'ouvre dès qu'À voir est
+// affiché. Il attendait avant le filtre par plateforme, qui n'existe qu'avec
+// des films disponibles quelque part : À voir vide, rien ne s'ouvrait jamais
+// (retour d'une amie de Flix, 30/12).
 function openMyServicesPanelWhenReady(){
   const started = Date.now();
   const tick = () => {
-    const sel = document.getElementById('wlProviderFilter');
     const panel = document.getElementById('wlSubsPanel');
-    if(sel && panel && sel.style.display !== 'none' && parseRoute().name === 'watchlist'){
+    if(panel && parseRoute().name === 'watchlist' && document.getElementById('watchlistPage').style.display !== 'none'){
       openMyServicesPanel();
       panel.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' });
       return;
@@ -334,6 +336,7 @@ function renderWatchlist(){
     moreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openRowMenu(moreBtn, [
+        { label: t("Je l'ai vu"), onSelect: () => handleMarkSeen(item) },
         { label: t('Note rapide'), onSelect: () => openQuickRate(item) },
         { label: t('Noter avec la grille'), onSelect: () => startRatingFromWatchlist(item) },
         { label: t("Retirer d'À voir"), danger: true, onSelect: () => handleRemoveFromWatchlist(item.id) }
@@ -567,17 +570,14 @@ function buildWatchlistProviderFilterOptions(){
   const sel = document.getElementById('wlProviderFilter');
   const current = sel.value === MY_SERVICES_EDIT ? watchlistProviderFilterValue : sel.value;
   const present = watchlistServiceCounts();
-  if(present.size === 0){
-    sel.style.display = 'none';
-    sel.innerHTML = `<option value="">${t('Toutes les plateformes')}</option>`;
-    return;
-  }
   const mine = getMyStreamingServices();
   const options = Array.from(present.values())
     .sort((a, b) => a.name.localeCompare(b.name, kinetLocale()))
     .map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.name)}</option>`)
     .join('');
-  const mineOption = mine.size > 0 ? `<option value="${MY_SERVICES_FILTER}">${t('Sur mes abonnements')}</option>` : '';
+  // Rien de disponible pour l'instant : reste le choix des abonnements, utile
+  // aussi à « Les mieux notés sur tes abonnements ».
+  const mineOption = mine.size > 0 && present.size > 0 ? `<option value="${MY_SERVICES_FILTER}">${t('Sur mes abonnements')}</option>` : '';
   const editOption = `<option value="${MY_SERVICES_EDIT}">${mine.size > 0 ? t('Modifier mes abonnements…') : t('Choisir mes abonnements…')}</option>`;
   sel.innerHTML = `<option value="">${t('Toutes les plateformes')}</option>${mineOption}${options}${editOption}`;
   sel.style.display = '';
@@ -611,22 +611,77 @@ function watchlistServiceCounts(){
   return present;
 }
 
-// Choix des abonnements : une pastille par service présent dans À voir,
-// les plus fréquents d'abord.
-function renderMyServicesChips(){
+// Plateformes du pays choisi (30/12) : le choix des abonnements ne dépend plus
+// de ce qu'il y a dans À voir. TMDB les donne toutes ensemble, abonnements,
+// boutiques et chaînes gratuites : les abonnements connus d'abord, le reste
+// derrière « Plus de plateformes », les boutiques jamais.
+// i18n-ignore-start : noms de plateformes
+const KNOWN_SERVICES = ['netflix', 'prime video', 'disney+', 'canal+', 'hbo max', 'max', 'apple tv', 'apple tv+', 'paramount+', 'crunchyroll',
+  'animation digital network', 'ciné+ ocs', 'mubi', 'universal+', 'arte', 'tf1+', 'm6+', 'molotov tv', 'hulu', 'peacock', 'crave', 'now tv', 'sky go', 'wow',
+  'rtl+', 'joyn', 'movistar plus+', 'filmin', 'skyshowtime', 'viaplay', 'britbox', 'stan', 'binge', 'jiohotstar', 'globoplay', 'showmax', 'shahid vip'];
+// i18n-ignore-end
+const NOT_A_SUBSCRIPTION = /\bstore\b|\bvod\b|^amazon video$|google play|rakuten|microsoft|justwatch|home$|premiere max|^viva|univer|eventive|^plex|kids$/i;
+const regionServicesCache = {}; // pays -> services, gardés jusqu'au rechargement
+
+async function loadRegionServices(){
+  const region = getWatchRegion();
+  if(regionServicesCache[region]) return regionServicesCache[region];
+  const res = await fetch(`https://api.themoviedb.org/3/watch/providers/movie?language=${tmdbLang()}&watch_region=${region}`, {
+    headers: { 'Authorization': `Bearer ${TMDB_API_KEY}`, 'Accept': 'application/json' }
+  });
+  if(!res.ok) throw new Error(t('Erreur TMDB ({status})', { status: res.status }));
+  const list = ((await res.json()).results || []).map(p => Object.assign({}, p, {
+    display_priority: (p.display_priorities || {})[region] ?? p.display_priority
+  }));
+  regionServicesCache[region] = groupStreamingServices(list).filter(s => !NOT_A_SUBSCRIPTION.test(s.name));
+  return regionServicesCache[region];
+}
+
+// Pastilles : les plateformes de tes films à voir (les plus fréquentes
+// d'abord) et celles déjà cochées, puis les abonnements connus du pays. Le
+// reste, à part, dans more.
+function myServicesChoices(regional){
+  const present = watchlistServiceCounts();
+  const mine = getMyStreamingServices();
+  const main = Array.from(present.values()).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, kinetLocale()));
+  const seen = new Set(main.map(s => s.key));
+  const others = (regional || []).filter(s => !seen.has(s.key));
+  const rank = (s) => mine.has(s.key) ? -1 : KNOWN_SERVICES.indexOf(s.key);
+  const known = others.filter(s => mine.has(s.key) || KNOWN_SERVICES.includes(s.key)).sort((a, b) => rank(a) - rank(b));
+  known.forEach(s => seen.add(s.key));
+  return { main: main.concat(known), more: others.filter(s => !seen.has(s.key)) };
+}
+
+let myServicesMoreOpen = false;
+
+// Dessinées tout de suite avec ce qu'on sait, complétées par celles du pays.
+async function renderMyServicesChips(){
   const el = document.getElementById('wlSubsChips');
   if(!el) return;
-  const mine = getMyStreamingServices();
-  el.innerHTML = Array.from(watchlistServiceCounts().values())
-    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, kinetLocale()))
-    .map(s => `<button type="button" class="wl-sub-chip" data-service="${escapeHtml(s.key)}" aria-pressed="${mine.has(s.key)}">${s.logoPath ? `<img src="${escapeHtml(WATCHLIST_LOGO_BASE + s.logoPath)}" alt="" loading="lazy">` : ''}${escapeHtml(s.name)}</button>`)
-    .join('');
+  const draw = (regional, pendingText) => {
+    const mine = getMyStreamingServices();
+    const { main, more } = myServicesChoices(regional);
+    const chip = s => `<button type="button" class="wl-sub-chip" data-service="${escapeHtml(s.key)}" aria-pressed="${mine.has(s.key)}">${s.logoPath ? `<img src="${escapeHtml(WATCHLIST_LOGO_BASE + s.logoPath)}" alt="" loading="lazy">` : ''}${escapeHtml(s.name)}</button>`;
+    el.innerHTML = main.concat(myServicesMoreOpen ? more : []).map(chip).join('')
+      + (more.length && !myServicesMoreOpen ? `<button type="button" class="wl-subs-more" data-services-more>${t('Plus de plateformes')}</button>` : '')
+      + (pendingText ? `<p class="wl-subs-hint">${pendingText}</p>` : '');
+  };
+  const region = getWatchRegion();
+  if(regionServicesCache[region]){ draw(regionServicesCache[region]); return; }
+  draw(null, t('Chargement des plateformes…'));
+  try{
+    draw(await loadRegionServices());
+  }catch(e){
+    console.error(e);
+    draw(null, t('Les autres plateformes n’ont pas pu être chargées, réessaie.'));
+  }
 }
 
 function openMyServicesPanel(){
   const panel = document.getElementById('wlSubsPanel');
   if(panel.style.display !== 'none') return;
   panel.style.display = '';
+  myServicesMoreOpen = false;
   document.getElementById('wlProviderFilter').setAttribute('aria-expanded', 'true');
   renderMyServicesChips();
 }
@@ -637,6 +692,11 @@ function closeMyServicesPanel(){
 }
 
 function handleMyServiceChipClick(e){
+  if(e.target.closest('[data-services-more]')){
+    myServicesMoreOpen = true;
+    renderMyServicesChips();
+    return;
+  }
   const chip = e.target.closest('.wl-sub-chip');
   if(!chip) return;
   const mine = toggleMyStreamingService(chip.dataset.service);
@@ -830,6 +890,105 @@ function handleRemoveFromWatchlist(id){
       renderWatchlist();
     }
   );
+}
+
+// --- « Je l'ai vu » (demande de Flix, 30/12) --- Coché comme vu, sans note :
+// le film entre au catalogue (« Pas encore noté ») avec un visionnage daté du
+// jour, ou gagne juste un visionnage s'il y était déjà, et quitte À voir.
+// Film et visionnage sont écrits tout de suite ; le retrait d'À voir attend la
+// fin du toast « Annuler », comme handleRemoveFromWatchlist() ci-dessus. Les
+// retraits en attente sont gardés sur l'appareil : page fermée avant la fin du
+// délai, loadWatchlist() les termine à la visite suivante.
+const SEEN_PENDING_KEY = 'kinetSeenPending';
+const seenBusy = new Set();    // éléments en cours d'écriture (double clic)
+const seenUndoable = new Set(); // éléments dont le toast est encore affiché
+
+function seenPendingIds(){
+  const ids = readStoredJson(SEEN_PENDING_KEY, []);
+  return Array.isArray(ids) ? ids : [];
+}
+function setSeenPending(id, pending){
+  const others = seenPendingIds().filter(x => x !== id);
+  writeStoredJson(SEEN_PENDING_KEY, pending ? [...others, id] : others);
+}
+
+// Un film coché vu n'est jamais réaffiché par un rechargement de la liste ;
+// ceux dont le toast n'existe plus quittent la base.
+function finishSeenPending(){
+  const ids = seenPendingIds();
+  if(ids.length === 0) return;
+  const left = watchlist.filter(w => ids.includes(w.id));
+  watchlist = watchlist.filter(w => !ids.includes(w.id));
+  ids.filter(id => !seenUndoable.has(id)).forEach(id => {
+    const item = left.find(w => w.id === id);
+    if(item) removeSeenFromWatchlist(item.tmdbId, id).then(n => { if(n) setSeenPending(id, false); });
+    else setSeenPending(id, false);
+  });
+}
+
+function refreshAfterSeen(){
+  renderWatchlist();
+  buildGenreFilterOptions();
+  render();
+}
+
+async function handleMarkSeen(item){
+  if(seenBusy.has(item.id)) return;
+  seenBusy.add(item.id);
+  try{
+    const known = item.tmdbId ? films.find(f => f.tmdbId === item.tmdbId) : null;
+    let film = known;
+    if(!known){
+      const tmdbFields = item.tmdbId
+        ? { tmdb_id: item.tmdbId, poster_url: item.posterUrl, overview: item.overview, release_year: item.releaseYear, original_title: item.originalTitle, genre_ids: [] }
+        : { tmdb_id: null, poster_url: null, overview: null, release_year: null, original_title: null, genre_ids: [] };
+      const { data, error } = await supabaseClient
+        .from('films')
+        .insert({ title: item.title, crit: {}, fav: false, added: Date.now(), manual_note: null, review: null, ...tmdbFields })
+        .select()
+        .single();
+      if(error){
+        showToast(t('Erreur de sauvegarde, réessaie'));
+        console.error(error);
+        return;
+      }
+      film = rowToFilm(data);
+      films.push(film);
+    }
+    const viewing = await addViewing(film.id, known ? Date.now() : film.added);
+    if(known && !viewing) return; // rien d'enregistré : il reste dans À voir
+
+    const at = Math.max(0, watchlist.findIndex(w => w.id === item.id));
+    setSeenPending(item.id, true);
+    seenUndoable.add(item.id);
+    watchlist = watchlist.filter(w => w.id !== item.id);
+    refreshAfterSeen();
+    showUndoToast(
+      t('« {title} » est dans tes films vus', { title: item.title }),
+      async () => {
+        seenUndoable.delete(item.id);
+        if(await removeSeenFromWatchlist(item.tmdbId, item.id)) setSeenPending(item.id, false);
+      },
+      async () => {
+        seenUndoable.delete(item.id);
+        setSeenPending(item.id, false);
+        if(!watchlist.some(w => w.id === item.id)) watchlist.splice(at, 0, item);
+        if(viewing) viewings = viewings.filter(v => v.id !== viewing.id);
+        if(!known) films = films.filter(f => f.id !== film.id);
+        refreshAfterSeen();
+        // Un film tout juste créé part avec son visionnage (cascade en base).
+        const { error } = known
+          ? await supabaseClient.from('viewings').delete().eq('id', viewing.id)
+          : await supabaseClient.from('films').delete().eq('id', film.id).eq('user_id', currentUser.id);
+        if(error){
+          console.error(error);
+          showToast(t('Erreur de suppression, réessaie'));
+        }
+      }
+    );
+  }finally{
+    seenBusy.delete(item.id);
+  }
 }
 
 // --- Note rapide depuis la watchlist (retour utilisateur : convertir un

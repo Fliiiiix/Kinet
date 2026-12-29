@@ -25,7 +25,7 @@ const CAPTURES = path.join(__dirname, '..', '..', 'test-results', (process.env.K
 
 const PAGES = [
   ['catalogue', '#/'], ['series', '#/series'], ['serie', '#/series/28'], ['film', 'FILM'], ['a-voir', '#/watchlist'],
-  ['bientot', '#/prochainement'], ['amis', '#/amis'], ['top', '#/top'], ['profil', '#/profil'], ['parametres', '#/parametres'],
+  ['bientot', '#/prochainement'], ['cinema', '#/cinema'], ['amis', '#/amis'], ['top', '#/top'], ['profil', '#/profil'], ['parametres', '#/parametres'],
   ['avis', '#/avis'], ['admin', '#/admin'], ['groupes', '#/groupes'], ['groupe', '#/groupes/5'], ['proposition', '#/groupes/5/propositions/12'],
   ['listes', '#/listes'], ['liste', '#/listes/1'], ['liste-ami', '#/listes/3'],
 ];
@@ -48,6 +48,9 @@ const FENETRES = [
   // La roulette tourne encore pendant la vérification : seul l'affichage compte ici.
   ['surprends-moi', "location.hash = '#/watchlist'; new Promise(r => setTimeout(r, 2500)).then(() => openSurprise())"],
   ['surprends-moi-criteres', "location.hash = '#/watchlist'; new Promise(r => setTimeout(r, 2500)).then(() => { openSurprise(); toggleSurpriseCriteria(); })"],
+  // Séances d'un film, ville déjà choisie ; choix des abonnements dans À voir.
+  ['seances', "localStorage.setItem('kinetCinemaPlace', JSON.stringify({ label: 'Lyon', lat: 45.76, lon: 4.84 })); location.hash = '#/cinema'; new Promise(r => setTimeout(r, 3000)).then(() => { const b = document.querySelector('#cinemaNow [data-showtimes]'); if(b) b.click(); })"],
+  ['abonnements', "location.hash = '#/parametres'; new Promise(r => setTimeout(r, 1500)).then(() => document.getElementById('settingsSubsBtn').click()).then(() => new Promise(r => setTimeout(r, 2500)))"],
   ['ajouter-a-une-liste', 'openAddToListSheet({ tmdbId: __demo.Dune.id, title: __demo.Dune.title, posterUrl: __demo.Dune.poster, releaseYear: 2021 })'],
 ];
 
@@ -123,8 +126,9 @@ function verifierEcran(){
 
 test.describe.configure({ mode: 'parallel' });
 
-for(const v of VARIANTES){
-  test(`${v.nom} : chaque écran s'affiche sans souci`, async ({ browser }) => {
+// Pages et fenêtres dans deux tests : lancés ensemble, le tout dure moitié moins.
+for(const v of VARIANTES) for(const partie of ['pages', 'fenêtres']){
+  test(`${v.nom} : les ${partie} s'affichent sans souci`, async ({ browser }) => {
     test.setTimeout(10 * 60 * 1000);
     const context = await browser.newContext({ baseURL: 'http://localhost:8765', viewport: v.viewport, isMobile: !!v.mobile, hasTouch: !!v.mobile, serviceWorkers: 'block' });
     await context.addInitScript((t) => { try{ localStorage.setItem('kinetTheme', t); }catch(e){} }, v.theme);
@@ -160,7 +164,7 @@ for(const v of VARIANTES){
     };
     noter('démarrage', []);
 
-    for(const [nom, hash] of PAGES){
+    for(const [nom, hash] of partie === 'pages' ? PAGES : []){
       await page.evaluate(h => { location.hash = h; }, hash === 'FILM' ? `#/film/${filmId}` : hash);
       await page.waitForTimeout(2500);
       noter(nom, await page.evaluate(verifierEcran));
@@ -170,7 +174,7 @@ for(const v of VARIANTES){
 
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(1200);
-    for(const [nom, code] of FENETRES){
+    for(const [nom, code] of partie === 'pages' ? [] : FENETRES){
       await page.evaluate(c => { const r = eval(c); return r && r.then ? r.then(() => true) : true; }, code);
       await page.waitForTimeout(2000);
       noter(nom, await page.evaluate(verifierEcran));
@@ -189,7 +193,7 @@ for(const v of VARIANTES){
     await context.close();
     if(ANGLAIS){
       fs.mkdirSync(CAPTURES, { recursive: true });
-      fs.writeFileSync(path.join(CAPTURES, `francais-${v.nom}.txt`), [...francais].map(([l, ou]) => `${ou}\t${l}`).join('\n') + '\n');
+      fs.writeFileSync(path.join(CAPTURES, `francais-${v.nom}-${partie === 'pages' ? 'pages' : 'fenetres'}.txt`), [...francais].map(([l, ou]) => `${ou}\t${l}`).join('\n') + '\n');
     }
     expect(problemes, problemes.join('\n')).toEqual([]);
   });

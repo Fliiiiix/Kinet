@@ -162,6 +162,7 @@ Interdits : une boîte dans une boîte, une ombre sur du contenu posé, une doub
 
 - **Bouton principal** : pilule, fond `--accent`, texte `--accent-ink` 13px 600, hauteur 40px (44px sur mobile), marges 0 20px. Un seul par zone.
 - **Bouton secondaire** : texte `--text-2` 13px 600, souligné fin ou contour `--line-strong` en pilule quand il est à côté d'un bouton principal. Survol : `--text-1`.
+- **Bouton texte** (« Voir plus », « + Ajouter un ami », « Changer ») : 13px 600, `--accent` au repos, `--text-1` au survol. Jamais de cadre, de fond ni de lueur : tous réagissent pareil. Le survol d'un bouton plein change sa teinte (`--accent-hover`), rien d'autre.
 - **Bouton icône** : cible 40×40px, icône 20px `--text-2`, sans fond au repos, `--surface-2` au survol.
 - **Retour** : lien texte « ‹ Retour » 13px `--text-2`, sans boîte.
 - **Champ** : hauteur 40px, fond `--surface-1`, bordure `--line`, focus bordure `--accent`. Recherche en pilule.
