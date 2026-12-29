@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,500&display=swap">
-  <link rel="stylesheet" crossorigin href="./assets/index-JrkG-X52.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-BeVm2t5w.css">
 </head>
 <body>
 
@@ -286,7 +286,7 @@
         <button class="btn secondary wl-surprise-btn" id="wlSurpriseBtn" type="button">Surprends-moi</button>
   </div>
   <div class="wl-subs" id="wlSubsPanel" style="display:none;">
-    <p class="wl-subs-hint">Coche tes abonnements : seules ces plateformes restent sur les affiches. Gardé sur cet appareil.</p>
+    <p class="wl-subs-hint">Coche tes abonnements : seules ces plateformes restent sur les affiches.</p>
     <div class="wl-subs-chips" id="wlSubsChips" role="group" aria-label="Tes abonnements"></div>
     <button class="btn secondary wl-subs-done" id="wlSubsDone" type="button">Terminé</button>
   </div>
@@ -557,7 +557,10 @@
 
 <div class="container page reveal-stagger" id="upcomingPage" role="main" tabindex="-1" style="display:none;">
     <div class="page-header">
-    <h2>Bientôt</h2>
+    <div class="catalog-switch social-switch" role="tablist" aria-label="Bientôt ou au cinéma">
+      <button type="button" role="tab" class="catalog-switch-btn is-active" aria-selected="true" data-soon="bientot">Bientôt</button>
+      <button type="button" role="tab" class="catalog-switch-btn" aria-selected="false" data-soon="cinema">Au cinéma</button>
+    </div>
     <div class="films-views page-views" role="group" aria-label="Affichage de Bientôt">
       <button class="top-tab is-active" type="button" data-upcoming-view-btn="list" aria-pressed="true">Liste</button>
       <button class="top-tab" type="button" data-upcoming-view-btn="calendar" aria-pressed="false">Calendrier</button>
@@ -565,6 +568,51 @@
   </div>
   <p class="up-summary" id="upcomingSummary"></p>
   <div class="up-feed" id="upcomingFeed"></div>
+</div>
+
+<div class="container page" id="cinemaPage" role="main" tabindex="-1" style="display:none;">
+  <div class="page-header">
+    <div class="catalog-switch social-switch" role="tablist" aria-label="Bientôt ou au cinéma">
+      <button type="button" role="tab" class="catalog-switch-btn" aria-selected="false" data-soon="bientot">Bientôt</button>
+      <button type="button" role="tab" class="catalog-switch-btn is-active" aria-selected="true" data-soon="cinema">Au cinéma</button>
+    </div>
+  </div>
+  <section class="up-section">
+    <h3 class="up-label">En ce moment <span id="cinemaRegion"></span></h3>
+    <div id="cinemaNow"></div>
+  </section>
+  <section class="up-section" id="cinemaNearSection">
+    <h3 class="up-label">Cinémas à côté</h3>
+    <div id="cinemaNear"></div>
+  </section>
+  <section class="up-section" id="cinemaSoonSection">
+    <h3 class="up-label">Prochaines sorties</h3>
+    <div id="cinemaSoon"></div>
+  </section>
+</div>
+
+<div class="overlay" id="showtimesOverlay">
+  <div class="modal ls-sheet showtimes" role="dialog" aria-modal="true" aria-labelledby="showtimesTitle">
+    <div class="qr-head">
+      <img class="qr-poster" id="showtimesPoster" alt="" hidden>
+      <div class="qr-id">
+        <span class="qr-kicker">Séances</span>
+        <h2 class="qr-title" id="showtimesTitle"></h2>
+      </div>
+      <button class="close-x" id="closeShowtimes" type="button" aria-label="Fermer">✕</button>
+    </div>
+    <a class="btn" id="showtimesMain" target="_blank" rel="noopener noreferrer"></a>
+    <p class="ci-hint">Les horaires s’ouvrent dans un nouvel onglet : Kinet ne peut pas encore les afficher ici.</p>
+    <div id="showtimesNear"></div>
+  </div>
+</div>
+
+<div class="toolbar page-search" id="pageSearch" hidden>
+  <div class="toolbar-search">
+    <svg class="toolbar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <input type="text" id="pageSearchInput" placeholder="Rechercher un film, une série, un ami…" aria-label="Rechercher un film, une série ou un ami" autocomplete="off">
+    <div class="search-suggest" id="pageSuggest" role="listbox" aria-label="Suggestions" hidden></div>
+  </div>
 </div>
 
 <div class="container page" id="amisPage" role="main" tabindex="-1" style="display:none;">
@@ -583,6 +631,12 @@
   <section class="fr-section">
     <h3 class="fr-label">Tes amis <span id="friendsCount"></span></h3>
     <div class="fr-list" id="friendsList"></div>
+    <p class="fr-none" id="friendRequestsNone" hidden>Aucune demande en attente, ni reçue ni envoyée.</p>
+  </section>
+
+  <section class="fr-section" id="friendRequestsOutSection" style="display:none;">
+    <h3 class="fr-label">Demandes envoyées</h3>
+    <div class="fr-list" id="friendRequestsOut"></div>
   </section>
 
   <section class="fr-section">
@@ -600,10 +654,6 @@
     <div class="fr-add-field">
       <input type="text" id="friendSearchInput" placeholder="Pseudo ou email exact" aria-label="Pseudo ou email de ton ami" autocomplete="off">
       <div id="friendSearchResults" class="tmdb-results"></div>
-    </div>
-    <div id="friendRequestsOutSection" style="display:none;">
-      <h3 class="fr-label">Demandes envoyées</h3>
-      <div class="fr-list" id="friendRequestsOut"></div>
     </div>
     <h3 class="fr-label">Suggestions <span>amis d’amis</span></h3>
     <div class="fr-list" id="friendSuggestionsList"></div>
@@ -1665,7 +1715,7 @@ Légende du 7e art (Légendaire) 2%</div>
 </div>
 
 <script src="assets/i18n-758fee5c.js" ></script>
-<script src="assets/i18n-en-bab8daa5.js" ></script>
+<script src="assets/i18n-en-db74c0ac.js" ></script>
 <script src="assets/offlineNet-ab801670.js" ></script>
 <script src="assets/supabase-ee3be8de.js" ></script>
 <script src="assets/supabaseConfig-89cb4f7c.js" ></script>
@@ -1674,7 +1724,7 @@ Légende du 7e art (Légendaire) 2%</div>
 <script src="assets/data-ab54651d.js" ></script>
 <script src="assets/happenings-a939fd2b.js" ></script>
 <script src="assets/spring-4b26daa0.js" ></script>
-<script src="assets/ui-e5469e11.js" ></script>
+<script src="assets/ui-6097a95d.js" ></script>
 <script src="assets/sound-6e096cc6.js" ></script>
 <script src="assets/offlineQueue-405ca202.js" ></script>
 <script src="assets/offline-894cb517.js" ></script>
@@ -1692,31 +1742,32 @@ Légende du 7e art (Légendaire) 2%</div>
 <script src="assets/profile-829899dd.js" ></script>
 <script src="assets/settings-e28986e6.js" ></script>
 <script src="assets/backup-cd463d8b.js" ></script>
-<script src="assets/feedback-36195708.js" ></script>
+<script src="assets/feedback-c1cffb5f.js" ></script>
 <script src="assets/recap-b904ae57.js" ></script>
-<script src="assets/dna-ae09d2e6.js" ></script>
+<script src="assets/dna-58c92777.js" ></script>
 <script src="assets/share-36f9f7f9.js" ></script>
 <script src="assets/admin-97eb47d3.js" ></script>
-<script src="assets/router-a785f1dc.js" ></script>
+<script src="assets/router-089d6585.js" ></script>
 <script src="assets/publicProfile-21a4d7e7.js" ></script>
 <script src="assets/top-4945dc1c.js" ></script>
-<script src="assets/friends-fb672814.js" ></script>
-<script src="assets/activity-be6ead63.js" ></script>
-<script src="assets/watchlist-3b219c2b.js" ></script>
+<script src="assets/friends-575d0efe.js" ></script>
+<script src="assets/activity-21ed7b08.js" ></script>
+<script src="assets/watchlist-83aba157.js" ></script>
 <script src="assets/suggestions-c2428dc5.js" ></script>
 <script src="assets/streamingTop-388355cf.js" ></script>
 <script src="assets/importExternal-31efc020.js" ></script>
 <script src="assets/prediction-02a6fa93.js" ></script>
 <script src="assets/filmDetail-f247ed04.js" ></script>
 <script src="assets/series-6f9dd027.js" ></script>
-<script src="assets/upcoming-c70182f3.js" ></script>
+<script src="assets/upcoming-3d540f1c.js" ></script>
+<script src="assets/cinema-4d290988.js" ></script>
 <script src="assets/groups-ec62d6a4.js" ></script>
 <script src="assets/proposals-32528f89.js" ></script>
 <script src="assets/invites-462d24dd.js" ></script>
 <script src="assets/lists-dcac8be3.js" ></script>
 <script src="assets/activityState-1e34b17d.js" ></script>
 <script src="assets/changelog-ff515940.js" ></script>
-<script src="assets/globalSearch-5a66daad.js" ></script>
+<script src="assets/globalSearch-e350bca8.js" ></script>
 <script src="assets/profilePage-0dd43d92.js" ></script>
 <script src="assets/onboarding-090fa891.js" ></script>
 <script src="assets/prefsSync-e4f1b6b5.js" ></script>
