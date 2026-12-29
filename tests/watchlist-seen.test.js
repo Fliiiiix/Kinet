@@ -63,4 +63,14 @@ test('film absent d’À voir : rien de retiré, et rien à faire sans fiche ni 
   assert.strictEqual(getState(ctx, 'watchlist').length, 2);
 });
 
+test('visionnage ancien noté après coup : ne retire que ce qui était déjà dans À voir', async () => {
+  const bornes = [];
+  const { ctx } = buildContext([]);
+  ctx.supabaseClient = { from: () => ({ delete: () => ({ eq: () => ({ lte(col, v){ bornes.push(`${col}<=${v}`); return { select: () => Promise.resolve({ data: [], error: null }) }; } }) }) }) };
+  setState(ctx, { films: [{ id: 50, title: 'Interstellar', tmdbId: 157336 }] });
+  assert.strictEqual(await ctx.removeRewatchedFromWatchlist(50, 1000), 0);
+  assert.strictEqual(JSON.stringify(bornes), '["added<=1000"]');
+  assert.strictEqual(getState(ctx, 'watchlist').length, 2);
+});
+
 module.exports = run('watchlist-seen.test.js');

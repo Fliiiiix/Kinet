@@ -26,6 +26,7 @@ function buildContext(){
     toasts: [],
     updateCalls: [],
     insertedRows: [],
+    leftWatchlist: [], // tmdb_id des films vus, à retirer d'À voir (js/watchlist.js)
     films: [
       { id: 1, tmdbId: 550, title: 'Fight Club', manualNote: null, review: null },
       { id: 2, tmdbId: 999, title: 'Déjà complet', manualNote: 4, review: 'Déjà écrit dans Kinet' },
@@ -62,6 +63,7 @@ function buildContext(){
     render: () => {},
     watchlist: [],
     renderWatchlist: () => {},
+    removeImportedFromWatchlist: async (rows) => { state.leftWatchlist.push(...rows.map(r => r.tmdb_id)); return rows.length; },
     searchTmdb: async (title) => {
       const m = TMDB_BY_TITLE[title];
       return m ? [m] : [];
@@ -184,6 +186,7 @@ function buildContext(){
     assert.ok(inserted, 'Nouveau film aurait dû être inséré');
     assert.strictEqual(inserted.manual_note, 5);
     assert.strictEqual(inserted.review, 'Découverte totale');
+    assert.ok(state.leftWatchlist.includes(42), 'un film vu importé quitte À voir');
   });
 
   test('importLetterboxdReviews : ligne sans texte de critique -> ignorée (rien à compléter)', async () => {

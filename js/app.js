@@ -835,6 +835,7 @@ function closeModal(){
 async function handleSave(){
   if(typeof ntCanSave === 'function' && !ntCanSave()) return;
   const continueQueue = unratedQueueActive;
+  const startedAsNew = !editingId; // avant que le doublon ci-dessous ne pose editingId
   const title = document.getElementById('titleInput').value.trim();
   if(!title){
     showToast(t("Ajoute un titre avant d'enregistrer"));
@@ -854,6 +855,7 @@ async function handleSave(){
   // En note manuelle, la grille déjà enregistrée reste (audit N1), voir critForSave().
   const editedFilm = editingId ? films.find(f => f.id === editingId) : null;
   let leftWatchlist = 0;
+  const wasUnrated = !!editedFilm && getDisplayNote(editedFilm) === null;
   const crit = critForSave(manual, editedFilm, critTouched, manual && !critTouched ? null : readCriteriaFromForm());
   const manualNote = manual ? parseFloat(document.getElementById('manualScoreSlider').value) : null;
   const review = document.getElementById('reviewInput').value.trim() || null;
@@ -892,6 +894,10 @@ async function handleSave(){
     // modifié en vaut une ajoutée à la création — même appel, jamais
     // attendu, voir le commentaire dans la branche création plus bas.
     if(tmdbFields.tmdb_id) generateTcgCardsForFilm(tmdbFields.tmdb_id);
+    // Déjà au catalogue, mais noté à l'instant depuis À voir ou la recherche,
+    // ou pour la première fois : il quitte aussi À voir. Corriger la note d'un
+    // film qu'on veut revoir, elle, l'y laisse.
+    if(startedAsNew || wasUnrated) leftWatchlist = await removeSeenFromWatchlist(tmdbFields.tmdb_id, convertingFromWatchlistId);
   }else{
     const { data, error } = await supabaseClient
       .from('films')

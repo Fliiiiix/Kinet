@@ -137,11 +137,13 @@ async function handleAddViewing(){
   const note = document.getElementById('viewingNoteInput').value.trim() || null;
   const v = await addViewing(editingId, watchedAt, note);
   if(!v) return;
+  // Un visionnage ancien ne retire pas un film mis dans À voir depuis.
+  const left = await removeRewatchedFromWatchlist(v.filmId, dateVal ? new Date(dateVal + 'T23:59:59').getTime() : Date.now());
   document.getElementById('viewingDateInput').value = '';
   document.getElementById('viewingNoteInput').value = '';
   renderViewingsSection(editingId);
   render();
-  showToast(t('Revisionnage ajouté'));
+  showToast(left ? t("Visionnage ajouté, film retiré d'À voir") : t('Revisionnage ajouté'));
 }
 
 {

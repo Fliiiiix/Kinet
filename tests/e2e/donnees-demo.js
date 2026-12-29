@@ -105,7 +105,7 @@ window.__kinetDemo = async function(){
         return { data: st.single || st.maybe ? out[0] : out, error: null };
       }
       if(st.op === 'update'){ const hit = rows.filter(match); hit.forEach(r => Object.assign(r, st.payload)); return { data: st.single ? (hit[0] || null) : hit.map(r => Object.assign({}, r)), error: null }; }
-      if(st.op === 'delete'){ db[table] = rows.filter(r => !match(r)); return { data: null, error: null }; }
+      if(st.op === 'delete'){ const partis = rows.filter(match); db[table] = rows.filter(r => !match(r)); return { data: partis.map(r => Object.assign({}, r)), error: null }; }
       let out = rows.filter(match);
       if(st.order) out = out.slice().sort((a, b) => (a[st.order.col] > b[st.order.col] ? 1 : a[st.order.col] < b[st.order.col] ? -1 : 0) * (st.order.asc ? 1 : -1));
       if(st.limit != null) out = out.slice(0, st.limit);

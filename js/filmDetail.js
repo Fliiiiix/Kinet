@@ -488,7 +488,8 @@ function renderFilmDetailAvis(){
     e.currentTarget.disabled = true;
     const v = await addViewing(myFilm.id, Date.now());
     if(v){
-      showToast(t("Visionnage ajouté, daté d'aujourd'hui"));
+      const left = await removeRewatchedFromWatchlist(myFilm.id); // js/watchlist.js
+      showToast(left ? t("Visionnage ajouté, film retiré d'À voir") : t("Visionnage ajouté, daté d'aujourd'hui"));
       renderFilmDetailAvis();
       if(typeof render === 'function') render();
     }

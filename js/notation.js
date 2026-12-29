@@ -268,7 +268,7 @@ function ntCloseMenu(){
     }
     if(e.target.closest('[data-nt-rewatch]')){
       const v = await addViewing(editingId, Date.now());
-      if(v){ showToast(t('Visionnage ajouté, daté d’aujourd’hui')); renderViewingsSection(editingId); ntRender(); if(typeof render === 'function') render(); }
+      if(v){ const left = await removeRewatchedFromWatchlist(v.filmId); showToast(left ? t("Visionnage ajouté, film retiré d'À voir") : t('Visionnage ajouté, daté d’aujourd’hui')); renderViewingsSection(editingId); ntRender(); if(typeof render === 'function') render(); }
       return;
     }
     if(e.target.closest('[data-nt-all]')){

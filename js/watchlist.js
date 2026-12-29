@@ -758,14 +758,19 @@ function closeWatchlistManualAdd(){
 // recherche juste après l'avoir mis dans À voir, y restait). Cherche en base
 // par fiche TMDB, pas seulement dans `watchlist` : la page À voir n'a pas
 // forcément été chargée pendant la session. Renvoie le nombre d'éléments
-// retirés.
-async function removeSeenFromWatchlist(tmdbId, watchlistId){
+// retirés. addedBefore (facultatif) : ne retire que ce qui a été mis dans
+// À voir avant cette date, pour un visionnage ancien noté après coup.
+async function removeSeenFromWatchlist(tmdbId, watchlistId, addedBefore){
   if(!watchlistId && !tmdbId) return 0;
   const removed = new Set();
   try{
     const calls = [];
     if(watchlistId) calls.push(supabaseClient.from('watchlist').delete().eq('id', watchlistId).select('id'));
-    if(tmdbId) calls.push(supabaseClient.from('watchlist').delete().eq('tmdb_id', tmdbId).select('id'));
+    if(tmdbId){
+      let q = supabaseClient.from('watchlist').delete().eq('tmdb_id', tmdbId);
+      if(addedBefore) q = q.lte('added', addedBefore);
+      calls.push(q.select('id'));
+    }
     const results = await Promise.all(calls);
     results.forEach(r => {
       if(r.error){ console.error(r.error); return; }
@@ -776,6 +781,27 @@ async function removeSeenFromWatchlist(tmdbId, watchlistId){
   }
   if(removed.size) watchlist = watchlist.filter(w => !removed.has(w.id));
   return removed.size;
+}
+
+// « + Je l'ai revu » : un film déjà noté, remis dans À voir pour le revoir,
+// en sort une fois revu (demande de Flix, 29/12).
+async function removeRewatchedFromWatchlist(filmId, addedBefore){
+  const film = films.find(f => f.id === filmId);
+  return film ? removeSeenFromWatchlist(film.tmdbId, null, addedBefore) : 0;
+}
+
+// Même règle pour les films vus arrivés d'un import (js/importExternal.js),
+// en une seule requête. rows : lignes de `films` tout juste insérées.
+async function removeImportedFromWatchlist(rows){
+  if(watchlist.length === 0) await loadWatchlist();
+  const seen = new Set(rows.map(r => r.tmdb_id).filter(Boolean));
+  const ids = watchlist.filter(w => seen.has(w.tmdbId)).map(w => w.id);
+  if(ids.length === 0) return 0;
+  const { error } = await supabaseClient.from('watchlist').delete().in('id', ids);
+  if(error){ console.error(error); return 0; }
+  const removed = new Set(ids);
+  watchlist = watchlist.filter(w => !removed.has(w.id));
+  return ids.length;
 }
 
 // Toast d'annulation (v2.8) plutôt qu'un confirm() bloquant — voir
@@ -829,17 +855,24 @@ async function handleQuickRate(item, rawValue, confirmBtn, inputEl){
     showToast('Note invalide');
     return;
   }
+  // Déjà au catalogue (à revoir, ou vu sans note) : on met sa note à jour,
+  // jamais de doublon, même règle que handleSave() (js/app.js).
+  const dup = item.tmdbId ? films.find(f => f.tmdbId === item.tmdbId) : null;
+  const dupNote = dup ? getDisplayNote(dup) : null;
+  if(dupNote !== null && !confirm(t('« {title} » est déjà dans ton catalogue (ta note : {n}). Remplacer sa note par celle-ci ?', { title: dup.title, n: dupNote.toFixed(1) }))) return;
   if(confirmBtn) confirmBtn.disabled = true;
   if(inputEl) inputEl.disabled = true;
   const tmdbFields = item.tmdbId
     ? { tmdb_id: item.tmdbId, poster_url: item.posterUrl, overview: item.overview, release_year: item.releaseYear, original_title: item.originalTitle, genre_ids: [] }
     : { tmdb_id: null, poster_url: null, overview: null, release_year: null, original_title: null, genre_ids: [] };
 
-  const { data, error } = await supabaseClient
-    .from('films')
-    .insert({ title: item.title, crit: {}, fav: false, added: Date.now(), manual_note: manualNote, review: null, ...tmdbFields })
-    .select()
-    .single();
+  const { data, error } = dup
+    ? await supabaseClient.from('films').update({ manual_note: manualNote }).eq('id', dup.id).eq('user_id', currentUser.id)
+    : await supabaseClient
+      .from('films')
+      .insert({ title: item.title, crit: {}, fav: false, added: Date.now(), manual_note: manualNote, review: null, ...tmdbFields })
+      .select()
+      .single();
   if(error){
     showToast(t('Erreur de sauvegarde, réessaie'));
     console.error(error);
@@ -847,8 +880,12 @@ async function handleQuickRate(item, rawValue, confirmBtn, inputEl){
     if(inputEl) inputEl.disabled = false;
     return;
   }
-  films.push(rowToFilm(data));
-  await addViewing(data.id, data.added);
+  if(dup){
+    dup.manualNote = manualNote;
+  }else{
+    films.push(rowToFilm(data));
+    await addViewing(data.id, data.added);
+  }
 
   await removeSeenFromWatchlist(item.tmdbId, item.id);
 

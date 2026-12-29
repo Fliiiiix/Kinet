@@ -247,6 +247,7 @@ async function importLetterboxdRatings(records){
       addViewing(row.id, row.added);
     }
   });
+  await removeImportedFromWatchlist(inserted); // js/watchlist.js
   buildGenreFilterOptions();
   render();
   showToast(t('{matched} film(s) importé(s) depuis Letterboxd ({skipped} déjà présent(s), {unmatched} introuvable(s) sur TMDB)', { matched, skipped, unmatched }));
@@ -335,6 +336,7 @@ async function importLetterboxdReviews(records){
         else addViewing(row.id, row.added);
       });
       added = inserted.length;
+      await removeImportedFromWatchlist(inserted);
     }
   }
 

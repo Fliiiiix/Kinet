@@ -574,6 +574,7 @@ kinetAddEn({
   "Vu une fois, le {date}": "Watched once, on {date}",
   "Vu {n} fois, la dernière le {date}": "Watched {n} times, last on {date}",
   "Visionnage ajouté, daté d'aujourd'hui": "Viewing added, dated today",
+  "Visionnage ajouté, film retiré d'À voir": "Viewing added, removed from your watchlist",
   "Ajouté à À voir": "Added to your watchlist",
   "Disponibilité indisponible pour l'instant.": "Availability can't be shown right now.",
   "Pas d'info de disponibilité {where} pour l'instant.": "No availability info {where} yet.",
