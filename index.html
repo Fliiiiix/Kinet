@@ -6,6 +6,13 @@
 <title>Kinet</title>
 <link rel="manifest" href="manifest.json?v=1" >
 <meta name="theme-color" content="#0a0a0a">
+<script>
+try{
+  var kd = document.documentElement.dataset, kt = localStorage.getItem('kinetTheme'), km = localStorage.getItem('kinetMood');
+  if(kt === 'light' || (kt === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) kd.theme = 'light';
+  if(/^(velours|minuit|foret|sepia)$/.test(km)) kd.mood = km;
+}catch(e){}
+</script>
 <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32-o0ovsXey.png?v=2">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon-ConmrOmz.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,500&display=swap">
-  <link rel="stylesheet" crossorigin href="./assets/index-BeVm2t5w.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-ChpfOxT9.css">
 </head>
 <body>
 
@@ -957,6 +964,16 @@
         <button type="button" role="radio" data-theme-choice="auto" aria-checked="false">Auto</button>
       </div>
     </div>
+    <div class="pp-row st-row-static">
+      <span class="pp-row-main"><span class="pp-row-title">Couleurs</span><span class="pp-row-sub" id="settingsMoodSub">Kinet</span></span>
+      <div class="st-moods" role="radiogroup" aria-label="Couleurs">
+        <button type="button" role="radio" class="st-mood" data-mood-choice="kinet" aria-checked="true" aria-label="Kinet" title="Kinet"><span data-mood="kinet"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="velours" aria-checked="false" aria-label="Velours" title="Velours"><span data-mood="velours"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="minuit" aria-checked="false" aria-label="Minuit" title="Minuit"><span data-mood="minuit"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="foret" aria-checked="false" aria-label="Forêt" title="Forêt"><span data-mood="foret"></span></button>
+        <button type="button" role="radio" class="st-mood" data-mood-choice="sepia" aria-checked="false" aria-label="Sépia" title="Sépia"><span data-mood="sepia"></span></button>
+      </div>
+    </div>
     <label class="pp-row" for="reduceMotionToggle">
       <span class="pp-row-main"><span class="pp-row-title">Réduire les animations</span><span class="pp-row-sub">S'ajoute au réglage de ton appareil</span></span>
       <input type="checkbox" id="reduceMotionToggle" class="mm-switch-input">
@@ -1715,7 +1732,7 @@ Légende du 7e art (Légendaire) 2%</div>
 </div>
 
 <script src="assets/i18n-758fee5c.js" ></script>
-<script src="assets/i18n-en-db74c0ac.js" ></script>
+<script src="assets/i18n-en-46ca1445.js" ></script>
 <script src="assets/offlineNet-ab801670.js" ></script>
 <script src="assets/supabase-ee3be8de.js" ></script>
 <script src="assets/supabaseConfig-89cb4f7c.js" ></script>
@@ -1724,7 +1741,7 @@ Légende du 7e art (Légendaire) 2%</div>
 <script src="assets/data-ab54651d.js" ></script>
 <script src="assets/happenings-a939fd2b.js" ></script>
 <script src="assets/spring-4b26daa0.js" ></script>
-<script src="assets/ui-6097a95d.js" ></script>
+<script src="assets/ui-3500f3d2.js" ></script>
 <script src="assets/sound-6e096cc6.js" ></script>
 <script src="assets/offlineQueue-405ca202.js" ></script>
 <script src="assets/offline-894cb517.js" ></script>
@@ -1740,11 +1757,11 @@ Légende du 7e art (Légendaire) 2%</div>
 <script src="assets/notation-613cc347.js" ></script>
 <script src="assets/pwa-c194d2ef.js" ></script>
 <script src="assets/profile-829899dd.js" ></script>
-<script src="assets/settings-e28986e6.js" ></script>
+<script src="assets/settings-f965edf4.js" ></script>
 <script src="assets/backup-cd463d8b.js" ></script>
 <script src="assets/feedback-c1cffb5f.js" ></script>
-<script src="assets/recap-b904ae57.js" ></script>
-<script src="assets/dna-58c92777.js" ></script>
+<script src="assets/recap-9602df81.js" ></script>
+<script src="assets/dna-cd713bdc.js" ></script>
 <script src="assets/share-36f9f7f9.js" ></script>
 <script src="assets/admin-97eb47d3.js" ></script>
 <script src="assets/router-089d6585.js" ></script>
@@ -1770,7 +1787,7 @@ Légende du 7e art (Légendaire) 2%</div>
 <script src="assets/globalSearch-e350bca8.js" ></script>
 <script src="assets/profilePage-0dd43d92.js" ></script>
 <script src="assets/onboarding-090fa891.js" ></script>
-<script src="assets/prefsSync-e4f1b6b5.js" ></script>
+<script src="assets/prefsSync-d9c6de88.js" ></script>
 <script src="assets/auth-bc9a780b.js" ></script>
 </body>
 </html>
